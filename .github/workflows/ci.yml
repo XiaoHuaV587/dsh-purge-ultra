@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (pinned SHA)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 (pinned SHA)
+        with:
+          node-version: 24
+      - name: Syntax check
+        run: |
+          node --check lib/index.js
+          node --check lib/core.js
+          node --check lib/redteam/ui.js
+          node --check lib/redteam/index.js
+          node --check install.mjs
+          node --check scripts/audit.mjs
+      - name: Install dev deps
+        run: npm i --no-audit --no-fund
+      - name: Lint (no-undef)
+        run: npx eslint .
+      - name: Import all modules（F-01/F-09 这类只有真导入才炸）
+        run: node scripts/import-all.mjs
+      - name: Client bundle in sync
+        run: node scripts/build-client.mjs --check
+      - name: Smoke test
+        run: node test/smoke.mjs
+      - name: Install safety
+        run: node test/install-safety.mjs
+      - name: Audit script self-check (help path)
+        run: node scripts/audit.mjs --ai-base /nonexistent || true
