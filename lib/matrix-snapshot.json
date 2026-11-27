@@ -1,0 +1,42 @@
+{
+  "generatedAt": "2026-11-22T16:53:58.487Z",
+  "note": "纯 npm 组装树（无 desktop-shell / app.asar / presets），桌面端专属补丁会显示 noTarget，属预期",
+  "rows": [
+    {
+      "version": "0.2.1-rc.5",
+      "total": 82,
+      "pending": 58,
+      "skipped": 7,
+      "noTarget": 12,
+      "applied": 5,
+      "missingPackages": 1
+    },
+    {
+      "version": "0.2.2-rc.1",
+      "total": 82,
+      "pending": 57,
+      "skipped": 7,
+      "noTarget": 12,
+      "applied": 6,
+      "missingPackages": 0
+    },
+    {
+      "version": "0.2.2-rc.5",
+      "total": 82,
+      "pending": 56,
+      "skipped": 8,
+      "noTarget": 12,
+      "applied": 6,
+      "missingPackages": 0
+    },
+    {
+      "version": "0.2.3-alpha.2",
+      "total": 82,
+      "pending": 52,
+      "skipped": 12,
+      "noTarget": 12,
+      "applied": 6,
+      "missingPackages": 0
+    }
+  ]
+}

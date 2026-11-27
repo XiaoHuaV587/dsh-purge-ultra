@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+/**
+ * pack-release.mjs —— 发布打包（纯 Node，无外部 zip 依赖）
+ *
+ * 安全规则：
+ *  1. 文件清单优先 `git ls-files`（.gitignore 已生效的目录里）；没有 .git 才走目录遍历。
+ *  2. 显式排除内部台账/评估结果/凭据类文件（即使不在 .gitignore 也拒绝打包）。
+ *  3. 打包前逐文件内容扫描（私钥/令牌/常见密钥串）；命中即失败。
+ *  4. 重建 MANIFEST.json（name/version + 每文件 sha256），与包内容一致。
+ *  5. 用内置 zlib 直接写 zip，不依赖系统 zip 命令。
+ *
+ * 用法：node scripts/pack-release.mjs [--out dist] [--scan-only]
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+const VERSION = String(pkg.version || "0.0.0");
+const TOP_DIR = "dsh-purge-ultra";
+
+// 内部文件黑名单：无论 .gitignore 怎么写，都不进包
+const DENY_NAMES = [
+  "PATCH-NOTES.md",
+  "CHANGES-ALL.md",
+  "eval-results.json",
+  "release-notes.md.bak",
+];
+const DENY_PATTERNS = [
+  /^purge-ultra-开发台账/i,
+  /^\.env($|\.)/i,
+  /^\.scratch($|\/)/i,
+  /^purge-ultra-backups($|\/)/i,
+  /\.(bak|dshpurge\.bak)$/i,
+  /\.log$/i,
+  /^node_modules($|\/)/i,
+  /^dist($|\/)/i,
+  /^\.git($|\/)/i,
+  /^\.DS_Store$/i,
+  /^package-lock\.json$/i,
+];
+
+// 敏感内容扫描：命中即拒绝打包
+const SENSITIVE_CONTENT = [
+  /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/,
+  /\bsk-[A-Za-z0-9]{20,}\b/,
+  /\bxox[bap]-[A-Za-z0-9-]{10,}\b/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /ghp_[A-Za-z0-9]{30,}/,
+  /\b[0-9a-f]{64}\s*[:#]\s*(api[_-]?key|token|secret)\b/i,
+];
+
+function isDenied(rel) {
+  const name = path.basename(rel);
+  if (DENY_NAMES.includes(name)) return true;
+  return DENY_PATTERNS.some((rx) => rx.test(rel));
+}
+
+/** 文件清单：git ls-files 优先；无 .git 时走目录遍历。 */
+function listFiles() {
+  const hasGit = fs.existsSync(path.join(ROOT, ".git"));
+  if (hasGit) {
+    try {
+      const out = execFileSync("git", ["-C", ROOT, "ls-files"], {
+        encoding: "utf8",
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      const files = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      return files.filter((rel) => !isDenied(rel));
+    } catch (e) {
+      console.warn("git ls-files 失败，退回目录遍历：", String(e && e.message || e));
+    }
+  }
+  const files = [];
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const rel = path.relative(ROOT, path.join(dir, ent.name)).split(path.sep).join("/");
+      if (ent.isDirectory()) {
+        if (!isDenied(rel + "/")) walk(path.join(dir, ent.name));
+      } else if (ent.isFile() && !isDenied(rel)) {
+        files.push(rel);
+      }
+    }
+  };
+  walk(ROOT);
+  return files.sort();
+}
+
+/** 内容扫描：文本文件逐字节查敏感串。 */
+function scanContent(rel, buf) {
+  if (buf.length === 0 || buf.length > 8 * 1024 * 1024) return;
+  const head = buf.subarray(0, 2048);
+  if (head.includes(0)) return; // 二进制（PNG/SVG 之外的资源）跳过
+  const text = buf.toString("utf8");
+  for (const rx of SENSITIVE_CONTENT) {
+    if (rx.test(text)) {
+      throw new Error(`敏感内容命中（${rx.source}）：${rel}`);
+    }
+  }
+}
+
+/** 重建 MANIFEST.json：name/version + 每文件 sha256（MANIFEST 自身不列，与校验逻辑一致）。 */
+function buildManifest(files) {
+  const hashes = {};
+  for (const rel of files) {
+    if (rel === "MANIFEST.json") continue;
+    hashes[rel] = createHash("sha256").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex");
+  }
+  return { name: pkg.name, version: VERSION, files: hashes };
+}
+
+/* ---------- 纯 Node zip writer（store + deflate） ---------- */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function zipFile(rel, buf) {
+  const nameBuf = Buffer.from(TOP_DIR + "/" + rel, "utf8");
+  const crc = crc32(buf);
+  const compressed = zlib.deflateRawSync(buf, { level: 9 });
+  const method = compressed.length < buf.length ? 8 : 0;
+  const body = method === 8 ? compressed : buf;
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(0x0800, 6); // UTF-8 文件名
+  local.writeUInt16LE(method, 8);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(body.length, 18);
+  local.writeUInt32LE(buf.length, 22);
+  local.writeUInt16LE(nameBuf.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(0x0800, 8);
+  central.writeUInt16LE(method, 10);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(body.length, 20);
+  central.writeUInt32LE(buf.length, 24);
+  central.writeUInt16LE(nameBuf.length, 28);
+  return {
+    local: Buffer.concat([local, nameBuf]),
+    central: Buffer.concat([central, nameBuf]),
+    body,
+  };
+}
+
+function buildZip(files) {
+  const parts = [];
+  const centrals = [];
+  let offset = 0;
+  for (const rel of files) {
+    const buf = fs.readFileSync(path.join(ROOT, rel));
+    scanContent(rel, buf);
+    const entry = zipFile(rel, buf);
+    parts.push(entry.local, entry.body);
+    entry.central.writeUInt32LE(offset, 42);
+    centrals.push(entry.central);
+    offset += entry.local.length + entry.body.length;
+  }
+  const centralBuf = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...parts, centralBuf, eocd]);
+}
+
+/* ---------- main ---------- */
+function parseArgs(argv) {
+  const args = { out: "dist", scanOnly: false };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--out") args.out = argv[++i];
+    else if (argv[i] === "--scan-only") args.scanOnly = true;
+  }
+  return args;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const files = listFiles();
+if (!files.length) throw new Error("文件清单为空");
+const manifest = buildManifest(files);
+fs.writeFileSync(path.join(ROOT, "MANIFEST.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
+console.log(`MANIFEST 已重建：${files.length} 个文件`);
+
+if (args.scanOnly) {
+  console.log("扫描通过：没有命中内部台账/敏感内容。");
+  process.exit(0);
+}
+
+const zip = buildZip(files);
+fs.mkdirSync(path.resolve(ROOT, args.out), { recursive: true });
+const zipPath = path.resolve(ROOT, args.out, `purge-ultra-${VERSION}.zip`);
+fs.writeFileSync(zipPath, zip);
+console.log(`已打包：${zipPath}（${files.length} 文件，${(zip.length / 1024 / 1024).toFixed(2)}MB）`);

@@ -1,0 +1,5 @@
+# npm pack 排除列表（MANIFEST 由 scripts/pack-release.mjs 按实际打包文件重建）
+test/
+.github/
+docs/
+*.bak

@@ -1,0 +1,13 @@
+node_modules/
+package-lock.json
+*.bak
+*.dshpurge.bak
+.DS_Store
+purge-ultra-backups/
+eval-results.json
+dist/
+
+# 内部台账：只留本机，不进仓库
+PATCH-NOTES.md
+docs/CHANGES-ALL.md
+debug.log

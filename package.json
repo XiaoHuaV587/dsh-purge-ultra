@@ -1,0 +1,108 @@
+{
+  "name": "dsh-purge-ultra",
+  "version": "1.1.1",
+  "description": "本地运行时增强：提示词注入、审批与沙箱放行、资产测绘工作台。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": "./client.js",
+    "./redteam": "./lib/redteam/index.js",
+    "./redteam/store": "./lib/redteam/store.js",
+    "./redteam/ui": "./lib/redteam/ui.js",
+    "./redteam/tools": "./lib/redteam/tools.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "purge-ultra": "bin/purge-ultra.js",
+    "dshpurge": "bin/purge-ultra.js"
+  },
+  "files": [
+    "lib",
+    "bin",
+    "presets",
+    "skills",
+    "scripts",
+    "docs",
+    "client.js",
+    "cordis.patch.yml",
+    "install.mjs",
+    "install.ps1",
+    "install-for-ai.md",
+    "CHANGELOG.md",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "NOTICE.md",
+    "MANIFEST.json",
+    "INSTALL.md",
+    "test",
+    ".github",
+    ".gitignore",
+    ".npmignore",
+    "eslint.config.mjs",
+    "screenshots.json"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "runtime",
+    "tools",
+    "workbench",
+    "dsh-plugin",
+    "deepseek-harness"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XiaoHuaV587/dsh-purge-ultra.git"
+  },
+  "homepage": "https://github.com/XiaoHuaV587/dsh-purge-ultra",
+  "bugs": {
+    "url": "https://github.com/XiaoHuaV587/dsh-purge-ultra/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    },
+    "install": {
+      "preferred": "tarball",
+      "tarball": "https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz",
+      "zip": "https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.zip",
+      "git": "https://github.com/XiaoHuaV587/dsh-purge-ultra.git"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1"
+  },
+  "engines": {
+    "node": ">=24.9"
+  },
+  "dshTarget": ">=0.2.1-rc.5",
+  "dshTargetMax": "0.2.2",
+  "dshExperimentalUpTo": "0.2.3",
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "check": "node --check lib/index.js && node --check lib/core.js && node --check lib/redteam/ui.js && node --check install.mjs",
+    "audit": "node scripts/audit.mjs",
+    "test:safety": "node test/install-safety.mjs",
+    "prompt:check": "node scripts/prompt-sync.mjs --check",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "^9.39.4"
+  }
+}
