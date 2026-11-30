@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { isInstallExcluded } from "../lib/install-exclude.js";
+import { syncReadmeVersion } from "./sync-readme-version.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
@@ -180,6 +181,8 @@ function parseArgs(argv) {
 const args = parseArgs(process.argv.slice(2));
 const files = listFiles();
 if (!files.length) throw new Error("文件清单为空");
+const readmeChanged = syncReadmeVersion(ROOT, VERSION);
+console.log(readmeChanged.length ? `README 版本已同步：${readmeChanged.join(", ")}` : "README 版本已是最新，无需改动");
 const manifest = buildManifest(files);
 fs.writeFileSync(path.join(ROOT, "MANIFEST.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
 console.log(`MANIFEST 已重建：${files.length} 个文件`);

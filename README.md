@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (purge-ultra)</h1>
 
-<p align="center"><strong>Version 1.2.0</strong></p>
+<p align="center"><strong>Version 1.3.0</strong></p>
 
 > **Derivative work**: this repository is derived from **dsh-purge** (author: 小杨, MIT; baseline 1.1.71) and continues under the name *purge-ultra*.
 > Its name, ideas, code and prompts are reused here; see [`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE).
@@ -122,7 +122,7 @@ Please keep the attribution above when you borrow from this project. The MIT lic
 
 The latest plugin supports **dsh 0.2** only — do not apply it to 0.1.x.
 
-- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.2.0** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
+- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.3.0** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
 - **dsh 0.1.7 and earlier** (incl. rc.1 / rc.2): not supported — this project targets dsh 0.2.x since 1.0.0
 
 Unmatched patches stay pending or skipped; nothing is rewritten blindly.
@@ -145,7 +145,7 @@ Hub one-click searches npm for this repository and installs `purge-ultra`. Use t
 For the desktop client you can also click the button (`dsh://` deep link):
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.2.0&repo=XiaoHuaV587%2Fpurge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fpurge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.0&repo=XiaoHuaV587%2Fpurge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fpurge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
 </p>
 
 ### After the command: three steps
@@ -410,6 +410,38 @@ node --check lib/rewind.js
 node --check lib/skills.js
 node --check client.js
 ```
+
+---
+
+## Patch status: what "na" means
+
+The plugin ships 93 patches, but not every patch applies to every host. A patch reported as **na** (not applicable) is a host-based exemption, not a failure and not a broken patch.
+
+A patch becomes na for one of three reasons:
+
+- **Host mismatch**: the patch declares `surfaces` (for example `desktop` only) and the current host is not in that list.
+- **Retired**: the patch carries `retiredIn`, and on this host version the upstream implementation it targeted has been removed or moved.
+- **Optional package absent**: the patch is `optional` and the package or implementation it edits is not installed on this machine, so its pattern cannot match.
+
+Common exemptions (illustrative; the exact set depends on your host and version):
+
+| Category | Patches | Why exempt |
+|---|---|---|
+| Desktop-only handoff | #45 #46 #82 #83 #84 | `surfaces=desktop`; skipped on non-desktop hosts |
+| Hooks gates | #30 #31 #64 #65 | this host build has no hooks channel |
+| Liangshen persona | #28 #71 #76 | the liangshen preset/persona line is not present |
+| Minimal toolset | #80 | retired; upstream removed the extra tools |
+
+Treat your own `--doctor` / `--status` output as authoritative: with zero patches pending, the na entries are expected.
+
+### ID numbering vs. the community line
+
+Patch IDs are this project's own numbering and do not line up with the community `dsh-purge` line:
+
+- #89 here is `CLIENT_PRODUCT_ANALYTICS_DEFAULT_OFF`; on the community line #89 is `ASK_USER_WAIT_CAPPED`.
+- #99 here is `ASK_USER_WAIT_CAPPED`; the community line has no same-number entry.
+
+Do not cross-read IDs between the two projects.
 
 ---
 

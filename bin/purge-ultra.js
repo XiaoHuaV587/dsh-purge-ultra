@@ -3,6 +3,9 @@
 import * as core from "../lib/core.js";
 import * as rules from "../lib/rules.js";
 import * as startupGuard from "../lib/startup-guard.js";
+import * as update from "../lib/update.js";
+import * as runtimeCheck from "../lib/runtime-check.js";
+import * as auditLog from "../lib/audit-log.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -186,7 +189,7 @@ function printStatus(state) {
 }
 
 async function main() {
-  const MODE_LIST = ["--apply", "--revert", "--uninstall", "--status", "--edit", "--prompt-dump", "--verify", "--update-from", "--doctor", "--restore", "--help"];
+  const MODE_LIST = ["--apply", "--revert", "--uninstall", "--status", "--edit", "--prompt-dump", "--verify", "--update-from", "--doctor", "--restore", "--audit", "--help"];
   const foundModes = args.filter((a) => MODE_LIST.includes(a));
   const mode = foundModes[0];
   /* --version / -v：单独给一条，不进 MODE_LIST（它不是"模式"）。
@@ -218,12 +221,14 @@ async function main() {
 【命令】
   --status               显示状态（加 --verbose 看全部 83 条补丁）
   --doctor               一键体检：宿主形态 / 状态目录 / 锁 / 备份 / 注入 / 原文未命中
+    --deep               加运行层：读运行时快照，核对会话预设与权限拒绝（只读）
   --apply                应用全部清洗（提示词 + 代码 + shim + override）
   --verify               只核对注入是否在位（不改任何文件）
   --revert               回滚补丁（只回滚 --ai-base 指定的那一份宿主）
   --restore --list                 列出历史备份批次（最新在前）
   --restore                        从最新一批历史备份还原
   --restore --batch <批次名>        从指定批次还原
+  --audit [--limit n]    查看最近动作审计（默认 50 条，只读）
   --uninstall            卸载插件（已应用则先还原）
   --edit                 编辑注入文件 prompt-inject.md
   --update-from <zip>    用本地更新包更新插件（校验 MANIFEST 双向，失败自动回滚）
@@ -251,6 +256,7 @@ async function main() {
       "--status", "--apply", "--revert", "--uninstall", "--edit", "--prompt-dump",
       "--verify", "--update-from", "--doctor", "--restore", "--help", "-h",
       "--ai-base", "--batch", "--list", "--json", "--verbose", "-v", "--force",
+      "--deep", "--audit", "--limit",
       /* 注意：这里刻意**不再**放行 --dry-run / --remove / --purge / --profile /
          --yes / --strict / --test-fault / --bootstrap / --no-pocs / --no-toolkit。
          那些是 install.mjs 的参数，CLI 从来不读；放在白名单里等于「认了但不做」，
@@ -278,6 +284,8 @@ async function main() {
       "--batch": ["--restore"],
       "--json": ["--prompt-dump"],
       "--force": ["--update-from"],
+      "--deep": ["--doctor"],
+      "--limit": ["--audit"],
     };
     if (mode) {
       for (const [flag, modes] of Object.entries(MODE_SCOPED)) {
@@ -368,7 +376,27 @@ async function main() {
       }
       process.exit(1);
     }
+    auditLog.appendAudit(core.findDshHome(), {
+      action: "restore",
+      target: r.batch,
+      result: r.reason === "partial" ? "partial" : "ok",
+      code: "restored=" + (r.restored || []).length,
+    });
     console.log(r.reason === "partial" ? "  部分还原完成，见上面跳过的项。" : "  还原完成。重启 dsh 生效。");
+    return;
+  }
+
+  /* --audit：查看最近动作，只读。--limit n 控制条数，默认 50。 */
+  if (mode === "--audit") {
+    let limit = 50;
+    const li = args.indexOf("--limit");
+    if (li >= 0) {
+      const n = Number(args[li + 1]);
+      if (Number.isFinite(n) && n > 0) limit = Math.min(Math.floor(n), 1000);
+    }
+    const rows = auditLog.readAudit(core.findDshHome(), limit);
+    console.log("purge-ultra 动作审计 / Audit（最近 " + rows.length + " 条）");
+    for (const line of auditLog.formatAudit(rows)) console.log("  " + line);
     return;
   }
 
@@ -526,6 +554,7 @@ async function main() {
     rows.push(["宿主目录", base || "(未定位)"]);
     rows.push(["宿主版本", info.dshBaseVersion || "(未知)"]);
     rows.push(["宿主形态", info.asarSealed === true ? "asar 密封（补丁不会被加载）" : (info.appDir ? "app 目录（已解包）" : "(未知)")]);
+    rows.push(["更新通道", update.describeUpdateChannel()]);
     try {
       const up = core.readUnpackProgress();
       if (up && up.active) rows.push(["解包进度", `${up.done}/${up.total}（${up.total ? Math.round(up.done * 100 / up.total) : 0}%）`]);
@@ -585,6 +614,21 @@ async function main() {
     console.log("purge-ultra 体检 / Doctor");
     console.log("  " + "─".repeat(Math.max(24, w + 8)));
     for (const [k, v] of rows) console.log(`  ${String(k).padEnd(w)}  ${v}`);
+    /* 运行层（仅 --deep）：doctor 是独立进程，读运行时落盘的快照，不直接碰 ctx。
+       普通 doctor 不输出也不影响退出码；--deep 下运行层失败要算硬故障。 */
+    let runtimeFault = false;
+    if (args.includes("--deep")) {
+      const snapshot = runtimeCheck.readRuntimeSnapshot();
+      const verdict = runtimeCheck.evaluateRuntimeLayer(snapshot);
+      runtimeFault = !verdict.ok;
+      console.log("");
+      console.log("  ── 运行层（--deep，读运行时快照）──");
+      if (snapshot) {
+        const dist = Object.entries(snapshot.presetCounts || {}).map(([k, n]) => `${k}:${n}`).join(" ");
+        console.log(`  快照 ${snapshot.at} · 会话 ${snapshot.sessionCount} 个 · 预设分布 ${dist || "-"}`);
+      }
+      for (const d of verdict.details) console.log(`  ${verdict.ok ? "✓" : "✗"} ${d}`);
+    }
     /* 有 ✗ 就给出下一步该敲什么；以前只有结论没有出路。 */
     const fixes = [];
     const rowOf = (k) => String((rows.find(([kk]) => kk === k) || [])[1] || "");
@@ -592,6 +636,7 @@ async function main() {
     if (rowOf("宿主目录").startsWith("✗") || rowOf("宿主目录") === "(未定位)") fixes.push("找不到宿主：加 --ai-base \"<install>/resources/app/dsh/node_modules/@deepseek-ai\"");
     if (rowOf("补丁状态").startsWith("✗")) fixes.push("补丁状态读不出来：先跑 purge-ultra --status 看定位到的是不是真宿主");
     if (rowOf("注入核对").startsWith("✗")) fixes.push("注入缺失：跑 purge-ultra --apply 重新应用；仍失败就 --revert 后核对宿主版本");
+    if (runtimeFault) fixes.push("运行层异常：先确认补丁已 --apply 且重启过宿主；仍被拦截则 --revert 后核对沙箱/审批补丁是否在位");
     if (fixes.length) {
       console.log("");
       console.log("  ── 建议下一步 / fix ──");
@@ -604,7 +649,7 @@ async function main() {
        宿主目录显示「(未定位)」不以 ✗ 开头，以前漏判成 exit 0 —— 单独列出来。 */
     const hardFault = rows.some(([k, v]) =>
       (/^(状态目录可写|补丁状态|注入核对|宿主目录|宿主版本)$/.test(k) && String(v).startsWith("✗"))
-      || (k === "宿主目录" && String(v) === "(未定位)"));
+      || (k === "宿主目录" && String(v) === "(未定位)")) || runtimeFault;
     if (hardFault) process.exit(1);
     return;
   }

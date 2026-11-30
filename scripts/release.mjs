@@ -20,6 +20,7 @@ import crypto from "node:crypto";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { syncReadmeVersion } from "./sync-readme-version.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -72,6 +73,12 @@ say(`源目录: ${ROOT}`);
     }
     say("  ✓ 重建后片段含 CSRF 头、语法通过");
   }
+}
+
+/* 先同步两个 README 的版本号，再重建 MANIFEST，保证清单哈希与文件一致。 */
+{
+  const readmeChanged = syncReadmeVersion(ROOT, version);
+  say(readmeChanged.length ? `README 版本已同步：${readmeChanged.join(", ")}` : "README 版本已是最新，无需改动");
 }
 /* ───────────────────────── 第零步：重建源树 MANIFEST ───────────────────────── */
 /* MANIFEST 住在仓库里、第一轮也会校验它；改了代码/文档却忘了重建，闸门会拦下来。

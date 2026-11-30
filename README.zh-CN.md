@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（purge-ultra）</h1>
 
-<p align="center"><strong>Version 1.2.0</strong></p>
+<p align="center"><strong>Version 1.3.0</strong></p>
 
 > **衍生项目**：本仓库衍生自 **dsh-purge**（原作者：小杨，MIT，基线版本 1.1.71），以 purge-ultra 之名继续演进。
 > 沿用其名称、思路、代码与提示词，来源与许可见 [`NOTICE.md`](NOTICE.md) 与 [`LICENSE`](LICENSE)。
@@ -116,7 +116,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 最新版只支持 **dsh 0.2**，不要拿它去打 0.1.x。
 
-- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.2.0**（本版）。安装器接受 0.2.1-rc.5 到 0.2.2。
+- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.3.0**（本版）。安装器接受 0.2.1-rc.5 到 0.2.2。
 - **dsh 0.1.7 及更早**（含 rc.1 / rc.2）：不支持 —— 本项目自 1.0.0 起只面向 dsh 0.2.x
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
@@ -139,7 +139,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 桌面客户端也可以点按钮（`dsh://` 唤起）：
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.2.0&repo=XiaoHuaV587%2Fpurge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fpurge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.0&repo=XiaoHuaV587%2Fpurge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fpurge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
 </p>
 
 ### 装完都要做这三步
@@ -415,6 +415,38 @@ node --check lib/rewind.js
 node --check lib/skills.js
 node --check client.js
 ```
+
+---
+
+## 补丁状态：na 是什么意思
+
+插件共 93 条补丁，但不是每条都适用于每个宿主。状态标为 **na**（not applicable，不适用）表示按当前宿主面豁免，不是失败，也不是补丁坏了。
+
+一条补丁进入 na 有三种原因：
+
+- **宿主不匹配**：补丁声明了 `surfaces`（例如仅 desktop），当前宿主不在范围内。
+- **已退役（retired）**：补丁带 `retiredIn`，在当前宿主版本上，它针对的上游实现已被删除或搬走。
+- **可选包缺失**：补丁标记为 `optional`，它要修改的包或实现本机没装，pattern 无法命中。
+
+常见豁免（仅举例，具体哪几条取决于宿主形态和版本）：
+
+| 类别 | 补丁 | 豁免原因 |
+|---|---|---|
+| 桌面专属交接 | #45 #46 #82 #83 #84 | 仅 `surfaces=desktop`，非桌面宿主跳过 |
+| Hooks 门 | #30 #31 #64 #65 | 该宿主版本没有 hooks 通道 |
+| 亮神人格 | #28 #71 #76 | 亮神预设/人格行不存在 |
+| 极简工具表 | #80 | 已退役，上游移除了追加工具 |
+
+以本机 `--doctor` / `--status` 的实际输出为准：待清洗为 0 时，这些 na 都是预期内的。
+
+### 与社区线的编号对照
+
+补丁编号是本项目自己的编号，与社区 dsh-purge 线不对应：
+
+- 本项目 #89 是 `CLIENT_PRODUCT_ANALYTICS_DEFAULT_OFF`；社区线 #89 是 `ASK_USER_WAIT_CAPPED`。
+- 本项目 #99 是 `ASK_USER_WAIT_CAPPED`；社区线没有同编号条目。
+
+两个项目不要按编号混着看。
 
 ---
 
