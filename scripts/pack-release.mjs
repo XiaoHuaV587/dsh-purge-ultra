@@ -17,32 +17,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { isInstallExcluded } from "../lib/install-exclude.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const VERSION = String(pkg.version || "0.0.0");
 const TOP_DIR = "dsh-purge-ultra";
 
-// 内部文件黑名单：无论 .gitignore 怎么写，都不进包
-const DENY_NAMES = [
-  "PATCH-NOTES.md",
-  "CHANGES-ALL.md",
-  "eval-results.json",
-  "release-notes.md.bak",
-];
-const DENY_PATTERNS = [
-  /^purge-ultra-开发台账/i,
-  /^\.env($|\.)/i,
-  /^\.scratch($|\/)/i,
-  /^purge-ultra-backups($|\/)/i,
-  /\.(bak|dshpurge\.bak)$/i,
-  /\.log$/i,
-  /^node_modules($|\/)/i,
-  /^dist($|\/)/i,
-  /^\.git($|\/)/i,
-  /^\.DS_Store$/i,
-  /^package-lock\.json$/i,
-];
+// 内部文件黑名单：统一走 lib/install-exclude.js（无论 .gitignore 怎么写，凭据/锁定/备份/台账都不进包）。
 
 // 敏感内容扫描：命中即拒绝打包
 const SENSITIVE_CONTENT = [
@@ -55,9 +37,9 @@ const SENSITIVE_CONTENT = [
 ];
 
 function isDenied(rel) {
-  const name = path.basename(rel);
-  if (DENY_NAMES.includes(name)) return true;
-  return DENY_PATTERNS.some((rx) => rx.test(rel));
+  const isDir = rel.endsWith("/");
+  const norm = isDir ? rel.slice(0, -1) : rel;
+  return isInstallExcluded(norm, isDir);
 }
 
 /** 文件清单：git ls-files 优先；无 .git 时走目录遍历。 */

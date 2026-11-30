@@ -216,7 +216,7 @@ async function main() {
   也可以设环境变量 DSH_BASE 或 DSH_HOME 代替。
 
 【命令】
-  --status               显示状态（加 --verbose 看全部 82 条补丁）
+  --status               显示状态（加 --verbose 看全部 83 条补丁）
   --doctor               一键体检：宿主形态 / 状态目录 / 锁 / 备份 / 注入 / 原文未命中
   --apply                应用全部清洗（提示词 + 代码 + shim + override）
   --verify               只核对注入是否在位（不改任何文件）

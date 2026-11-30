@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-ultra",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "本地运行时增强：提示词注入、审批与沙箱放行、资产测绘工作台。",
   "type": "module",
   "main": "lib/index.js",
@@ -95,9 +95,11 @@
   "dshTargetMax": "0.2.2",
   "dshExperimentalUpTo": "0.2.3",
   "scripts": {
-    "test": "node test/smoke.mjs",
+    "test": "node --test test/regression/*.test.mjs",
+    "test:smoke": "node test/smoke.mjs",
     "check": "node --check lib/index.js && node --check lib/core.js && node --check lib/redteam/ui.js && node --check install.mjs",
     "audit": "node scripts/audit.mjs",
+    "check:anchors": "node scripts/check-anchors.mjs",
     "test:safety": "node test/install-safety.mjs",
     "prompt:check": "node scripts/prompt-sync.mjs --check",
     "lint": "eslint ."

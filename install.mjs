@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import cp from "node:child_process";
+import { isInstallExcluded } from "./lib/install-exclude.js";
 
 /* profile 相关的校验错误是「用户该自己修的文件」，不该打成裸栈 ——
    以前 `{"dependencies":"oops"}` 会抛 TypeError: Cannot create property ...
@@ -316,6 +317,8 @@ function pruneOld(dir) {
   }
 }
 
+/* 复制到安装目录时的排除规则见 lib/install-exclude.js（凭据/锁定/备份/台账不落地）。 */
+
 function copyDir(src, dst) {
   /* fn:copyDir-atomic —— 先拷到 dst.tmp，校验文件数，再把旧目录改名让位，最后 rename 就位。
      任何一步失败都不会留下"半残目录"，旧版本仍在*.old-<ts> 名下。 */
@@ -326,14 +329,14 @@ function copyDir(src, dst) {
   }
   const tmp = dst + ".tmp-" + process.pid;
   const aside = dst + ".old-" + Date.now();
-  const copyInto = (from, to) => {
+  const copyInto = (from, to, relBase = "") => {
     fs.mkdirSync(to, { recursive: true });
     let n = 0;
     for (const e of fs.readdirSync(from, { withFileTypes: true })) {
-      if (e.name === "node_modules" || e.name === ".git") continue;
-      if (e.name === "debug.log") continue;
+      const rel = relBase ? relBase + "/" + e.name : e.name;
+      if (isInstallExcluded(rel, e.isDirectory())) continue;
       const s = path.join(from, e.name), d = path.join(to, e.name);
-      if (e.isDirectory()) copyInto(s, d);
+      if (e.isDirectory()) n += copyInto(s, d, rel);
       else { fs.copyFileSync(s, d); n += 1; }
     }
     return n;
@@ -812,12 +815,12 @@ if (argBootstrap && DRY) {
 
   /* c) 还差的两步，明确写出来 */
   log("\n  还差两步（各一次）：");
-  log("    1) 演练台授权：右下角球 → 演练台 → 点「我已获得书面授权」过确认页");
+  log("    1) 演练台授权：界面里的猫爪 → 演练台 → 点「我已获得书面授权」过确认页");
   const envFile = path.join(process.env.DSH_HOME || path.join(process.env.USERPROFILE || "", ".dsh"), ".env");
   let hasFofa = false;
   try { hasFofa = fs.readFileSync(envFile, "utf8").includes("FOFA_KEY"); } catch { hasFofa = false; }
   log("    2) FOFA_KEY：" + (hasFofa ? "已配置 ✓" : "只在用 fofa-recon 时才需要，加一行 FOFA_KEY=xxx 到 " + envFile));
 }
 
-log("\n完成。重启 dsh：右下角会出现一个圆形绿球（灰球=注入没挂上）；");
-log("单击进演练台，长按或右键开清洗页。");
+log("\n完成。重启 dsh：界面里会出现一个猫爪悬浮按钮（整体发灰=注入没挂上）；");
+log("单击开关面板，长按或右键开清洗页。");

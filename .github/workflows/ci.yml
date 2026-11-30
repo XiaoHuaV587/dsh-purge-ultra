@@ -31,6 +31,8 @@ jobs:
         run: node scripts/build-client.mjs --check
       - name: Smoke test
         run: node test/smoke.mjs
+      - name: Regression tests
+        run: npm test
       - name: Install safety
         run: node test/install-safety.mjs
       - name: Audit script self-check (help path)

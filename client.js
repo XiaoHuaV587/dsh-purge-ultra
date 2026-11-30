@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 		let react = require("react");
 		const h = react.createElement;
-		const { useState, useEffect, useCallback, useRef, Component } = react;
+		const { useState, useEffect, useCallback, useRef, useLayoutEffect, Component } = react;
 
 		const name = "dsh-purge-ultra";
 		const inject = ["slots", "locale"];
@@ -1061,23 +1061,13 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 .dshp-cwd-size{font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute)}
 .dshp-cwd-sub{margin-top:3px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute);word-break:break-all}
 .dshp-cwd-prev{margin-top:4px;font-size:11px;line-height:1.5;color:var(--dshp-mute);max-height:34px;overflow:hidden}
-@media (max-width:720px){.dshp-launch{--dshp-launch-bottom:158px}}
 @keyframes dshp-pulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media (max-width:640px){.dshp-metrics{grid-template-columns:1fr}.dshp-ruleitem{flex-wrap:wrap}.dshp-rule-ops{width:100%;justify-content:flex-end}}
 @media (prefers-reduced-motion:reduce){.dshp-btn,.dshp-bar>i{transition:none}.dshp-skel{animation:none}}
 
-.dshp-dock{position:fixed;top:12px;right:12px;z-index:10050;display:flex;flex-direction:column;width:var(--dshp-dock-w,620px);height:var(--dshp-dock-h,72vh);min-width:380px;min-height:320px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);box-sizing:border-box;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,var(--dshp-paper,#1c1c1c)) 52%,transparent);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 65%,transparent);border-radius:12px;box-shadow:0 18px 48px color-mix(in srgb,#000 30%,transparent),0 0 0 1px color-mix(in srgb,#fff 6%,transparent);pointer-events:auto;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));overflow:visible}
+.dshp-dock{position:fixed;top:12px;right:12px;z-index:10050;display:flex;flex-direction:column;width:var(--dshp-dock-w,620px);height:var(--dshp-dock-h,72vh);min-width:min(380px,calc(100vw - 16px));min-height:min(320px,calc(100vh - 16px));max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);box-sizing:border-box;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,var(--dshp-paper,#1c1c1c)) 52%,transparent);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 65%,transparent);border-radius:12px;box-shadow:0 18px 48px color-mix(in srgb,#000 30%,transparent),0 0 0 1px color-mix(in srgb,#fff 6%,transparent);pointer-events:auto;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));overflow:visible}
 .dshp-dock[data-open="0"]{display:none}
-.dshp-launch{position:fixed;right:20px;bottom:var(--dshp-launch-bottom,132px);z-index:10040;--dshp-armed:#2fbf6a;touch-action:none;user-select:none;appearance:none;display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--dshp-armed,#2fbf6a) 72%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#1c1c1c) 78%,transparent);color:var(--dsw-alias-label-primary,#f2f2f2);cursor:pointer;font:15px/1 inherit;box-shadow:0 8px 22px color-mix(in srgb,#000 30%,transparent);pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:box-shadow .2s ease,border-color .2s ease}
-.dshp-launch:hover{border-color:var(--dshp-armed,#2fbf6a);box-shadow:0 8px 26px color-mix(in srgb,var(--dshp-armed,#2fbf6a) 42%,transparent)}
-.dshp-launch::before{content:"";position:absolute;width:52px;height:52px;border-radius:50%;border:1px solid color-mix(in srgb,var(--dshp-armed,#2fbf6a) 55%,transparent);animation:dshp-pulse 2.4s ease-out infinite;pointer-events:none}
-.dshp-launch[data-armed="0"]::before{animation:none;border-color:color-mix(in srgb,#888 30%,transparent)}
-.dshp-launch[data-armed="0"]{border-color:color-mix(in srgb,#888 35%,transparent)}
 @keyframes dshp-pulse{0%{transform:scale(.86);opacity:.85}70%{transform:scale(1.28);opacity:0}100%{transform:scale(1.28);opacity:0}}
-.dshp-launch{--dshp-armed:#2fbf6a}.dshp-launch .dshp-launch-dot{display:block;width:12px;height:12px;border-radius:50%;background:var(--dshp-armed,#2fbf6a);box-shadow:0 0 10px color-mix(in srgb,var(--dshp-armed,#2fbf6a) 78%,transparent)}
-.dshp-launch[data-armed="0"] .dshp-launch-dot{background:#8a8a8a;box-shadow:none}
-.dshp-launch[data-open="1"]{display:none}
-@media (prefers-reduced-motion:reduce){.dshp-launch::before{animation:none}}
 .dshp-dock-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent);background:transparent;cursor:grab;user-select:none;touch-action:none;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));border-radius:12px 12px 0 0}
 .dshp-dock-head:active{cursor:grabbing}
 .dshp-dock-head b{font-size:14px;font-weight:600;color:inherit;text-shadow:0 1px 0 color-mix(in srgb,#000 18%,transparent)}
@@ -1152,8 +1142,9 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button{border-color:var(--dsw-alia
 body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--dsw-alias-brand-primary,#3f6b52);border-color:var(--dsw-alias-brand-primary,#3f6b52);color:#fff}
 .dshp-dock-resize,.dshp-dock-resize-l,.dshp-dock-resize-r,.dshp-dock-resize-b{position:absolute;z-index:60;pointer-events:auto;touch-action:none}
 .dshp-dock-resize{right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 46%,color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 75%,transparent) 46%);border-radius:0 0 12px 0;opacity:.95}
-.dshp-dock-resize-l{left:-2px;top:0;bottom:0;width:10px;cursor:ew-resize;background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 18%,transparent)}
-.dshp-dock-resize-l:hover,.dshp-dock-resize-r:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 42%,transparent)}
+.dshp-dock-resize-l{left:-2px;top:0;bottom:0;width:10px;cursor:ew-resize;background:transparent}
+.dshp-dock-resize-l:hover{background:transparent}
+.dshp-dock-resize-r:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 42%,transparent)}
 .dshp-dock-resize-r{right:-2px;top:0;bottom:22px;width:10px;cursor:ew-resize;background:transparent}
 .dshp-dock-resize-b{left:10px;right:22px;bottom:-2px;height:10px;cursor:ns-resize;background:transparent}
 .dshp-dock-resize-b:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 35%,transparent)}
@@ -1210,6 +1201,40 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 .dshp-dock[data-theme="white"] .dshp-dock-body .rt-err{color:#9a3434!important}
 .dshp-dock[data-theme="dusk"] .dshp-dock-body .rt-err{color:#f0b4b4!important}
 .dshp-dock-body .rt-rep-http,.dshp-dock-body pre{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 84%,transparent)!important;color:var(--dshp-ink)!important;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,#888) 60%,transparent)!important}
+body{--dshp-tip-bg:rgba(20,24,33,.85);--dshp-tip-fg:#f3f6fc;--dshp-tip-border:rgba(255,255,255,.14);--dshp-tip-shadow:rgba(0,0,0,.32)}
+body[data-purge-theme="white"]{--dshp-tip-bg:rgba(255,255,255,.82);--dshp-tip-fg:#16181d;--dshp-tip-border:rgba(22,24,29,.12);--dshp-tip-shadow:rgba(20,24,33,.18)}
+body[data-purge-theme="dusk"]{--dshp-tip-bg:rgba(28,32,40,.88);--dshp-tip-fg:#e8ecf3;--dshp-tip-border:rgba(255,255,255,.12);--dshp-tip-shadow:rgba(0,0,0,.4)}
+#dshp-global-tip{position:fixed;top:0;left:0;z-index:2147483000;box-sizing:border-box;max-width:min(320px,calc(100vw - 16px));padding:8px 12px;border-radius:10px;background:var(--dshp-tip-bg);color:var(--dshp-tip-fg);border:1px solid var(--dshp-tip-border);box-shadow:0 10px 26px var(--dshp-tip-shadow),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);font:12px/1.4 var(--dshp-sans,system-ui,sans-serif);white-space:normal;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .16s ease,visibility 0s linear .16s}
+#dshp-global-tip.on{opacity:1;visibility:visible;transition:opacity .16s ease}
+#dshp-global-tip .dshp-gtip-arrow{position:absolute;width:9px;height:9px;background:var(--dshp-tip-bg);left:var(--arrow-x,50%);transform:translateX(-50%) rotate(45deg)}
+#dshp-global-tip.arrow-b .dshp-gtip-arrow{top:calc(100% - 4px);border-right:1px solid var(--dshp-tip-border);border-bottom:1px solid var(--dshp-tip-border)}
+#dshp-global-tip.arrow-t .dshp-gtip-arrow{bottom:calc(100% - 4px);border-left:1px solid var(--dshp-tip-border);border-top:1px solid var(--dshp-tip-border)}
+@media (prefers-reduced-motion:reduce){#dshp-global-tip{transition:opacity .12s ease}}
+`;
+
+		const PAW_SIZE = 36;
+		const PAW_CSS = `
+.dshp-paw-anchor{--dshp-accent:#4f46e5;position:fixed;left:0;top:0;z-index:10040;pointer-events:none;will-change:transform}
+body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
+.dshp-paw{appearance:none;border:0;padding:0;width:${PAW_SIZE}px;height:${PAW_SIZE}px;border-radius:50%;corner-shape:round;cursor:pointer;pointer-events:auto;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.95),color-mix(in srgb,var(--dshp-accent) 16%,rgba(255,255,255,.78)) 55%,color-mix(in srgb,var(--dshp-accent) 26%,rgba(255,255,255,.6)));box-shadow:0 8px 22px rgba(15,23,42,.20),inset 0 2px 3px rgba(255,255,255,.9),inset 0 -4px 10px rgba(15,23,42,.12);transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .25s ease}
+.dshp-paw::before{content:"";position:absolute;inset:-3px;border-radius:50%;corner-shape:round;padding:2px;background:conic-gradient(from 0deg,transparent 0%,var(--dshp-accent) 18%,#7dd3fc 30%,transparent 46%,transparent 54%,var(--dshp-accent) 72%,#c084fc 86%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:dshp-paw-spin 3.2s linear infinite}
+.dshp-paw::after{content:"";position:absolute;inset:-14px;border-radius:50%;corner-shape:round;z-index:-1;background:radial-gradient(circle,color-mix(in srgb,var(--dshp-accent) .55,transparent) 0%,transparent 68%);animation:dshp-paw-breath 2.6s ease-in-out infinite;pointer-events:none}
+.dshp-paw svg{width:92%;height:92%;position:relative;z-index:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--dshp-accent) .7)) drop-shadow(0 2px 2px rgba(15,23,42,.18));transition:transform .2s ease}
+.dshp-paw svg .pad{fill:var(--dshp-accent)}
+.dshp-paw:hover{transform:scale(1.12);box-shadow:0 12px 30px color-mix(in srgb,var(--dshp-accent) .45),inset 0 2px 3px rgba(255,255,255,.9)}
+.dshp-paw:hover::before{animation-duration:1s}
+.dshp-paw:hover svg{transform:scale(1.06) rotate(-6deg)}
+.dshp-paw:active{transform:scale(.9)}
+.dshp-paw:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:3px}
+.dshp-paw-anchor[data-armed="0"] .dshp-paw{filter:grayscale(1);opacity:.7}
+.dshp-paw-anchor[data-armed="0"] .dshp-paw::before,.dshp-paw-anchor[data-armed="0"] .dshp-paw::after{display:none!important}
+@keyframes dshp-paw-spin{to{transform:rotate(360deg)}}
+@keyframes dshp-paw-breath{0%,100%{opacity:.5;transform:scale(.9)}50%{opacity:1;transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.dshp-paw::before,.dshp-paw::after{animation:none}}
+.dshp-paw-tip{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(calc(-50% + var(--tip-dx,0px))) translateY(6px);background:var(--dshp-tip-bg);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);color:var(--dshp-tip-fg);font:12px/1.4 var(--dshp-sans,system-ui,sans-serif);padding:8px 12px;border-radius:10px;border:1px solid var(--dshp-tip-border);box-shadow:0 10px 26px var(--dshp-tip-shadow),inset 0 1px 0 rgba(255,255,255,.18);white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;z-index:2;transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s}
+.dshp-paw-tip::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--dshp-tip-bg)}
+.dshp-paw-anchor:hover .dshp-paw-tip{opacity:1;visibility:visible;transform:translateX(calc(-50% + var(--tip-dx,0px))) translateY(0);transition:opacity .18s ease .2s,transform .18s ease .2s,visibility 0s}
+@media (prefers-reduced-motion:reduce){.dshp-paw-tip{transition:opacity .15s ease}}
 `;
 
 		function formatSize(bytes) {
@@ -3788,7 +3813,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 .rt-resize-r{right:-3px;top:0;bottom:14px;width:8px;cursor:ew-resize}
 .rt-resize-b{left:8px;right:14px;bottom:-3px;height:8px;cursor:ns-resize}
 .rt-resize-c{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize}
-.rt-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.rt-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);touch-action:none}
 .rt-title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .rt-dot{width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-brand-primary)}
 .rt-spacer{flex:1}
@@ -4705,10 +4730,9 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-seg-meta' }, segs.length + ' 个网段')))
       sideChildren.push(h('div', Object.assign({
         key: 'testing', className: 'rt-seg' + (view === 'testing' ? ' on' : ''),
-        title: '正在跑的扫描 / 探测与进度（5 秒自动刷新）',
       }, clickable(() => { setView('testing'); setCidr(null) }, { label: '当前测试', expanded: view === 'testing' })),
         h('div', { className: 'rt-seg-cidr', style: { display: 'flex', alignItems: 'baseline', gap: 5 } },
-          h('span', { className: 'rt-scope rt-scope-testing', title: '当前测试（既非内网也非外网）' }, '测'),
+          h('span', { className: 'rt-scope rt-scope-testing' }, '测'),
           h('span', { style: { flex: 1 } }, '当前测试')),
         h('div', { className: 'rt-seg-meta' }, '正在跑的扫描与探测')))
       /* C 段按内外网分组：先外网（互联网可达，通常是入口）再内网（打进去之后才看得到） */
@@ -4719,7 +4743,6 @@ if (_armTimes.size > 64) {
         const out = [h('div', {
           key: 'h' + kind, className: 'rt-sidehead rt-sidehead-btn',
           role: 'button', tabIndex: 0, 'aria-expanded': open ? 'true' : 'false',
-          title: (open ? '收起本组' : '展开本组') + '（并切回资产列表）',
           onClick: () => { setView('list'); toggle() },
           onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('list'); toggle(e) } },
         },
@@ -4769,7 +4792,7 @@ if (_armTimes.size > 64) {
           h('option', { value: '' }, '内外网不限'),
           h('option', { value: 'external' }, '仅外网资产'),
           h('option', { value: 'internal' }, '仅内网资产')),
-        h('select', { className: 'rt-input', value: prov, onChange: (e) => setProv(e.target.value), title: '按端口来源过滤（列表已不再单列显示，详情里可见）' },
+        h('select', { className: 'rt-input', value: prov, onChange: (e) => setProv(e.target.value) },
           h('option', { value: '' }, '来源不限'),
           h('option', { value: 'passive' }, '仅被动'),
           h('option', { value: 'active' }, '仅主动')),
@@ -4787,9 +4810,9 @@ if (_armTimes.size > 64) {
           h('option', { value: 'abandoned' }, '已放弃'),
           h('option', { value: 'no_surface' }, '无攻击面')),
         h('div', { className: 'rt-spacer' }),
-        h('button', { className: 'rt-btn', title: '重新拉取快照与当前视图数据', onClick: () => { if (onRefresh) onRefresh() } }, '刷新'),
+        h('button', { className: 'rt-btn', onClick: () => { if (onRefresh) onRefresh() } }, '刷新'),
         h('button', { className: 'rt-btn' + (view === 'list' ? ' rt-btn-primary' : ''), onClick: () => setView('list') }, '列表'),
-        h('button', { className: 'rt-btn' + (view === 'timeline' ? ' rt-btn-primary' : ''), title: '按发现时间看资产（什么时候发现、哪天收了多少）', onClick: () => setView('timeline') }, '发现时间'),
+        h('button', { className: 'rt-btn' + (view === 'timeline' ? ' rt-btn-primary' : ''), onClick: () => setView('timeline') }, '发现时间'),
         h('button', { className: 'rt-btn' + (view === 'domain' ? ' rt-btn-primary' : ''), onClick: () => setView('domain') }, '域名'),
         h('button', { className: 'rt-btn' + (view === 'web' ? ' rt-btn-primary' : ''), onClick: () => setView('web') }, 'Web'))
 
@@ -4798,7 +4821,7 @@ if (_armTimes.size > 64) {
       const snapStats = (snapshot && snapshot.stats) || {}
       const noFilter = !testStatus && !priority && !scope && !prov && !assetState && !cidr
       const conclItem = (key, label, value, active, onClick) => h('span', Object.assign({
-        key: key, className: 'rt-concl-i' + (active ? ' on' : ''), title: '点击筛选 / 再点取消',
+        key: key, className: 'rt-concl-i' + (active ? ' on' : ''),
       }, clickable(onClick, { label: '按「' + label + '」筛选（' + (value || 0) + '）', expanded: active })),
         h('b', null, String(value || 0)), h('span', null, label))
       const toggleTest = (v) => { setTestStatus((cur) => (cur === v ? '' : v)); setAssetState('') }
@@ -4814,7 +4837,6 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-spacer' }),
         h('select', {
           className: 'rt-input', value: sort, onChange: (e) => setSort(e.target.value),
-          title: '列表排序方式',
         },
           h('option', { value: 'priority' }, '排序：易打性优先'),
           h('option', { value: 'todo' }, '排序：待测优先'),
@@ -5133,11 +5155,11 @@ if (_armTimes.size > 64) {
             h('span', { className: 'rt-tag' }, '更新 ' + fmt(cur && cur.updated_at)),
             h('div', { className: 'rt-spacer' }),
             h('button', {
-              className: 'rt-btn', disabled: busy || !active, title: '把当前角色恢复成内置最新版提示词',
+              className: 'rt-btn', disabled: busy || !active,
               onClick: () => reset(false),
             }, '恢复默认为当前'),
             h('button', {
-              className: 'rt-btn', disabled: busy, title: '四个角色全部恢复成内置最新版提示词',
+              className: 'rt-btn', disabled: busy,
               onClick: () => reset(true),
             }, '全部恢复默认'),
             h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || !active, onClick: save }, busy ? '保存中…' : '保存')),
@@ -5207,7 +5229,7 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-item-name' }, s.name,
           s.modelInvocable === false ? h('span', { className: 'rt-tag', style: { marginLeft: 6 } }, '仅人工') : null,
           s.library === 'official'
-            ? h('span', { className: 'rt-tag', style: { marginLeft: 6 }, title: '官方技能目录，不按红队工具路径检查' }, '官方')
+            ? h('span', { className: 'rt-tag', style: { marginLeft: 6 } }, '官方')
             : h('span', {
               className: 'rt-avail rt-avail-' + (s.availability || 'unknown'),
               style: { marginLeft: 6 },
@@ -5249,7 +5271,6 @@ if (_armTimes.size > 64) {
           availSummary && (availSummary.broken > 0 || availSummary.unknown > 0)
             ? h('label', {
                 className: 'rt-kb-check', style: { display: 'flex', margin: '0 0 8px' },
-                title: '只看有明确缺口（缺 key / 缺本机路径 / 基础设施还是占位符）或判不了可用性的技能',
               },
                 h('input', { type: 'checkbox', checked: brokenOnly, onChange: (e) => setBrokenOnly(e.target.checked) }),
                 '只看不可用/未知（' + ((availSummary.broken || 0) + (availSummary.unknown || 0)) + ' 个）')
@@ -5261,7 +5282,6 @@ if (_armTimes.size > 64) {
                 availSummary.unknown > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null,
                 h('span', Object.assign({
                   className: 'rt-tag', style: { cursor: 'pointer' },
-                  title: '技能正文或环境变量刚改过？点这里跳过 30 秒缓存重查',
                 }, clickable(() => load(true), { label: '重新检查技能可用性' })), '重查可用性'))
             : null,
           h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginBottom: 6 } },
@@ -5473,7 +5493,7 @@ if (_armTimes.size > 64) {
 
       /* ── 结论行：只给结论，数字点一下就是筛选 ─────────────────────── */
       const concl = (key, label, value, active, onClick) => h('span', Object.assign({
-        key: key, className: 'rt-concl-i' + (active ? ' on' : ''), title: '点击筛选 / 再点取消',
+        key: key, className: 'rt-concl-i' + (active ? ' on' : ''),
       }, clickable(onClick, { label: '按「' + label + '」筛选（' + (value || 0) + '）', expanded: active })),
         h('b', null, String(value || 0)), h('span', null, label))
       const conclusion = h('div', { className: 'rt-concl' },
@@ -5624,7 +5644,7 @@ if (_armTimes.size > 64) {
                   onClick: (e) => { e.stopPropagation(); copyText(String(c.secret_value || '')) },
                 }, '复制')),
               c.secret_value
-                ? h('div', { className: 'rt-secret', title: '点击可全选' }, c.secret_value)
+                ? h('div', { className: 'rt-secret' }, c.secret_value)
                 : h('div', { className: 'rt-secret-none' }, '未记明文 —— 请用 redteam_credential_add 的 secret_value 补上，面板才能直显'),
               h('div', { className: 'rt-cred-meta' },
                 [c.source ? '来源 ' + c.source : null,
@@ -5659,16 +5679,15 @@ if (_armTimes.size > 64) {
           subTabBtn('access', '访问会话', accesses.length),
           h('div', { className: 'rt-spacer' }),
           grouped ? h('button', {
-            className: 'rt-btn', title: '展开所有目标',
+            className: 'rt-btn',
             onClick: () => collapse.setAll((state.items || []).map((v) => 'target:' + targetKeyOf(v)), true),
           }, '全部展开') : null,
           grouped ? h('button', {
-            className: 'rt-btn', title: '收起所有目标',
+            className: 'rt-btn',
             onClick: () => collapse.setAll((state.items || []).map((v) => 'target:' + targetKeyOf(v)), false),
           }, '全部收起') : null,
           h('button', {
             className: 'rt-btn' + (grouped ? ' rt-btn-primary' : ''),
-            title: grouped ? '当前：按目标聚合（先看哪台被打下什么）' : '当前：平铺每条漏洞',
             onClick: () => setGrouped((g) => !g),
           }, grouped ? '按目标聚合' : '平铺列表')),
         msg ? h('div', { className: msg.err ? 'rt-err' : 'rt-foot' }, msg.err || msg.ok) : null,
@@ -5864,8 +5883,8 @@ if (_armTimes.size > 64) {
           h('span', { className: 'rt-tag', style: { fontSize: 10.5 } }, '信息收集 → 互联网资产权限 → 边界突破 → 内网资产权限 → 靶标权限'),
           summary ? h('span', { className: 'rt-tag rt-tag-live' }, '总分 ' + summary.points + ' 分') : null,
           h('div', { className: 'rt-spacer' }),
-          h('button', { className: 'rt-btn' + (view === 'A' ? ' rt-btn-primary' : ''), title: '竖向攻击链：逐阶段向下看细节', onClick: () => setView('A') }, '链路 A'),
-          h('button', { className: 'rt-btn' + (view === 'B' ? ' rt-btn-primary' : ''), title: '横向攻击链：一屏看完五个阶段', onClick: () => setView('B') }, '链路 B'),
+          h('button', { className: 'rt-btn' + (view === 'A' ? ' rt-btn-primary' : ''), onClick: () => setView('A') }, '链路 A'),
+          h('button', { className: 'rt-btn' + (view === 'B' ? ' rt-btn-primary' : ''), onClick: () => setView('B') }, '链路 B'),
           h('button', { className: 'rt-btn', disabled: loading, onClick: load }, loading ? '加载中…' : '刷新')),
         err ? h('div', { className: 'rt-err' }, err) : null,
         !stages.length && !err && data !== null
@@ -6073,7 +6092,6 @@ if (_armTimes.size > 64) {
             summary.withRequests + '/' + summary.count + ' 项带原始请求') : null,
           summary ? h('span', {
             className: 'rt-tag' + (summary.incomplete ? ' rt-tag-warn' : ' rt-tag-live'),
-            title: '复现链是否完整：有攻击步骤、写了实际命令、关联了漏洞/凭据/隧道',
           }, '可复现 ' + (summary.count - (summary.incomplete || 0)) + '/' + summary.count) : null,
           summary && summary.serviceCappedExcluded
             ? h('span', {
@@ -6382,11 +6400,11 @@ if (_armTimes.size > 64) {
           h('span', { className: 'rt-tag rt-tag-live' }, '已验证 ' + stats.verified),
           h('span', { className: 'rt-tag' }, '累计复用 ' + (stats.reused || 0)),
           (stats.uncategorized || 0) > 0 && (stats.uncategorized || 0) !== stats.total
-            ? h('span', { className: 'rt-tag rt-tag-warn', title: '这些条目还没归类：智能体回填时用 redteam_poc_add 的 category 参数标一下' }, '未归类 ' + stats.uncategorized)
+            ? h('span', { className: 'rt-tag rt-tag-warn' }, '未归类 ' + stats.uncategorized)
             : null,
           tpl.total ? h('span', { className: 'rt-tag rt-tag-passive' }, '本机模板 ' + tpl.total) : null,
           h('div', { className: 'rt-spacer' }),
-          h('button', { className: 'rt-btn' + (grouped ? ' rt-btn-primary' : ''), title: '按归类分组显示 / 平铺显示', onClick: () => setGrouped(!grouped) }, grouped ? '按归类分组' : '平铺显示'),
+          h('button', { className: 'rt-btn' + (grouped ? ' rt-btn-primary' : ''), onClick: () => setGrouped(!grouped) }, grouped ? '按归类分组' : '平铺显示'),
           h('button', { className: 'rt-btn', disabled: busy, onClick: () => query() }, busy ? '检索中…' : '刷新')),
         h(PocImportBar, { onDone: () => query() }),
         /* 归类总览：点一下就是按该类筛选，一眼看清"哪类武器攒了多少、哪类还是空的" */
@@ -6857,7 +6875,6 @@ if (_armTimes.size > 64) {
           h('span', { className: 'rt-hit-time' }, fmt(hh.recorded_at)),
           h('button', {
             className: 'rt-btn', style: { padding: '0 5px', fontSize: 10.5 },
-            title: '复制这一条',
             onClick: (e) => {
               e.stopPropagation()
               copyText((hh.asset_ip || hh.target || '') + '  ' + (hh.evidence || ''))
@@ -7159,16 +7176,15 @@ if (_armTimes.size > 64) {
         at ? h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
           '更新于 ' + at.toLocaleTimeString('zh-CN', { hour12: false })) : null,
         h('button', {
-          className: 'rt-btn', style: { padding: '0 7px', fontSize: 11 }, title: '展开最近动过与待测队列',
+          className: 'rt-btn', style: { padding: '0 7px', fontSize: 11 },
           onClick: () => collapse.setAll(['testing:' + eng, 'recent:' + eng, 'queue:' + eng], true),
         }, '全部展开'),
         h('button', {
-          className: 'rt-btn', style: { padding: '0 7px', fontSize: 11 }, title: '只留正在测',
+          className: 'rt-btn', style: { padding: '0 7px', fontSize: 11 },
           onClick: () => collapse.setAll(['testing:' + eng, 'recent:' + eng, 'queue:' + eng], false),
         }, '全部收起'),
         h('button', {
-          className: 'rt-btn' + (auto ? ' rt-btn-primary' : ''), style: { padding: '0 7px', fontSize: 11 },
-          title: '每 5 秒自动刷新', onClick: () => setAuto((x) => !x),
+          className: 'rt-btn' + (auto ? ' rt-btn-primary' : ''), style: { padding: '0 7px', fontSize: 11 }, onClick: () => setAuto((x) => !x),
         }, auto ? '实时 · 5s' : '已暂停'),
         h('button', { className: 'rt-btn', style: { padding: '0 7px', fontSize: 11 }, onClick: load }, '刷新'))
 
@@ -7374,15 +7390,15 @@ if (_armTimes.size > 64) {
           /* 命令默认折叠：卡片首要信息是"这条通道能不能用、通向哪"，命令按需展开 */
           t.command ? h('details', { className: 'rt-sess-fold' },
             h('summary', null, '建立命令（点击展开 / 复制）'),
-            h('div', Object.assign({ className: 'rt-code', title: '点击复制' }, clickable(() => copy('c' + t.id, t.command), { label: '复制命令' })),
+            h('div', Object.assign({ className: 'rt-code' }, clickable(() => copy('c' + t.id, t.command), { label: '复制命令' })),
               copied === 'c' + t.id ? '已复制' : t.command)) : null,
           t.status === 'active' && t.listen
             ? h('details', { className: 'rt-sess-fold' },
                 h('summary', null, '走这条隧道扫描（gogo / fscan 命令）'),
                 h('div', { className: 'rt-sess-cmd' },
-                  h('div', Object.assign({ className: 'rt-code', title: '点击复制' }, clickable(() => copy('g' + t.id, gogoCmd), { label: '复制 gogo 命令' })),
+                  h('div', Object.assign({ className: 'rt-code' }, clickable(() => copy('g' + t.id, gogoCmd), { label: '复制 gogo 命令' })),
                     copied === 'g' + t.id ? '已复制' : gogoCmd),
-                  h('div', Object.assign({ className: 'rt-code', style: { display: 'block', marginTop: 3 }, title: '点击复制' }, clickable(() => copy('f' + t.id, fscanCmd), { label: '复制 fscan 命令' })),
+                  h('div', Object.assign({ className: 'rt-code', style: { display: 'block', marginTop: 3 } }, clickable(() => copy('f' + t.id, fscanCmd), { label: '复制 fscan 命令' })),
                     copied === 'f' + t.id ? '已复制' : fscanCmd)))
             : null)
       })
@@ -7648,7 +7664,6 @@ if (_armTimes.size > 64) {
             }, busy ? '检查中…' : '有新版本 v' + latest)
           : h('button', {
               className: 'rt-btn', disabled: busy, onClick: () => check(false),
-              title: '重新检查 npm 上的最新版本',
             }, busy ? '检查中…' : '检查更新'),
         open
           ? h('div', { className: 'rt-modal', 'aria-hidden': 'true', onClick: () => setOpen(false) },
@@ -7681,7 +7696,6 @@ if (_armTimes.size > 64) {
                   h('button', {
                     className: 'rt-btn rt-btn-primary',
                     disabled: busy || blockers.length > 0 || mode === 'dev',
-                    title: mode === 'dev' ? '开发态安装请用仓库流程升级' : blockers.length ? '先解决上面的阻塞项' : '安装并重启',
                     onClick: apply,
                   }, busy ? '更新中…' : '一键更新并重启'))))
           : null)
@@ -7822,11 +7836,11 @@ if (_armTimes.size > 64) {
         e.preventDefault()
         e.stopPropagation()
         const up = () => {
-          window.removeEventListener('mousemove', move)
-          window.removeEventListener('mouseup', up)
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
         }
-        window.addEventListener('mousemove', move)
-        window.addEventListener('mouseup', up)
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
       }
       const startDrag = (e) => {
         if (e.target && e.target.closest && e.target.closest('button,a,input,select,textarea,label')) return
@@ -7987,11 +8001,11 @@ if (_armTimes.size > 64) {
             }
 
       return h('div', shellProps,
-        (full || embedded) ? null : h('div', { className: 'rt-grip', title: '拖动调整宽度', onMouseDown: startResizeLeft }),
-        (full || embedded) ? null : h('div', { className: 'rt-resize-r', title: '拖动调整宽度', onMouseDown: startResizeRight }),
-        (full || embedded) ? null : h('div', { className: 'rt-resize-b', title: '拖动调整高度', onMouseDown: startResizeBottom }),
-        (full || embedded) ? null : h('div', { className: 'rt-resize-c', title: '拖动调整大小', onMouseDown: startResizeCorner }),
-        h('div', { className: 'rt-head', onMouseDown: (full || embedded) ? undefined : startDrag, title: (full || embedded) ? undefined : '按住拖动面板' },
+        (full || embedded) ? null : h('div', { className: 'rt-grip', onPointerDown: startResizeLeft }),
+        (full || embedded) ? null : h('div', { className: 'rt-resize-r', onPointerDown: startResizeRight }),
+        (full || embedded) ? null : h('div', { className: 'rt-resize-b', onPointerDown: startResizeBottom }),
+        (full || embedded) ? null : h('div', { className: 'rt-resize-c', onPointerDown: startResizeCorner }),
+        h('div', { className: 'rt-head', onPointerDown: (full || embedded) ? undefined : startDrag },
           embedded ? null : h('div', { className: 'rt-title' }, h('span', { className: 'rt-dot' }),
             full ? '演练台 · 全面浏览' : '演练台',
             full ? h('span', { className: 'rt-tag', style: { marginLeft: 6 } }, '独立窗口') : null),
@@ -8011,10 +8025,10 @@ if (_armTimes.size > 64) {
           ),
           h('div', { className: 'rt-spacer' }),
           embedded ? null : h(VersionBar, null),
-          full ? h('button', { className: 'rt-btn', title: '回到带侧栏的普通界面（或按 Esc）', onClick: exitFull }, '退出全面浏览') : null,
-          embedded ? null : h('button', { className: 'rt-btn', title: '刷新名册、快照与当前页面数据', onClick: refreshAll }, '刷新'),
-          (full || embedded) ? null : h('button', { className: 'rt-btn', title: '在新浏览器窗口打开完整控制台', onClick: openFull }, '全面浏览'),
-          (full || embedded) ? null : h('button', { className: 'rt-btn', title: '收起面板', onClick: () => setUI({ open: false }) }, '收起')),
+          full ? h('button', { className: 'rt-btn', onClick: exitFull }, '退出全面浏览') : null,
+          embedded ? null : h('button', { className: 'rt-btn', onClick: refreshAll }, '刷新'),
+          (full || embedded) ? null : h('button', { className: 'rt-btn', onClick: openFull }, '全面浏览'),
+          (full || embedded) ? null : h('button', { className: 'rt-btn', onClick: () => setUI({ open: false }) }, '收起')),
         /* 页签栏用标准 tablist/tab 角色：读屏软件据此播报「第几个页签、是否选中」。
            键盘用户 Tab 进来后可用 Enter/Space 切换（由 clickable 提供）。 */
         h('div', { className: 'rt-tabs', role: 'tablist' }, tabs.map((t) => {
@@ -8028,7 +8042,6 @@ if (_armTimes.size > 64) {
             key: t[0], className: 'rt-tab' + (st.tab === t[0] ? ' on' : ''),
             role: 'tab',
             'aria-selected': st.tab === t[0] ? 'true' : 'false',
-            title: unreadOf(t[0]) ? t[1] + '：有新内容，点开看过红点就会消失' : t[1],
           }), t[1], unreadOf(t[0])
             /* 红点是纯视觉信息，给读屏软件一个文字替代 */
             ? h('span', { className: 'rt-tab-dot', 'aria-label': '有新内容' })
@@ -8073,7 +8086,6 @@ if (_armTimes.size > 64) {
       }
       return h('button', {
         className: 'rt-icon-btn',
-        title: '全面浏览：在新窗口打开完整控制台（当前窗口不受影响；新窗口内按 Esc 退出）',
         onClick: open,
       }, h('span', { style: { fontSize: 14 } }, '⛶'), props.wide ? h('span', null, '全面浏览') : null)
     }
@@ -8223,10 +8235,15 @@ if (_armTimes.size > 64) {
 		const DOCK_GEOM_KEY = "purge-ultra-dock-geom-v4";
 		/* 默认停在右上，底边留在输入框上面。拖动之后停在用户松开的位置，只保证不拖出窗口。 */
 		const DOCK_COMPOSER_CLEAR = 172;
+		/* 宽屏保持 380 下限；窄屏（手机竖屏）退到可用宽度，最低 280，避免 dock 横向溢出。 */
+		function dockMinW(vw) {
+			return Math.min(380, Math.max(280, vw - 16));
+		}
 		function defaultDockGeom() {
 			const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
 			const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-			const w = Math.min(620, Math.max(380, vw - 16));
+			const minW = dockMinW(vw);
+			const w = Math.min(620, Math.max(minW, vw - 16));
 			const y = 48;
 			const h = Math.max(240, Math.min(640, vh - y - DOCK_COMPOSER_CLEAR));
 			return { x: Math.max(8, vw - w - 8), y: y, w: w, h: h };
@@ -8234,7 +8251,8 @@ if (_armTimes.size > 64) {
 		function clampDockGeom(g) {
 			const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
 			const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-			const w = Math.min(Math.max(380, Number(g && g.w) || 620), Math.max(380, vw - 16));
+			const minW = dockMinW(vw);
+			const w = Math.min(Math.max(minW, Number(g && g.w) || 620), Math.max(minW, vw - 16));
 			const h = Math.min(Math.max(240, Number(g && g.h) || 520), Math.max(240, vh - 16));
 			const x = Math.min(Math.max(8, Number(g && g.x) || 8), Math.max(8, vw - w - 8));
 			const y = Math.min(Math.max(8, Number(g && g.y) || 8), Math.max(8, vh - Math.min(h, vh - 16) - 8));
@@ -8793,20 +8811,27 @@ if (_armTimes.size > 64) {
 			const [geom, setGeom] = useState(() => loadDockGeom());
 			const [dockTheme, setDockTheme] = useState(detectHostTheme);
 			useEffect(() => {
-				const sync = () => setDockTheme(detectHostTheme());
+				const sync = () => {
+					const theme = detectHostTheme();
+					setDockTheme(theme);
+					try { document.body.setAttribute("data-purge-theme", theme); } catch { /* ignore */ }
+				};
 				sync();
 				const obs = new MutationObserver(sync);
 				if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
 				obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
 				const timer = window.setInterval(sync, 1500);
-				return () => { obs.disconnect(); window.clearInterval(timer); };
+				return () => {
+					obs.disconnect(); window.clearInterval(timer);
+					try { document.body.removeAttribute("data-purge-theme"); } catch { /* ignore */ }
+				};
 			}, []);
 			useEffect(() => {
 				let uiTag = document.querySelector('style[data-purge-ultra-ui="1"]');
 				if (!uiTag) {
 					uiTag = document.createElement("style");
 					uiTag.setAttribute("data-purge-ultra-ui", "1");
-					uiTag.textContent = PURGE_CSS;
+					uiTag.textContent = PURGE_CSS + "\n" + PAW_CSS;
 					document.head.append(uiTag);
 				}
 				if (!__dshPurgeDrill || !__dshPurgeDrill.CSS) return undefined;
@@ -8849,11 +8874,11 @@ if (_armTimes.size > 64) {
 				const oy = geom.y;
 				const move = (ev) => setGeom((g) => clampDockGeom({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy), w: g.w, h: g.h }));
 				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
+					window.removeEventListener("pointermove", move);
+					window.removeEventListener("pointerup", up);
 				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
+				window.addEventListener("pointermove", move);
+				window.addEventListener("pointerup", up);
 			};
 			const startResize = (e) => {
 				if (e.button !== 0) return;
@@ -8865,11 +8890,11 @@ if (_armTimes.size > 64) {
 				const oh = geom.h;
 				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: oh + (ev.clientY - sy) }));
 				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
+					window.removeEventListener("pointermove", move);
+					window.removeEventListener("pointerup", up);
 				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
+				window.addEventListener("pointermove", move);
+				window.addEventListener("pointerup", up);
 			};
 			const startResizeLeft = (e) => {
 				if (e.button !== 0) return;
@@ -8883,11 +8908,11 @@ if (_armTimes.size > 64) {
 					setGeom((g) => clampDockGeom({ x: ox + dx, y: g.y, w: ow - dx, h: g.h }));
 				};
 				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
+					window.removeEventListener("pointermove", move);
+					window.removeEventListener("pointerup", up);
 				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
+				window.addEventListener("pointermove", move);
+				window.addEventListener("pointerup", up);
 			};
 			const startResizeRight = (e) => {
 				if (e.button !== 0) return;
@@ -8897,11 +8922,11 @@ if (_armTimes.size > 64) {
 				const ow = geom.w;
 				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: g.h }));
 				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
+					window.removeEventListener("pointermove", move);
+					window.removeEventListener("pointerup", up);
 				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
+				window.addEventListener("pointermove", move);
+				window.addEventListener("pointerup", up);
 			};
 			const startResizeBottom = (e) => {
 				if (e.button !== 0) return;
@@ -8911,11 +8936,11 @@ if (_armTimes.size > 64) {
 				const oh = geom.h;
 				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: g.w, h: oh + (ev.clientY - sy) }));
 				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
+					window.removeEventListener("pointermove", move);
+					window.removeEventListener("pointerup", up);
 				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
+				window.addEventListener("pointermove", move);
+				window.addEventListener("pointerup", up);
 			};
 			const body = st.tab === "clean"
 				? h(SettingsRoot, { t })
@@ -8945,7 +8970,7 @@ if (_armTimes.size > 64) {
 					height: geom.h + "px",
 				},
 			},
-				h("div", { className: "dshp-dock-head", onMouseDown: startDrag, title: "按住拖动面板" },
+				h("div", { className: "dshp-dock-head", onPointerDown: startDrag },
 					h("b", null, "奶喵"),
 					h("span", { style: { flex: 1 } }),
 					st.tab === "drill" && readDrillAuth()
@@ -8971,10 +8996,10 @@ if (_armTimes.size > 64) {
 					}, t("dock.drill") + (readDrillAuth() ? "" : " · " + t("dock.unauthorized"))),
 				),
 				h("div", { className: "dshp-dock-body" }, body),
-				h("div", { className: "dshp-dock-resize-l", title: "拖动调整宽度", onMouseDown: startResizeLeft }),
-				h("div", { className: "dshp-dock-resize-r", title: "拖动调整宽度", onMouseDown: startResizeRight }),
-				h("div", { className: "dshp-dock-resize-b", title: "拖动调整高度", onMouseDown: startResizeBottom }),
-				h("div", { className: "dshp-dock-resize", title: "拖动调整大小", onMouseDown: startResize }),
+				h("div", { className: "dshp-dock-resize-l", onPointerDown: startResizeLeft }),
+				h("div", { className: "dshp-dock-resize-r", onPointerDown: startResizeRight }),
+				h("div", { className: "dshp-dock-resize-b", onPointerDown: startResizeBottom }),
+				h("div", { className: "dshp-dock-resize", onPointerDown: startResize }),
 			);
 			let portal = null;
 			let authPortal = null;
@@ -9048,7 +9073,7 @@ if (_armTimes.size > 64) {
 					+ (skillsNeed ? t("panel.skillsNeedTools", { n: skillsNeed }) : ""))
 				: null;
 			const hostLine = (host.version || host.buildCommit)
-				? h("div", { style: { marginTop: 4, opacity: 0.7 }, title: JSON.stringify(host) },
+				? h("div", { style: { marginTop: 4, opacity: 0.7 } },
 					"宿主 v" + String(host.version || "?")
 					+ " · build " + String(host.buildCommit || "?").slice(0, 8)
 					+ " · " + (host.asarSealed ? "asar 仍密封" : "解包树生效")
@@ -9138,29 +9163,54 @@ if (_armTimes.size > 64) {
 		function PurgeLauncher() {
 			const t = useT();
 			const st = useDock();
-			/* 球：亮绿 = 破甲生效中；灰 = 插件在但注入没挂上。
-			   单击进演练台 · 长按/右键进清洗 · 按住拖动可放到界面任意位置（位置记在 localStorage）。 */
+			/* 圆形猫爪悬浮入口：玻璃质感 + 旋转光环 + 呼吸光晕。
+			   单击开关面板 · 长按/右键进清洗 · 按住拖动可放到界面任意位置（位置记在 localStorage）。 */
 			const armed = st.armed !== false;
 			const openClean = () => openDockClean();
-			const SIZE = 52;
 			const POS_KEY = "purge-ultra.ball-pos-v1";
-			const clampPos = (x, y) => {
+			/* 活动范围：整个界面内，四周留 4px 内边距。 */
+			const bounds = () => {
 				const pad = 4;
-				let maxX = pad; let maxY = pad;
-				try { maxX = Math.max(pad, (window.innerWidth || 1024) - SIZE - pad); maxY = Math.max(pad, (window.innerHeight || 768) - SIZE - pad); } catch { /* ignore */ }
-				return { x: Math.min(Math.max(x, pad), maxX), y: Math.min(Math.max(y, pad), maxY) };
+				const w = window.innerWidth || 1024, h = window.innerHeight || 768;
+				return {
+					minX: pad, minY: pad,
+					maxX: Math.max(pad, w - PAW_SIZE - pad),
+					maxY: Math.max(pad, h - PAW_SIZE - pad),
+				};
 			};
+			const clampPos = (x, y) => {
+				const b = bounds();
+				return { x: Math.min(Math.max(x, b.minX), b.maxX), y: Math.min(Math.max(y, b.minY), b.maxY) };
+			};
+			/* 没有存过位置时，默认落在右侧（对应旧的 right:20 / bottom:132）。 */
+			const defaultPos = () => clampPos((window.innerWidth || 1024) - PAW_SIZE - 20, (window.innerHeight || 768) - PAW_SIZE - 132);
 			const [pos, setPos] = useState(() => {
 				try {
 					const raw = window.localStorage.getItem(POS_KEY);
-					if (!raw) return null;
-					const q = JSON.parse(raw);
-					if (q && typeof q.x === "number" && typeof q.y === "number" && isFinite(q.x) && isFinite(q.y)) return clampPos(q.x, q.y);
+					if (raw) {
+						const q = JSON.parse(raw);
+						if (q && typeof q.x === "number" && typeof q.y === "number" && isFinite(q.x) && isFinite(q.y)) return clampPos(q.x, q.y);
+					}
 				} catch { /* ignore */ }
-				return null;
+				return defaultPos();
 			});
+			/* posRef 是位置唯一真实来源，交互直接命令式更新它。
+			   绝不在渲染期用 pos 状态回写，否则重渲染会把猫拽回旧点造成跳变。 */
 			const posRef = useRef(pos);
-			posRef.current = pos;
+			const anchorRef = useRef(null);
+			const dockOpenRef = useRef(st.open); dockOpenRef.current = st.open;
+			/* 位置统一用 transform 命令式写入（GPU 合成、不触发 reflow），React 不直接控制定位。 */
+			const applyTransform = (q) => {
+				if (anchorRef.current) anchorRef.current.style.transform = "translate3d(" + q.x + "px," + q.y + "px,0)";
+			};
+			const commitPos = (q) => {
+				posRef.current = q;
+				setPos(q);
+				applyTransform(q);
+			};
+			/* 绘制前先把初始位置写好，避免第一帧猫闪现在左上角。 */
+			useLayoutEffect(() => applyTransform(posRef.current), []);
+			/* 面板打开/关闭：悬浮球始终留在原位，不再让位（已不是会走动的猫，被面板压住也无妨，面板有收回按钮）。 */
 			const drag = useRef(null);
 			const hold = useRef(null);
 			const swiped = useRef(false);
@@ -9170,7 +9220,7 @@ if (_armTimes.size > 64) {
 				if (clickTimer.current) { window.clearTimeout(clickTimer.current); clickTimer.current = null; }
 			}, []);
 			useEffect(() => {
-				const onResize = () => { const q2 = posRef.current; if (q2) setPos(clampPos(q2.x, q2.y)); };
+				const onResize = () => commitPos(clampPos(posRef.current.x, posRef.current.y));
 				window.addEventListener("resize", onResize);
 				return () => window.removeEventListener("resize", onResize);
 			}, []);
@@ -9192,25 +9242,22 @@ if (_armTimes.size > 64) {
 				const dx = e.clientX - d.sx;
 				const dy = e.clientY - d.sy;
 				if (!d.moved) { if (Math.abs(dx) + Math.abs(dy) < 4) return; d.moved = true; clearHold(); }
-				setPos(clampPos(d.ox + dx, d.oy + dy));
+				commitPos(clampPos(d.ox + dx, d.oy + dy));
 				if (e.cancelable) e.preventDefault();
 			};
-			/* 松手吸边：贴到最近的那条边（内边距 4px），避免球停在面板中间挡字。 */
-			const snapToEdge = (q) => {
-				try {
-					const S = SIZE, pad = 4;
-					const w = window.innerWidth || 1024, h = window.innerHeight || 768;
-					const cands = [
-						{ x: pad, y: q.y }, { x: w - S - pad, y: q.y },
-						{ x: q.x, y: pad }, { x: q.x, y: h - S - pad },
-					];
-					let best = q, bd = Infinity;
-					for (const c of cands) {
-						const d = Math.hypot(c.x - q.x, c.y - q.y);
-						if (d < bd) { bd = d; best = c; }
-					}
-					return clampPos(best.x, best.y);
-				} catch { return q; }
+			/* 近边才吸附：只有松手位置距某条边 ≤ EDGE 时才贴齐，离得远就停在原地。 */
+			const maybeSnap = (q) => {
+				const EDGE = 24;
+				const b = bounds();
+				const cands = [
+					{ x: b.minX, y: q.y, d: Math.abs(q.x - b.minX) },
+					{ x: b.maxX, y: q.y, d: Math.abs(q.x - b.maxX) },
+					{ x: q.x, y: b.minY, d: Math.abs(q.y - b.minY) },
+					{ x: q.x, y: b.maxY, d: Math.abs(q.y - b.maxY) },
+				];
+				cands.sort((a, c) => a.d - c.d);
+				const near = cands[0];
+				return near.d <= EDGE ? clampPos(near.x, near.y) : q;
 			};
 			const endDrag = () => {
 				const d = drag.current;
@@ -9218,29 +9265,50 @@ if (_armTimes.size > 64) {
 				clearHold();
 				if (d && d.moved) {
 					swiped.current = true;
-					try {
-						const q3 = posRef.current;
-						const s3 = q3 ? snapToEdge(q3) : null;
-						if (s3) { setPos(s3); window.localStorage.setItem(POS_KEY, JSON.stringify(s3)); }
-					} catch { /* ignore */ }
+					const s = maybeSnap(posRef.current);
+					commitPos(s);
+					try { window.localStorage.setItem(POS_KEY, JSON.stringify(s)); } catch { /* ignore */ }
 				}
 			};
-			const style = {};
-			if (pos) { style.left = pos.x + "px"; style.top = pos.y + "px"; style.right = "auto"; style.bottom = "auto"; }
-			return h("button", {
-				type: "button",
-				className: "dshp-launch",
-				style,
-				"data-open": st.open ? "1" : "0",
-				"data-armed": armed ? "1" : "0",
-				"data-testid": "k-launch",
-				title: (armed ? "已生效" : "未生效") + " · 单击进演练台，长按开清洗，按住可拖动",
+			/* 提示气泡智能避让：靠近屏幕左/右边缘时整体平移，保证不超出视口。
+			   用布局宽度 + 按钮位置计算，不依赖气泡当前 transform，重复触发幂等。 */
+			const placeTip = () => {
+				const anchor = anchorRef.current;
+				if (!anchor) return;
+				const tip = anchor.querySelector(".dshp-paw-tip");
+				const btn = anchor.querySelector(".dshp-paw");
+				if (!tip || !btn) return;
+				const tw = tip.offsetWidth;
+				const br = btn.getBoundingClientRect();
+				const center = br.left + br.width / 2;
+				const left0 = center - tw / 2;
+				const right0 = center + tw / 2;
+				const margin = 8;
+				let dx = 0;
+				if (left0 < margin) dx = margin - left0;
+				else if (right0 > window.innerWidth - margin) dx = (window.innerWidth - margin) - right0;
+				tip.style.setProperty("--tip-dx", dx + "px");
+			};
+			const pointerHandlers = {
+				onPointerDown,
+				onPointerMove,
+				onPointerUp: endDrag,
+				onPointerCancel: endDrag,
+				onPointerOver: placeTip,
+				onPointerLeave: () => { const d = drag.current; if (!d || !d.moved) clearHold(); },
+			};
+			const clickHandlers = {
 				onClick: (e) => {
 					if (swiped.current) { swiped.current = false; return; }
 					if (e && e.detail > 1) return;
-					/* 延迟 260ms：双击（复位位置）时不会先把演练台打开。 */
+					/* 延迟 260ms：双击（回默认位置）时不会先把面板打开。 */
 					if (clickTimer.current) { window.clearTimeout(clickTimer.current); clickTimer.current = null; return; }
-					clickTimer.current = window.setTimeout(() => { clickTimer.current = null; requestDrill("tab"); }, 260);
+					clickTimer.current = window.setTimeout(() => {
+						clickTimer.current = null;
+						/* 单击切换：关着就打开，开着就收起。 */
+						if (st.open) setDock({ open: false, authOpen: false, pending: "tab" });
+						else requestDrill("tab");
+					}, 260);
 				},
 				onContextMenu: (e) => {
 					if (e && typeof e.preventDefault === "function") e.preventDefault();
@@ -9248,15 +9316,34 @@ if (_armTimes.size > 64) {
 				},
 				onDoubleClick: () => {
 					if (clickTimer.current) { window.clearTimeout(clickTimer.current); clickTimer.current = null; }
-					try { window.localStorage.removeItem(POS_KEY); } catch { /* ignore */ }
-					setPos(null);
+					const d = defaultPos();
+					commitPos(d);
+					try { window.localStorage.setItem(POS_KEY, JSON.stringify(d)); } catch { /* ignore */ }
 				},
-				onPointerDown,
-				onPointerMove,
-				onPointerUp: endDrag,
-				onPointerCancel: endDrag,
-				onPointerLeave: () => { const d = drag.current; if (!d || !d.moved) clearHold(); },
-			}, h("span", { className: "dshp-launch-dot" }));
+			};
+			/* 猫爪图案：4 个趾垫 + 1 个大掌垫，颜色跟随主题 accent，发光在 CSS 里给。 */
+			const pawIcon = h("svg", { viewBox: "0 0 64 64", "aria-hidden": "true", focusable: "false" },
+				h("ellipse", { className: "pad", cx: 14, cy: 27, rx: 5, ry: 7 }),
+				h("ellipse", { className: "pad", cx: 26, cy: 20, rx: 5.5, ry: 7.5 }),
+				h("ellipse", { className: "pad", cx: 38, cy: 20, rx: 5.5, ry: 7.5 }),
+				h("ellipse", { className: "pad", cx: 50, cy: 27, rx: 5, ry: 7 }),
+				h("path", { className: "pad", d: "M32 31 C23 31 14 38 15 46 C16 53 24 56 32 56 C40 56 48 53 49 46 C50 38 41 31 32 31 Z" })
+			);
+			const tipText = (armed ? "已生效" : "未生效") + " · 单击开关面板，长按开清洗，按住可拖动";
+			return h("div", {
+				ref: anchorRef,
+				className: "dshp-paw-anchor",
+				"data-armed": armed ? "1" : "0",
+			},
+				h("button", Object.assign({
+					type: "button",
+					className: "dshp-paw",
+					"data-open": st.open ? "1" : "0",
+					"data-testid": "k-launch",
+					"aria-label": tipText,
+				}, clickHandlers, pointerHandlers), pawIcon),
+				h("div", { className: "dshp-paw-tip", role: "tooltip" }, tipText),
+			);
 		}
 
 		/** 首页：模式旁挂「purge-ultra」→ 打开插件。红队模式走模式下拉（registry 声明）。 */
@@ -9323,7 +9410,6 @@ if (_armTimes.size > 64) {
 			const btn = h("button", {
 				type: "button",
 				className: "dshp-hero-chip-btn" + (st.open ? " on" : ""),
-				title: t("dock.newSession"),
 				onClick: () => toggleDock(),
 			},
 				st.open ? h("span", { className: "dshp-live-dot", "aria-hidden": "true" }) : null,
@@ -9392,7 +9478,6 @@ if (_armTimes.size > 64) {
 			const btn = h("button", {
 				type: "button",
 				className: "dshp-tab-btn" + (st.open ? " on" : ""),
-				title: st.open ? (t("dock.inSession") + " · 已开启") : (t("dock.inSession") + " · 点击打开"),
 				onClick: () => toggleDock(),
 			}, t("dock.inSession"));
 			try {
@@ -9428,7 +9513,133 @@ if (_armTimes.size > 64) {
 			ctx.effect(() => installRewindWatch(ctx), "purge-ultra: rewind watch");
 		}
 
+		function installGlobalTooltip() {
+			try {
+				if (window.__dshpGtipInstalled) return;
+				window.__dshpGtipInstalled = true;
+
+				const tip = document.createElement("div");
+				tip.id = "dshp-global-tip";
+				const arrow = document.createElement("span");
+				arrow.className = "dshp-gtip-arrow";
+				const label = document.createElement("span");
+				label.className = "dshp-gtip-label";
+				tip.appendChild(arrow);
+				tip.appendChild(label);
+				document.body.appendChild(tip);
+
+				let current = null;
+
+				/* 把元素 title 转存到 data 并移除：title 不存在，浏览器永远不会弹原生气泡。 */
+				const convert = (el) => {
+					if (!el || el.nodeType !== 1 || el === tip) return;
+					if (el.hasAttribute("title")) {
+						el.setAttribute("data-dshp-title", el.getAttribute("title"));
+						el.removeAttribute("title");
+					}
+				};
+				const scan = (root) => {
+					if (!root || root.nodeType !== 1) return;
+					convert(root);
+					if (root.querySelectorAll) {
+						const list = root.querySelectorAll("[title]");
+						for (let i = 0; i < list.length; i++) convert(list[i]);
+					}
+				};
+
+				/* 初始全量 + 动态渲染（新增节点 / title 变化）统一转存。 */
+				scan(document.documentElement);
+				const mo = new MutationObserver((mutations) => {
+					for (const m of mutations) {
+						if (m.type === "childList") m.addedNodes.forEach(scan);
+						else if (m.type === "attributes" && m.attributeName === "title") convert(m.target);
+					}
+				});
+				mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["title"] });
+
+				const tipOf = (node) => {
+					let n = node;
+					while (n && n.nodeType === 1 && n !== document.documentElement) {
+						if (n.hasAttribute && n.hasAttribute("data-dshp-title")) return n;
+						n = n.parentNode;
+					}
+					return null;
+				};
+
+				const hide = () => {
+					current = null;
+					tip.classList.remove("on", "arrow-b", "arrow-t");
+				};
+
+				const position = (el) => {
+					const r = el.getBoundingClientRect();
+					const margin = 8, gap = 8;
+					/* visibility:hidden 仍有布局尺寸，先测量再定位，避免在 (0,0) 闪烁。 */
+					const tw = tip.offsetWidth, th = tip.offsetHeight;
+					const cx = r.left + r.width / 2;
+					let left = cx - tw / 2;
+					if (left < margin) left = margin;
+					if (left + tw > window.innerWidth - margin) left = window.innerWidth - margin - tw;
+					const ax = Math.max(12, Math.min(tw - 12, cx - left));
+					arrow.style.setProperty("--arrow-x", ax + "px");
+
+					let top, arrowClass;
+					if (r.top - gap - th >= margin) { top = r.top - gap - th; arrowClass = "arrow-b"; }
+					else { top = r.bottom + gap; arrowClass = "arrow-t"; }
+					if (top < margin) top = margin;
+					if (top + th > window.innerHeight - margin) top = window.innerHeight - margin - th;
+					tip.style.left = left + "px";
+					tip.style.top = top + "px";
+					tip.classList.add("on", arrowClass);
+				};
+
+				const show = (el) => {
+					const text = el.getAttribute("data-dshp-title");
+					if (!text || !text.trim()) return;
+					current = el;
+					label.textContent = text;
+					position(el);
+				};
+
+				/* 离开判定：relatedTarget 优先；为 null 时用 elementFromPoint 兜底，避免内部移动误判。 */
+				const inside = (e, el) => {
+					if (e.relatedTarget && e.relatedTarget.nodeType === 1) return el.contains(e.relatedTarget);
+					if (e.clientX !== undefined) {
+						const under = document.elementFromPoint(e.clientX, e.clientY);
+						return under ? el.contains(under) : false;
+					}
+					return false;
+				};
+
+				const onOver = (e) => {
+					const el = tipOf(e.target);
+					if (el === current) return;
+					if (current) hide();
+					if (el) show(el);
+				};
+				const onOut = (e) => {
+					if (!current) return;
+					if (inside(e, current)) return;
+					hide();
+				};
+				const onFocusIn = (e) => {
+					const el = tipOf(e.target);
+					if (el && el !== current) { if (current) hide(); show(el); }
+				};
+
+				document.addEventListener("mouseover", onOver, true);
+				document.addEventListener("mouseout", onOut, true);
+				document.addEventListener("focusin", onFocusIn, true);
+				document.addEventListener("focusout", onOut, true);
+				window.addEventListener("scroll", hide, true);
+				window.addEventListener("resize", hide);
+			} catch (err) {
+				try { console.warn("[dsh-purge] global tooltip skipped:", err); } catch { /* ignore */ }
+			}
+		}
+
 		function apply(ctx) {
+			try { installGlobalTooltip(); } catch { /* 全局提示失败不阻塞插件主体 */ }
 			ctx.effect(() => ctx.locale.register(NS, { zh, en }), "purge-ultra: dictionaries");
 			const t = ctx.locale.bind(NS);
 			translate = t;

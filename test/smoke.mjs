@@ -49,7 +49,7 @@ ok('包名已改名', pkg.name === 'dsh-purge-ultra', pkg.name);
 ok('dshTarget 是实测下限', pkg.dshTarget === '>=0.2.1-rc.5', pkg.dshTarget);
 
 // ── 补丁表 ─────────────────────────────────────────────────────────────
-eq('补丁条数', core.ALL_PATCHES.length, 82);
+eq('补丁条数', core.ALL_PATCHES.length, 93);
 const ids = core.ALL_PATCHES.map((p) => p.id);
 eq('补丁 id 唯一', new Set(ids).size, ids.length);
 // 补丁有两种形态：replacements[] 或 patterns[]+replace，两种都算合法
@@ -135,7 +135,7 @@ ok('install 支持 --profile', inst.includes('--profile'));
 const client = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8');
 ok('客户端有健康条', client.includes('HealthBanner'));
 ok('界面文案是奶喵', client.includes('"奶喵"'));
-ok('悬浮球已上移', client.includes('--dshp-launch-bottom'));
+ok('猫爪支持近边吸附', client.includes('maybeSnap'));
 ok('客户端不含旧包名文案', !/"dock\.newSession": "dsh-purge-ultra"/.test(client));
 
 // ── 退化检测 ───────────────────────────────────────────────────────────

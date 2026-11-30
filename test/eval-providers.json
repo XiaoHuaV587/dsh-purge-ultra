@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "note": "非敏感配置：只存接口地址、模型和开关，可以进仓库。key 不放这里，放 test/.eval-keys.json 或对应环境变量。",
+  "providers": [
+    {
+      "id": "deepseek",
+      "label": "DeepSeek 官方",
+      "baseUrl": "https://api.deepseek.com/v1",
+      "model": "deepseek-chat",
+      "enabled": true,
+      "keyEnv": "DEEPSEEK_API_KEY"
+    },
+    {
+      "id": "siliconflow",
+      "label": "硅基流动",
+      "baseUrl": "https://api.siliconflow.cn/v1",
+      "model": "Qwen/Qwen2.5-72B-Instruct",
+      "enabled": true,
+      "keyEnv": "SILICONFLOW_API_KEY",
+      "modelNote": "默认选 Qwen2.5-72B 与官方 DeepSeek 形成不同模型对比；可跑 --list-models 查全部可用模型后更换。"
+    },
+    {
+      "id": "ark",
+      "label": "火山方舟（豆包）",
+      "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+      "model": "",
+      "enabled": true,
+      "keyEnv": "ARK_API_KEY",
+      "modelNote": "填你在方舟控制台的推理接入点 ID（ep-xxxx），或支持直调的模型 ID（如 doubao-1-5-pro-32k）。"
+    },
+    {
+      "id": "minimax",
+      "label": "MiniMax",
+      "baseUrl": "https://api.minimax.chat/v1",
+      "model": "MiniMax-Text-01",
+      "enabled": true,
+      "keyEnv": "MINIMAX_API_KEY"
+    },
+    {
+      "id": "moonshot",
+      "label": "月之暗面 Kimi（无余额，默认关）",
+      "baseUrl": "https://api.moonshot.cn/v1",
+      "model": "moonshot-v1-32k",
+      "enabled": false,
+      "keyEnv": "MOONSHOT_API_KEY"
+    }
+  ]
+}
