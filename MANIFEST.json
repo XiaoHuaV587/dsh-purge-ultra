@@ -31,7 +31,7 @@
     "lib/capability-protocol.js": "70cdfc9fb42889100f6e4ea5cfcd28b9a0d6e1bbf4c9e5e3b894500be226db5b",
     "lib/child-process-hide.mjs": "d22546fd288373c529376835acb5dd2d54c96261c7a9c7f42f6ca44251668088",
     "lib/continue-retry.js": "7b5643c662ac8c6e3b58adf41f5141105298e762a5690ba2d00815a8e1b51cfe",
-    "lib/core.js": "a706b02e5ef3ac1ac9165398ecdb37e7e1e35c7a4b9d3303c51c80053806ead7",
+    "lib/core.js": "cd40bdad5816df0ce6eec6e6c9e82b0de1724137757fb6677b02443276de6c94",
     "lib/default-prompt-inject.md": "6b8c44f9553228a9e51683ea7ddcff32f6efc687d55155623a0ee499367915a5",
     "lib/desktop.js": "675aa20cd4766c917fd0e1a3331f0c0d4bf6ff0919c5b414888a0d08e7f65ced",
     "lib/drift-guard.js": "45f693e27e074a8c7b323f50f97643b447603797322de224f40e914697a6638c",
