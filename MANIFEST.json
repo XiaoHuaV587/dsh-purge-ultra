@@ -45,7 +45,7 @@
     "lib/host.js": "954009fc82fceef7f2e55743b873055681991906192a7d02ef7c355f6edf5d62",
     "lib/identity.js": "a12121ac179cbaac84969938519cd4d808b63aa96633315c1ff028f998b80d8b",
     "lib/index.js": "9d4ca2534cbba1fc30839034092560d22fe9d4d945f441fadfb40a103b64c7a1",
-    "lib/install-exclude.js": "e7adf4214c3d16f654241c68010455b6bc951d672740d995d4d7405e4f2803f6",
+    "lib/install-exclude.js": "66d33f2e6b117c238be4c96c81eca1351eeb6fb1b2a8d46ece6abb720c2531ca",
     "lib/matrix-snapshot.json": "3a4af1c43e191a7c4370cea1829b08b5a7b6c02ae8eb084a750659aa89752072",
     "lib/net-scope.js": "04282eeec6916277c21c6cdc2367ec6f79ddce6679c6fc58075bb2997cdc640b",
     "lib/official-update.js": "9193bba09decdccc93aa53c1bc9eb604d93d3244d77f45c46a6ce41001accf72",
