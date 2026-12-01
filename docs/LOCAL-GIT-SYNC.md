@@ -2,6 +2,10 @@
 
 本机可直接与 GitHub 通信，提交、推送全部在本地完成，无需切换云主机。
 
+## Git 环境
+
+独立安装最新版 Git for Windows（位于 `C:\Program Files\Git`，已加入系统 PATH），同步脚本默认调用它。Flutter 自带的旧版 MinGit 保留在原目录、不做改动，两者互不影响。
+
 ## 凭据
 
 凭据由 Git Credential Manager 保存在 Windows 凭据库中，`git push` 时自动读取，无需手动输入令牌。令牌不写入代码或仓库配置；如需更换，在 GitHub 的 Personal access tokens 页面管理。
