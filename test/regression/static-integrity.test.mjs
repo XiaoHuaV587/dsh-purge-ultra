@@ -103,4 +103,20 @@ describe("静态完整性守卫", () => {
     }
     assert.deepEqual(bad, []);
   });
+
+  test("启动自检在 settleInstalledPatches 入口调度，早返回路径也不漏", () => {
+    const src = read(path.join("lib", "index.js"));
+    const fnStart = src.indexOf("async function settleInstalledPatches");
+    assert.notEqual(fnStart, -1);
+    const bodyOpen = src.indexOf("{", fnStart);
+    const callIdx = src.indexOf("scheduleStartupSelfcheck(", bodyOpen);
+    assert.notEqual(callIdx, -1, "settleInstalledPatches 内必须调度启动自检");
+    // 入口调度：第一次调用之前不允许出现 return / await（否则又会被某条早返回跳过）。
+    const head = src.slice(bodyOpen, callIdx);
+    assert.equal(/\breturn\b/.test(head), false, "自检调度之前不能有 return");
+    assert.equal(/\bawait\b/.test(head), false, "自检调度之前不能有 await");
+    // 全文件只保留一个调用点（函数定义那处不算），避免入口、末尾各调一次的重复。
+    const callSites = src.match(/(?<!function )scheduleStartupSelfcheck\(/g) || [];
+    assert.equal(callSites.length, 1, `期望 1 个调度点，实际 ${callSites.length}`);
+  });
 });
