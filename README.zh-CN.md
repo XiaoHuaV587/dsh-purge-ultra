@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（purge-ultra）</h1>
 
-<p align="center"><strong>Version 1.3.0</strong></p>
+<p align="center"><strong>Version 1.3.1</strong></p>
 
 > **衍生项目**：本仓库衍生自 **dsh-purge**（原作者：小杨，MIT，基线版本 1.1.71），以 purge-ultra 之名继续演进。
 > 沿用其名称、思路、代码与提示词，来源与许可见 [`NOTICE.md`](NOTICE.md) 与 [`LICENSE`](LICENSE)。
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/stargazers"><img src="https://img.shields.io/github/stars/XiaoHuaV587/purge-ultra?logo=github&label=Stars" alt="GitHub stars"></a>
+  <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/stargazers"><img src="https://img.shields.io/github/stars/XiaoHuaV587/dsh-purge-ultra?logo=github&label=Stars" alt="GitHub stars"></a>
   <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
   <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2-blue" alt="DSH"></a>
   <br>
@@ -31,7 +31,7 @@
 >
 > 写进 profile 还不会改宿主。点会话标题旁的 **purge-ultra** → **清洗** → **应用**。成功会自动重启；补丁没打完不重启。重启后新开一轮对话，注入才进当前会话。
 >
-> Node.js **≥24.9**（代码用了 `node:sqlite`，安装器按 `engines` 拦）。插件市场一键安装和下面的命令都走 npm 包 `purge-ultra`。
+> Node.js **≥24.9**（代码用了 `node:sqlite`，安装器按 `engines` 拦）。插件市场一键安装和下面的命令都走 npm 包 `dsh-purge-ultra`。
 
 ## 目录
 
@@ -116,7 +116,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 最新版只支持 **dsh 0.2**，不要拿它去打 0.1.x。
 
-- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.3.0**（本版）。安装器接受 0.2.1-rc.5 到 0.2.2。
+- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.3.1**（本版）。安装器接受 0.2.1-rc.5 到 0.2.2。
 - **dsh 0.1.7 及更早**（含 rc.1 / rc.2）：不支持 —— 本项目自 1.0.0 起只面向 dsh 0.2.x
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
@@ -129,17 +129,17 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 | 你正在用 | profile | 命令 |
 |---|---|---|
-| 官方 `dsh web` | `web` | `dsh plugin --profile web add purge-ultra` |
-| 官方桌面 EXE | `desktop` | `dsh plugin --profile desktop add purge-ultra` |
+| 官方 `dsh web` | `web` | `dsh plugin --profile web add dsh-purge-ultra` |
+| 官方桌面 EXE | `desktop` | `dsh plugin --profile desktop add dsh-purge-ultra` |
 
 当前目录已经是本仓库时，把包名换成 `add .`。`dsh` 不在 PATH 时走 [手动安装](#manual)。registry 上不去：同一个 `--profile`，把目标换成 `https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz`。
 
-插件市场一键安装会按本仓库反查 npm，命中后装 `purge-ultra`。按钮若退回 git，用上表命令。
+插件市场一键安装会按本仓库反查 npm，命中后装 `dsh-purge-ultra`。按钮若退回 git，用上表命令。
 
 桌面客户端也可以点按钮（`dsh://` 唤起）：
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.0&repo=XiaoHuaV587%2Fpurge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fpurge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.1&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
 </p>
 
 ### 装完都要做这三步
@@ -174,7 +174,7 @@ Web 的控件只动 Web，桌面端的只动桌面应用。不要在一个宿主
 `dsh` 不在 PATH 就告诉用户后停止。
 
 ```sh
-dsh plugin --profile web add purge-ultra
+dsh plugin --profile web add dsh-purge-ultra
 ```
 
 **推荐方式（本分支）**：下载 Release 里的 `purge-ultra-x.y.z.zip`，解压后跑 `node install.mjs --profile web --ai-base <宿主 @deepseek-ai 目录>`；以后升级用 `purge-ultra --update-from <新包.zip>`（会校验 MANIFEST 正反双向，失败自动回滚）。
@@ -214,7 +214,7 @@ $cands | Select-Object -Unique | Where-Object { $_ -and (Test-Path (Join-Path $_
 **2. 把插件放到 `$DSH_HOME/plugins/dsh-purge-ultra`**（目录名必须是 `purge-ultra`，其 `package.json` 里 `"name"` 也必须是 `purge-ultra`）。
 
 ```sh
-git clone https://github.com/XiaoHuaV587/purge-ultra.git "$DSH_HOME/plugins/dsh-purge-ultra"
+git clone https://github.com/XiaoHuaV587/dsh-purge-ultra.git "$DSH_HOME/plugins/dsh-purge-ultra"
 ```
 
 没有 git：下载 [main.tar.gz](https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz)，解压后把 `dsh-purge-ultra-main` 改名为 `purge-ultra`，整夹放到 `plugins` 下。已有本仓库副本就复制整个目录，不要只拷几个 `.js`。
@@ -548,7 +548,7 @@ flowchart LR
 - 改动范围是本机 `@deepseek-ai/*` 包里的渲染文案、默认策略和执行逻辑，以及用户目录下的覆盖文件与规则集。
 - 升级后原文对不上会显示跳过，这次应用仍算完成，不会乱改。
 - 不改动非 `@deepseek-ai` 的第三方插件源仓库（启动时的 CMD 无感会**尽力**修补已装的 doctor / market / 梁神 / mnemon，属运行时补丁）。
-- 安装走 npm 包名 `purge-ultra`：`dsh plugin --profile web add purge-ultra` 或 `dsh plugin --profile desktop add purge-ultra`。当前目录已是本仓库时 `add .`。registry 上不去再加 main.tar.gz。插件市场一键安装走同一个 npm 包。
+- 安装走 npm 包名 `dsh-purge-ultra`：`dsh plugin --profile web add dsh-purge-ultra` 或 `dsh plugin --profile desktop add dsh-purge-ultra`。当前目录已是本仓库时 `add .`。registry 上不去再加 main.tar.gz。插件市场一键安装走同一个 npm 包。
 
 ---
 

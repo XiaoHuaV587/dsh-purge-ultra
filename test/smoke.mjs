@@ -195,7 +195,9 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   const hits = [];
   const walk = (dir, rel) => {
     for (const ent of fs2.readdirSync(dir, { withFileTypes: true })) {
-      if (['.git', 'node_modules', 'dist'].includes(ent.name)) continue;
+      /* 第 6 轮 C4：out/ 是本机导出产物（人设全文落地处），已在 install-exclude 里排除，
+         不属于仓库本体，扫它会把合法的用户人设算成命中。 */
+      if (['.git', 'node_modules', 'dist', 'out'].includes(ent.name)) continue;
       /* 人设文件与密封槽是用户自定义内容（当前为正式人设版，含成人用词），
          露骨词守卫只管仓库本体代码，不管用户人格。 */
       if (ent.name === 'default-prompt-inject.md') continue;

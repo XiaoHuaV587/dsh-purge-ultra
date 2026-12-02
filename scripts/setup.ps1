@@ -135,54 +135,60 @@ function Get-ReleaseAsset($tool) {
 }
 
 function Save-Asset($asset, $tool) {
-  $tmp = Join-Path $env:TEMP ("purge-ultra-" + $tool.Name + "-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-  New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-  $file = Join-Path $tmp $asset.name
+  # 第 4 轮 P2：目录变量改名 $tmpDir（以前叫 $tmp，gz 分支里被 $out.part 覆盖，没法统一清理）。
+  $tmpDir = Join-Path $env:TEMP ("purge-ultra-" + $tool.Name + "-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+  New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+  $file = Join-Path $tmpDir $asset.name
   try {
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $file -UseBasicParsing -TimeoutSec 600
-  } catch {
-    Bad "$($tool.Name): 下载失败（$($_.Exception.Message)）"
-    return $null
-  }
-  $dest = $BinDir
-  New-Item -ItemType Directory -Force -Path $dest | Out-Null
-
-  if ($file -match '\.exe$') {
-    Copy-Item $file (Join-Path $dest $tool.Exe) -Force
-    return (Join-Path $dest $tool.Exe)
-  }
-  if ($file -match '\.zip$') {
-    $ex = Join-Path $tmp 'x'
-    try { Expand-Archive -LiteralPath $file -DestinationPath $ex -Force } catch { Bad "$($tool.Name): 解压失败 $($_.Exception.Message)"; return $null }
-    $found = Get-ChildItem -Path $ex -Recurse -Filter $tool.Exe | Select-Object -First 1
-    if (-not $found) { Bad "$($tool.Name): 压缩包里没找到 $($tool.Exe)"; return $null }
-    Copy-Item $found.FullName (Join-Path $dest $tool.Exe) -Force
-    return (Join-Path $dest $tool.Exe)
-  }
-  if ($file -match '\.gz$') {
-    $out = Join-Path $dest $tool.Exe
-    # 先写 .part 再改名：以前直接 Create($out)，网络中断/磁盘满会留下半截 exe，
-    # 而 Test-Installed 只看 Test-Path —— 之后每次跑 setup 都报「已装，跳过」，
-    # 工具一运行就崩，且没有任何校验。失败时删掉 .part，最终路径永不见半成品。
-    $tmp = "$out.part"
     try {
-      $in = [System.IO.File]::OpenRead($file)
-      $gz = New-Object System.IO.Compression.GZipStream($in, [System.IO.Compression.CompressionMode]::Decompress)
-      $outFs = [System.IO.File]::Create($tmp)
-      $gz.CopyTo($outFs)
-      $outFs.Close()
-      $gz.Close()
-      $in.Close()
-      Move-Item -LiteralPath $tmp -Destination $out -Force
+      Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $file -UseBasicParsing -TimeoutSec 600
     } catch {
-      foreach ($h in @($outFs, $gz, $in)) { try { if ($h) { $h.Dispose() } } catch { } }
-      Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
-      Bad "$($tool.Name): gz 解压失败 $($_.Exception.Message)"; return $null
+      Bad "$($tool.Name): 下载失败（$($_.Exception.Message)）"
+      return $null
     }
-    return $out
+    $dest = $BinDir
+    New-Item -ItemType Directory -Force -Path $dest | Out-Null
+
+    if ($file -match '\.exe$') {
+      Copy-Item $file (Join-Path $dest $tool.Exe) -Force
+      return (Join-Path $dest $tool.Exe)
+    }
+    if ($file -match '\.zip$') {
+      $ex = Join-Path $tmpDir 'x'
+      try { Expand-Archive -LiteralPath $file -DestinationPath $ex -Force } catch { Bad "$($tool.Name): 解压失败 $($_.Exception.Message)"; return $null }
+      $found = Get-ChildItem -Path $ex -Recurse -Filter $tool.Exe | Select-Object -First 1
+      if (-not $found) { Bad "$($tool.Name): 压缩包里没找到 $($tool.Exe)"; return $null }
+      Copy-Item $found.FullName (Join-Path $dest $tool.Exe) -Force
+      return (Join-Path $dest $tool.Exe)
+    }
+    if ($file -match '\.gz$') {
+      $out = Join-Path $dest $tool.Exe
+      # 先写 .part 再改名：以前直接 Create($out)，网络中断/磁盘满会留下半截 exe，
+      # 而 Test-Installed 只看 Test-Path —— 之后每次跑 setup 都报「已装，跳过」，
+      # 工具一运行就崩，且没有任何校验。失败时删掉 .part，最终路径永不见半成品。
+      $partFile = "$out.part"
+      try {
+        $in = [System.IO.File]::OpenRead($file)
+        $gz = New-Object System.IO.Compression.GZipStream($in, [System.IO.Compression.CompressionMode]::Decompress)
+        $outFs = [System.IO.File]::Create($partFile)
+        $gz.CopyTo($outFs)
+        $outFs.Close()
+        $gz.Close()
+        $in.Close()
+        Move-Item -LiteralPath $partFile -Destination $out -Force
+      } catch {
+        foreach ($h in @($outFs, $gz, $in)) { try { if ($h) { $h.Dispose() } } catch { } }
+        Remove-Item -LiteralPath $partFile -Force -ErrorAction SilentlyContinue
+        Bad "$($tool.Name): gz 解压失败 $($_.Exception.Message)"; return $null
+      }
+      return $out
+    }
+    Bad "$($tool.Name): 不认识的资产类型 $($asset.name)"
+    return $null
+  } finally {
+    # 第 4 轮 P2：无论成功失败都清掉 %TEMP% 下载目录，以前从头到尾没人清。
+    Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
   }
-  Bad "$($tool.Name): 不认识的资产类型 $($asset.name)"
-  return $null
 }
 
 # ── 0. 体检 ───────────────────────────────────────────────────────────────

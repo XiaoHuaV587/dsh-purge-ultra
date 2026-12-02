@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/prompt-scan.mjs");
 /**
  * 限制句扫描：在宿主「会进模型上下文」的提示词载荷里找限制/拒答语句，判断哪些还没有被补丁覆盖。
  *
@@ -86,7 +88,9 @@ function promptLiterals(src) {
     let closed = false;
     while (j < n) {
       const c = src[j];
-      if (c === "\\") { buf += src[j + 1] || ""; j += 2; continue; }
+      /* 第 4 轮 P2：以前把转义反斜杠丢掉只留后一个字符（\n 变成 n），打印的「未覆盖句子」
+         与源码对不上、没法直接当锚点。保留源码形态：反斜杠和后一个字符一起留下。 */
+      if (c === "\\") { buf += "\\" + (src[j + 1] || ""); j += 2; continue; }
       if (c === quote) { closed = true; j += 1; break; }
       if ((c === "\n" || c === "\r") && quote !== "`") { break; }
       buf += c;

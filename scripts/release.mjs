@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/release.mjs");
 /**
  * 发布闸门：**三轮检查全过才打包**。以后每次交付都跑这个，不要手工 zip。
  *
@@ -21,6 +23,7 @@ import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { syncReadmeVersion } from "./sync-readme-version.mjs";
+import { isInstallExcluded } from "../lib/install-exclude.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -84,17 +87,23 @@ say(`源目录: ${ROOT}`);
 /* MANIFEST 住在仓库里、第一轮也会校验它；改了代码/文档却忘了重建，闸门会拦下来。
    与其让人手工补，不如每次发布前自动重建一次（内容仍是确定性哈希，不掩盖任何东西）。 */
 {
-  const files = {};
+  const rels = [];
   const rec = (dir, rel = "") => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const fp = path.join(dir, e.name);
       const r = (rel ? rel + "/" : "") + e.name;
-      if (/(^|\/)(\.git|node_modules)(\/|$)/.test(r) || r === "MANIFEST.json" || /\.bak$/.test(r)) continue;
+      // 统一走 install-exclude（含 dist/.scratch/备份/凭据等），不再用会漏 dist 的硬编码正则。
+      if (r === "MANIFEST.json" || isInstallExcluded(r, e.isDirectory())) continue;
       if (e.isDirectory()) { rec(fp, r); continue; }
-      files[r] = crypto.createHash("sha256").update(fs.readFileSync(fp)).digest("hex");
+      rels.push({ r, fp });
     }
   };
   rec(ROOT);
+  /* 与 rebuild-manifest / pack-release / 打包阶段同一口径：先按 UTF-16 码元排序，
+     否则 readdir 顺序会随平台变，仓库里的 MANIFEST 每次发布都被无意义改写。 */
+  rels.sort((a, b) => (a.r < b.r ? -1 : a.r > b.r ? 1 : 0));
+  const files = {};
+  for (const { r, fp } of rels) files[r] = crypto.createHash("sha256").update(fs.readFileSync(fp)).digest("hex");
   fs.writeFileSync(path.join(ROOT, "MANIFEST.json"), JSON.stringify({ name: pkg.name, version, files }, null, 2) + "\n", "utf8");
   say(`MANIFEST 已重建：${Object.keys(files).length} 个文件`);
 }
@@ -117,14 +126,19 @@ hr("第二轮 / 包内检查（解包副本自检 + 清单对账 + 卫生扫描�
 const stageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "purge-ultra-rel-"));
 const stage = path.join(stageRoot, "dsh-purge-ultra");
 fs.mkdirSync(stage, { recursive: true });
+// 任一失败出口都先清掉暂存目录，避免 /tmp 残留一堆 purge-ultra-rel-*。
+function exitWithStage(code) {
+  try { fs.rmSync(stageRoot, { recursive: true, force: true }); } catch { /* 尽力清 */ }
+  process.exit(code);
+}
 
-const skip = /(^|[\\/])(\.git|node_modules)([\\/]|$)|\.bak$/;
 let copied = 0;
 const walkCopy = (dir, rel = "") => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const src = path.join(dir, e.name);
     const r = path.join(rel, e.name);
-    if (skip.test(src) || r === "MANIFEST.json") continue;
+    // 与第零步 / pack-release 同一口径，dist 等产物/备份不再被复制进包。
+    if (r === "MANIFEST.json" || isInstallExcluded(r, e.isDirectory())) continue;
     if (e.isDirectory()) { fs.mkdirSync(path.join(stage, r), { recursive: true }); walkCopy(src, r); continue; }
     fs.copyFileSync(src, path.join(stage, r));
     copied += 1;
@@ -135,15 +149,22 @@ say(`暂存 ${copied} 个文件 → ${stage}`);
 
 /* MANIFEST */
 const manifest = { name: pkg.name, version, files: {} };
-const walkFiles = (dir, rel = "") => {
+const relPaths = [];
+const collectFiles = (dir, rel = "") => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const fp = path.join(dir, e.name);
     const r = (rel ? rel + "/" : "") + e.name;
-    if (e.isDirectory()) { walkFiles(fp, r); continue; }
-    manifest.files[r] = crypto.createHash("sha256").update(fs.readFileSync(fp)).digest("hex");
+    if (e.isDirectory()) { collectFiles(fp, r); continue; }
+    relPaths.push({ r, fp });
   }
 };
-walkFiles(stage);
+collectFiles(stage);
+// 先按 UTF-16 码元排序再算哈希，键序与 pack-release/rebuild-manifest 完全一致，
+// 不再随 readdir 返回顺序变化。
+relPaths.sort((a, b) => (a.r < b.r ? -1 : a.r > b.r ? 1 : 0));
+for (const { r, fp } of relPaths) {
+  manifest.files[r] = crypto.createHash("sha256").update(fs.readFileSync(fp)).digest("hex");
+}
 fs.writeFileSync(path.join(stage, "MANIFEST.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
 
 let bad2 = 0;
@@ -185,9 +206,9 @@ say(tail2);
 if (!r2.ok || /失败 [1-9]/.test(r2.out)) {
   say("\n✗ 第二轮未通过（解包副本自检失败），停止。");
   say(r2.out.split("\n").filter((l) => /✗/.test(l)).join("\n"));
-  process.exit(1);
+  exitWithStage(1);
 }
-if (bad2 || hygieneBad) { say("\n✗ 第二轮未通过（清单/卫生），停止。"); process.exit(1); }
+if (bad2 || hygieneBad) { say("\n✗ 第二轮未通过（清单/卫生），停止。"); exitWithStage(1); }
 say("✓ 第二轮通过");
 
 /* ───────────────────────── 第三轮：运行时 ───────────────────────── */
@@ -200,7 +221,7 @@ if (SKIP_UI) {
   say(uiLines.join("\n") || r3.out.trim().split("\n").slice(-3).join("\n"));
   if (!r3.ok || /✗/.test(uiLines.join("\n"))) {
     say("\n✗ 第三轮未通过，停止。要么修，要么确认后加 --skip-ui 重跑。");
-    process.exit(1);
+    exitWithStage(1);
   }
   say("✓ 第三轮通过");
 }
@@ -213,6 +234,9 @@ if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
 
 /* 自己写 zip：CreateFromDirectory 在 .NET Framework 下会把条目写成反斜杠、还会带上外层临时目录，
    两者都会让包在 Linux/macOS 上解不出来。这里逐条 CreateEntry 并强制 "/" 分隔。 */
+/* L1（第 3 轮审查）：条目权限位不能留 0 —— Windows 上 .NET 默认写 0o0，
+   Linux/macOS 手动解压后 bin/ 与 *.sh 全都不可执行（npm 安装会补 +x，手动解压不会）。
+   这里显式写 0o644 / 0o755（zip 规范放在 external attrs 的高 16 位）。 */
 const zipPs = [
   "Add-Type -AssemblyName System.IO.Compression",
   "Add-Type -AssemblyName System.IO.Compression.FileSystem",
@@ -222,10 +246,15 @@ const zipPs = [
   "if (Test-Path $out) { Remove-Item $out -Force }",
   "$fs = [System.IO.File]::Open($out, [System.IO.FileMode]::Create)",
   "$arch = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create)",
+  /* 0x81A40000=100644、0x81ED0000=100755，写成 int32 十进制（PowerShell 的 int 属性收不下 uint32）。
+     以前一度写成 0x81EC0000（=100754），解包出来的 bin/* 与 *.sh 在 unix 上不可执行。 */
+  "$FILE_MODE = -2119958528",
+  "$EXEC_MODE = -2115174400",
   "Get-ChildItem $stage -Recurse -File -Force | ForEach-Object {",
   "  $rel = ($_.FullName.Substring($stageRoot.Length + 1)) -replace '\\\\', '/'",
   "  $e = $arch.CreateEntry($rel, [System.IO.Compression.CompressionLevel]::Optimal)",
   "  $e.LastWriteTime = $_.LastWriteTime",
+  "  if ($rel -like '*/bin/*' -or $rel -like '*.sh') { $e.ExternalAttributes = $EXEC_MODE } else { $e.ExternalAttributes = $FILE_MODE }",
   "  $s = $e.Open(); $b = [System.IO.File]::ReadAllBytes($_.FullName); $s.Write($b, 0, $b.Length); $s.Close()",
   "}",
   "$arch.Dispose(); $fs.Close()",
@@ -235,20 +264,34 @@ try {
   execFileSync("powershell", ["-NoProfile", "-Command", zipPs], { stdio: "pipe", timeout: 300000 });
 } catch (e) {
   say("打包失败: " + String(e.stderr || e.message));
-  process.exit(1);
+  exitWithStage(1);
 }
 
-const size = fs.statSync(zipPath).size;
-const sha = crypto.createHash("sha256").update(fs.readFileSync(zipPath)).digest("hex");
-
-/* 确认 zip 结构：根目录必须是 purge-ultra/ */
-const verify = execFileSync("powershell", ["-NoProfile", "-Command",
-  `Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[System.IO.Compression.ZipFile]::OpenRead('${zipPath}'); $n=$z.Entries.Count; $root=($z.Entries[0].FullName -split '/')[0]; $sep=@($z.Entries | Where-Object { $_.FullName -match '\\\\' }).Count; $z.Dispose(); "$n|$root|$sep"`],
-  { encoding: "utf8", timeout: 120000 }).trim();
-const [entries, rootName, backslash] = verify.split("|");
+/* 第 4 轮 P2：stat/sha/verify 以前裸奔，异常直接冒泡、exitWithStage 不执行，暂存目录残留。
+   统一包 try，失败走带清理的出口。 */
+let size, sha, verify;
+try {
+  size = fs.statSync(zipPath).size;
+  sha = crypto.createHash("sha256").update(fs.readFileSync(zipPath)).digest("hex");
+  const safeZip = zipPath.replace(/'/g, "''");
+  const verifyPs = `Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[System.IO.Compression.ZipFile]::OpenRead('${safeZip}'); $n=$z.Entries.Count; $root=($z.Entries[0].FullName -split '/')[0]; $sep=@($z.Entries | Where-Object { $_.FullName -match '\\\\' }).Count; $perm=@($z.Entries | Where-Object { $_.FullName -eq '${pkg.name}/bin/purge-ultra.js' })[0].ExternalAttributes; $z.Dispose(); "$n|$root|$sep|$perm"`;
+  verify = execFileSync("powershell", ["-NoProfile", "-Command", verifyPs],
+    { encoding: "utf8", timeout: 120000 }).trim();
+} catch (e) {
+  say("✗ 打包后校验失败: " + String(e.stderr || e.message));
+  exitWithStage(1);
+}
+const [entries, rootName, backslash, binPerm] = verify.split("|");
 if (rootName !== pkg.name || backslash !== "0") {
   say(`✗ zip 结构异常：根=${rootName} 反斜杠条目=${backslash}`);
-  process.exit(1);
+  exitWithStage(1);
+}
+/* L1：bin 条目必须带可执行位（external attrs 高 16 位 = 0x81ED = 100755，即 int32 -2115174400）。
+   第 4 轮修：校验值以前写成 -2115239936（0x81EC0000 = 100754，权限位差一位），
+   与上面 $EXEC_MODE 自相矛盾 —— 打包永远报「权限位异常」。改成与写入一致。 */
+if (Number(binPerm) !== -2115174400) {
+  say(`✗ zip 权限位异常：bin/purge-ultra.js 的 external attributes=${binPerm}（应为 100755 / -2115174400）`);
+  exitWithStage(1);
 }
 
 if (!KEEP_OLD) {
@@ -262,5 +305,4 @@ say("");
 say(`✓ 已打包  ${zipPath}`);
 say(`   ${(size / 1024).toFixed(1)} KB · ${entries} 条目 · 根目录 ${rootName}/ · 三轮全过`);
 say(`   SHA256 ${sha}`);
-fs.rmSync(stageRoot, { recursive: true, force: true });
-process.exit(0);
+exitWithStage(0);

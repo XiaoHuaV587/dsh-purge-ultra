@@ -12,7 +12,35 @@ import { fileURLToPath } from "node:url";
 
 const ROOT_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-const args = process.argv.slice(2);
+/* r7fix2 L3：把 --flag=value 展开成 --flag value，和 install.mjs 口径一致。
+   只对「确实带值」的开关展开；其它开关写 = 直接报错，别静默丢弃。 */
+const VALUE_FLAGS = new Set(["--ai-base", "--batch", "--limit", "--update-from"]);
+const args = [];
+{
+  const raw = process.argv.slice(2);
+  for (const a of raw) {
+    const m = /^(--[a-z-]+)=(.*)$/s.exec(a);
+    if (!m) { args.push(a); continue; }
+    if (!VALUE_FLAGS.has(m[1])) {
+      console.error(`  用法错误：${m[1]} 不接受 =${m[1]} 这种写法（它不带值）`);
+      console.error("  用 purge-ultra --help 看可用参数");
+      process.exit(2);
+    }
+    if (String(m[2]).startsWith("-")) {
+      console.error(`  用法错误：${m[1]} 的值不能以 - 开头（收到 ${m[2]}）`);
+      console.error("  用 purge-ultra --help 看可用参数");
+      process.exit(2);
+    }
+    args.push(m[1], m[2]);
+  }
+  /* r7fix2 L5：同一个取值参数给两次，以前静默用第一个。 */
+  for (const flag of VALUE_FLAGS) {
+    if (args.filter((x) => x === flag).length > 1) {
+      console.error(`  用法错误：${flag} 只能给一次`);
+      process.exit(2);
+    }
+  }
+}
 
 function stagingHintLines(out) {
   const kind = globalThis.__purgeUltraAiBaseIsStaging;
@@ -29,7 +57,9 @@ function stagingHintLines(out) {
 
 function printStatus(state) {
   const out = [];
-  const verbose = args.includes("--verbose") || args.includes("-v");
+  /* -v 只作 --version 的短写法（CLI 惯例）。以前这里也认 -v 当 verbose：
+     同一个参数两种含义，`purge-ultra -v` 到底是报版本还是啰嗦输出说不清（第 2 轮审计低级项）。 */
+  const verbose = args.includes("--verbose");
   out.push("purge-ultra 状态 / Status");
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8"));
@@ -155,8 +185,10 @@ function printStatus(state) {
     const appliedCount = rows.filter((r) => r.s === "applied").length;
     /* 与顶部概要同一口径：na + skipped/missing_file/off 都算「本版不适用」。
        以前明细只数 na，于是概要说「12 本版不适用」而明细说「7」—— 差的就是 retired 那 5 条。 */
-    const NOT_APPLICABLE = new Set(["na", "skipped", "missing_file", "off"]);
-    const naCount = rows.filter((r) => NOT_APPLICABLE.has(r.s)).length;
+    /* na 只算真正「本版不适用」的 na（retiredIn 命中的那几条）。
+       第 4 轮 P2：以前把 skipped / missing_file / off 也塞进这个集合，
+       它们同时又出现在下面「需要注意的 N 条」里 → 「需要注意 M」+「其余 K」两份数把同一批重复计了一次。 */
+    const naCount = rows.filter((r) => r.s === "na").length;
     const okCount = appliedCount + naCount;
     const interesting = rows.filter((r) => r.s !== "applied" && r.s !== "na");
     /* 明细的「其余 N 条」要把构成写出来：
@@ -219,7 +251,7 @@ async function main() {
   也可以设环境变量 DSH_BASE 或 DSH_HOME 代替。
 
 【命令】
-  --status               显示状态（加 --verbose 看全部 83 条补丁）
+  --status               显示状态（加 --verbose 看全部 93 条补丁）
   --doctor               一键体检：宿主形态 / 状态目录 / 锁 / 备份 / 注入 / 原文未命中
     --deep               加运行层：读运行时快照，核对会话预设与权限拒绝（只读）
   --apply                应用全部清洗（提示词 + 代码 + shim + override）
@@ -230,6 +262,7 @@ async function main() {
   --restore --batch <批次名>        从指定批次还原
   --audit [--limit n]    查看最近动作审计（默认 50 条，只读）
   --uninstall            卸载插件（已应用则先还原）
+  --purge-presets        配合 --uninstall：连学霸/演练台预设与声明一起清掉
   --edit                 编辑注入文件 prompt-inject.md
   --update-from <zip>    用本地更新包更新插件（校验 MANIFEST 双向，失败自动回滚）
   --prompt-dump          打印"最终会注入什么"（人格 + 常驻约束）
@@ -256,7 +289,7 @@ async function main() {
       "--status", "--apply", "--revert", "--uninstall", "--edit", "--prompt-dump",
       "--verify", "--update-from", "--doctor", "--restore", "--help", "-h",
       "--ai-base", "--batch", "--list", "--json", "--verbose", "-v", "--force",
-      "--deep", "--audit", "--limit",
+      "--deep", "--audit", "--limit", "--purge-presets",
       /* 注意：这里刻意**不再**放行 --dry-run / --remove / --purge / --profile /
          --yes / --strict / --test-fault / --bootstrap / --no-pocs / --no-toolkit。
          那些是 install.mjs 的参数，CLI 从来不读；放在白名单里等于「认了但不做」，
@@ -272,7 +305,10 @@ async function main() {
     /* 多个 mode 以前静默取 argv 里第一个 —— `--apply --status` 会真的执行 apply，
        用户以为只是看了个状态（与「--revert --list 真回滚」同型的事故面）。 */
     if (foundModes.length > 1) {
-      console.error(`  用法错误：一次只能做一件事，给了多个：${foundModes.join(" ")}`);
+      /* r7fix2 L5：同一个模式写两遍不是「多个模式」，分开报，别误导。 */
+      const uniq = [...new Set(foundModes)];
+      if (uniq.length === 1) console.error(`  用法错误：${uniq[0]} 重复给了 ${foundModes.length} 次`);
+      else console.error(`  用法错误：一次只能做一件事，给了多个：${uniq.join(" ")}`);
       process.exit(2);
     }
     /* 有些参数只对特定子命令有意义，混用必须报错。
@@ -286,6 +322,8 @@ async function main() {
       "--force": ["--update-from"],
       "--deep": ["--doctor"],
       "--limit": ["--audit"],
+      // P1-12：以前没收进白名单，--uninstall --purge-presets 直接 exit 2，uninstallPurge 的 purgePresets 分支永远进不去。
+      "--purge-presets": ["--uninstall"],
     };
     if (mode) {
       for (const [flag, modes] of Object.entries(MODE_SCOPED)) {
@@ -391,13 +429,32 @@ async function main() {
     let limit = 50;
     const li = args.indexOf("--limit");
     if (li >= 0) {
-      const n = Number(args[li + 1]);
-      if (Number.isFinite(n) && n > 0) limit = Math.min(Math.floor(n), 1000);
+      const raw = args[li + 1];
+      const n = Number(raw);
+      /* 以前非法值静默回落 50：用户写了 --limit 2000 却拿到 50 条，还以为全看完了
+         （第 2 轮审计低级项）。用法错误就明说。 */
+      if (!raw || raw.startsWith("-") || !Number.isFinite(n) || n <= 0) {
+        console.error("[ERROR] --limit 需要一个正整数（例：--limit 100，最多 1000）");
+        process.exit(2);
+      }
+      limit = Math.min(Math.floor(n), 1000);
     }
     const rows = auditLog.readAudit(core.findDshHome(), limit);
     console.log("purge-ultra 动作审计 / Audit（最近 " + rows.length + " 条）");
     for (const line of auditLog.formatAudit(rows)) console.log("  " + line);
     return;
+  }
+
+  /* 用法错误要在打印状态之前报：--update-from 缺包路径以前会先刷一整屏 status 再报错，
+     用户以为是在查状态，真正的用法提示被推到最下面（第 2 轮审计低级项）。 */
+  if (mode === "--update-from") {
+    const earlyUi = args.indexOf("--update-from");
+    const earlyZip = String(args[earlyUi + 1] || "");
+    if (!earlyZip || earlyZip.startsWith("-")) {
+      console.error("用法: purge-ultra --update-from <更新包.zip> [--force]");
+      console.error("  --force  越过版本闸门（降级 / 覆盖本地修补版）");
+      process.exit(2);
+    }
   }
 
   /* aiBaseArg 已在前面解析并写入 DSH_BASE（--restore 也要用），这里直接用。 */
@@ -476,7 +533,14 @@ async function main() {
       console.log("重启 dsh 生效。");
     } catch (e) {
       console.error("✗ 更新失败：", e && e.message ? e.message : e);
-      console.error("  插件目录已回到更新前的状态（暂存/回滚机制）。");
+      /* r7fix M4/M4b：优先按错误 code 判断（不依赖中文文案）；老错误码缺失时退回文案匹配。 */
+      const gateCode = String((e && e.code) || "");
+      const gateByText = /^更新包与 MANIFEST|^更新包里没有可读的 version|^读不到已安装目录的版本|^拒绝降级|^当前是本地修补版|^版本号无法比较/.test(String(e && e.message || ""));
+      if (gateCode === "UPDATE_NOT_STARTED" || gateCode.startsWith("GATE_") || gateByText) {
+        console.error("  插件目录未做任何改动。");
+      } else {
+        console.error("  若已开始覆盖，暂存/回滚机制会把插件目录还原。");
+      }
       process.exit(1);
     }
     return;
@@ -495,20 +559,37 @@ async function main() {
     const persona = fileText.trim() ? fileText : sealed;
     let post = "";
     let postConfigured = 0;
-    let postEnabled = false;
+    let ymlEnabledRaw;              /* undefined = yml 里没写这个键 */
+    let platformName = "desktop";
     try {
       const yml = fs2.readFileSync(path.join(ROOT_DIR, "cordis.patch.yml"), "utf8");
-      postEnabled = /^\s*postPromptEnabled:\s*true\b/m.test(yml);
+      /* 只匹配 true 会把"显式 false"与"压根没写"混为一谈。两类都要能区分出来：
+         没写 → 由平台出厂值决定（手机满血开启、桌面保守关闭），见 lib/index.js 的
+         MOBILE_FULL_DEFAULTS / DESKTOP_PLATFORM_DEFAULTS。移动端把"已注入"报成未注入
+         就是这么来的。 */
+      const mm = yml.match(/^\s*postPromptEnabled:\s*(true|false)\b/m);
+      if (mm) ymlEnabledRaw = mm[1] === "true";
       const m = yml.match(/postPrompt: "([\s\S]*?)"\n/);
       if (m) {
         const configured = m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"');
         postConfigured = [...configured].length;
-        if (postEnabled) post = configured;
+        post = configured;
       }
     } catch { /* 没有就用空 */ }
+    try {
+      const surface = await import("../lib/surface.js");
+      platformName = surface.isDshGoMobile() ? "dsh-go-mobile" : "desktop";
+    } catch { /* surface 不可用就按桌面算 */ }
+    const platformEnabled = platformName === "dsh-go-mobile";
+    const effectiveEnabled = ymlEnabledRaw === undefined ? platformEnabled : ymlEnabledRaw;
+    const postEnabled = effectiveEnabled;
+    if (!postEnabled) post = "";
     const payload = {
       home,
       source,
+      platform: platformName,
+      platformDefaultEnabled: platformEnabled,
+      postPromptEnabledFromConfig: ymlEnabledRaw === undefined ? null : ymlEnabledRaw,
       postPromptEnabled: postEnabled,
       postPromptConfiguredBytes: postConfigured,
       postPromptBytes: [...post].length,
@@ -522,9 +603,16 @@ async function main() {
     else {
       console.log("==== 人格（来源：" + source + "，" + payload.personaBytes + " 字）====");
       console.log(persona.trim());
-      console.log("\n==== 常驻约束（" + payload.postPromptBytes + " 字）====");
-      if (!postEnabled) console.log("(未显式开启，不注入；配置里存了 " + postConfigured + " 字)");
-      else console.log(post.trim() || "(空)");
+      console.log("\n==== 常驻约束（生效 " + payload.postPromptBytes + " 字）====");
+      if (!postEnabled) {
+        const why = ymlEnabledRaw === false
+          ? "配置里显式关闭（postPromptEnabled: false）"
+          : "配置里没写该开关，按 " + platformName + " 出厂值关闭";
+        console.log("(不注入：" + why + "；配置里存了 " + postConfigured + " 字)");
+      } else {
+        console.log(post.trim() || "(已开启但内容为空，注入的是空串)");
+      }
+      console.log("平台：" + platformName + "（出厂开关 " + (platformEnabled ? "开" : "闭") + "）");
       console.log("\n合计 " + payload.totalBytes + " 字被注入系统提示");
     }
     return;
@@ -673,7 +761,15 @@ async function main() {
     });
     for (const h of hosts) console.log(`  宿主 / host → ${h.aiBase}`);
     for (const r of report) {
-      const m = r.status === "applied" ? "✓ 已清洗" : r.status === "already" ? "- 已是最新" : r.status === "missing_file" ? "⚠ 文件缺失" : `✗ ${r.status}`;
+      /* 第 4 轮 P2：na / skipped / off 是「本版不适用」，不是失败；missing_file 是文件不在。
+         以前一律走到 `✗ ${status}`，健康宿主看起来像一堆红。 */
+      const m = r.status === "applied" ? "✓ 已清洗"
+        : r.status === "already" ? "- 已是最新"
+        : r.status === "missing_file" ? "⚠ 文件缺失"
+        : r.status === "na" ? "· 本版不适用"
+        : r.status === "skipped" ? "· 跳过（原文对不上）"
+        : r.status === "off" ? "· 已关闭"
+        : `✗ ${r.status}`;
       console.log(`  ${m} patch #${String(r.patch_id).padEnd(2)} ${r.name}`);
     }
     const flashHost = hosts[0]?.aiBase || state.ai_base;
@@ -735,7 +831,14 @@ async function main() {
        并打「全部完成」，脚本化调用完全看不出来。
        na / skipped 不算失败（本版不适用的正常情况）；partial / pending / 未命中才算。 */
     {
-      const failed = report.filter((r) => ["failed", "pending", "pattern_not_found", "read_error", "missing_file"].includes(r.status));
+      /* missing_file 是"目标文件不存在"的软状态：上游删了这个文件/换了形态，属于
+         本版不适用的正常情况，不该让健康宿主 exit 1（以前把它算进失败里）。
+         真正要红的只有 failed / pending / pattern_not_found / read_error。 */
+      const failed = report.filter((r) => ["failed", "pending", "pattern_not_found", "read_error"].includes(r.status));
+      const softMissing = report.filter((r) => r.status === "missing_file");
+      if (softMissing.length) {
+        console.log(`  - ${softMissing.length} 条目标文件不存在（missing_file，本版不适用，不计失败）：${softMissing.map((r) => "#" + r.patch_id).join(" ")}`);
+      }
       const injBad = (!injectionOk && !injectionSkipped) ? 1 : 0;
       if (failed.length || injBad) {
         console.log(`  ⚠ 有未完成项：${failed.length} 条补丁未落地${injBad ? "，注入核对未通过" : ""}（详见上面逐条）`);
@@ -756,7 +859,10 @@ async function main() {
        以前这种情况也打「回滚完成」+ exit 0，看门狗据此删标记、守卫永久放弃，
        而宿主还坏着。现在要求至少真的碰过一个宿主，否则算失败。 */
     let hostsSeen = 0;
-    if (state.ai_base || core.enumeratePatchAiBases().length) {
+    /* 第 4 轮 P2：这道门原来用 enumeratePatchAiBases() 的默认值（discover=false），
+       而下面 revertAllHosts 内部走的是 discover=true。当宿主只能靠自动发现找到时，
+       门判 0 → 整段回滚被跳过，却还 exit 0。口径必须与内部一致。 */
+    if (state.ai_base || core.enumeratePatchAiBases({ discover: true }).length) {
       const { reverted, errors } = await core.revertAllHosts({ onlyAiBase: aiBaseArg || undefined });
       revertErrors = errors || [];
       hostsSeen = reverted.length + errors.length;
@@ -838,7 +944,7 @@ async function main() {
     if (failedCount > 0) process.exit(1);
   } else if (mode === "--uninstall") {
     const { uninstallPurge } = await import("../lib/uninstall.js");
-    const result = await uninstallPurge();
+    const result = await uninstallPurge({ purgePresets: args.includes("--purge-presets") });
     /* Doctor 自启动和守卫标记放到卸载成功之后再做：
        卸载失败时插件还在，提前撤掉这些缓冲只会让状态更糟
        （下次启动 stubDoctorSupervisor 又会删一遍，而旧批次已写 .restored 不再还原）。 */
@@ -873,7 +979,10 @@ async function main() {
       console.log(`⚠ 有 ${result.partial.length} 项清除失败（插件文件已移除，但这些残留要手动处理）：`);
       for (const p of result.partial) console.log(`  · ${p.step}: ${p.error}`);
     }
-    if (result.override?.removed) console.log(`  已删除 ${result.override.path}`);
+    /* r7fix2 L1：文件本来就不存在时不再说「已删除」。 */
+    if (result.override?.removed) {
+      console.log(result.override.existed ? `  已删除 ${result.override.path}` : `  没有需要删除的注入文件（${result.override.path} 本就不存在）`);
+    }
     /* 备份路径要说出来：不然用户不知道自己的自定义人格/规则库去哪了（R-11） */
     for (const [label, rec] of [["人格", result.override], ["规则库", result.rules]]) {
       if (rec && rec.backup) console.log(`  ${label}已备份到 ${rec.backup}`);
@@ -909,6 +1018,13 @@ async function main() {
         if (!Array.isArray(result.partial)) result.partial = [];
         result.partial.push({ step: "remove-plugin-dir", error: f });
       }
+    }
+    /* P5：学霸预设/声明残留要告知；已 purge 的也确认。 */
+    if (result.presetsPurged?.length) {
+      console.log(`  已按 --purge-presets 删除学霸预设/声明 ${result.presetsPurged.length} 项。`);
+    } else if (result.presetResiduals?.length) {
+      console.log("  学霸预设/声明保留（要彻底删：加 --purge-presets 重跑）：");
+      for (const r of result.presetResiduals) console.log(`    · ${r}`);
     }
     console.log("");
     if (Array.isArray(result.partial) && result.partial.length) {

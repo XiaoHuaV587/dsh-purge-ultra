@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/audit.mjs");
 /**
  * purge-ultra 补丁审计（只读）
  *
@@ -17,8 +19,26 @@ const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const argv = process.argv.slice(2);
 const json = argv.includes("--json");
 const failIfUnapplied = argv.includes("--fail-if-unapplied");
+/* --ai-base 支持 `--ai-base=X` 与 `--ai-base X` 两种写法。
+   以前只 indexOf("--ai-base") 取下一个元素：等号写法被整条丢掉（argv[aiIdx+1] 是
+   别的参数甚至 undefined），缺值时也静默回退去扫全盘 —— CI 门禁因此可能打到另一棵宿主树还报绿。 */
+const aiEqArg = argv.find((a) => a.startsWith("--ai-base="));
 const aiIdx = argv.indexOf("--ai-base");
-const aiArg = aiIdx >= 0 ? argv[aiIdx + 1] : "";
+const aiArg = (() => {
+  if (aiEqArg) return aiEqArg.slice("--ai-base=".length);
+  if (aiIdx < 0) return "";
+  const next = argv[aiIdx + 1];
+  if (!next || /^-{1,2}/.test(next)) {
+    console.error("[ERROR] --ai-base 后面必须跟宿主包目录路径");
+    console.error("  例：node scripts/audit.mjs --ai-base \"D:\\DSH\\resources\\app\\dsh\\node_modules\\@deepseek-ai\"");
+    process.exit(2);
+  }
+  return next;
+})();
+if (aiEqArg && !aiArg) {
+  console.error("[ERROR] --ai-base= 后面是空的");
+  process.exit(2);
+}
 
 const core = await import(pathToFileURL(path.join(HERE, "lib", "core.js")).href);
 

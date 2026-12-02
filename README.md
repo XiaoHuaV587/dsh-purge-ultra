@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (purge-ultra)</h1>
 
-<p align="center"><strong>Version 1.3.0</strong></p>
+<p align="center"><strong>Version 1.3.1</strong></p>
 
 > **Derivative work**: this repository is derived from **dsh-purge** (author: 小杨, MIT; baseline 1.1.71) and continues under the name *purge-ultra*.
 > Its name, ideas, code and prompts are reused here; see [`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE).
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/stargazers"><img src="https://img.shields.io/github/stars/XiaoHuaV587/purge-ultra?logo=github&label=Stars" alt="GitHub stars"></a>
+  <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/stargazers"><img src="https://img.shields.io/github/stars/XiaoHuaV587/dsh-purge-ultra?logo=github&label=Stars" alt="GitHub stars"></a>
   <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
   <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2-blue" alt="DSH"></a>
   <br>
@@ -122,7 +122,7 @@ Please keep the attribution above when you borrow from this project. The MIT lic
 
 The latest plugin supports **dsh 0.2** only — do not apply it to 0.1.x.
 
-- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.3.0** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
+- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.3.1** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
 - **dsh 0.1.7 and earlier** (incl. rc.1 / rc.2): not supported — this project targets dsh 0.2.x since 1.0.0
 
 Unmatched patches stay pending or skipped; nothing is rewritten blindly.
@@ -135,8 +135,8 @@ Web and the official desktop EXE are the two maintained hosts. Install and patch
 
 | What you run | Profile | Command |
 |---|---|---|
-| Official `dsh web` | `web` | `dsh plugin --profile web add purge-ultra` |
-| Official desktop EXE | `desktop` | `dsh plugin --profile desktop add purge-ultra` |
+| Official `dsh web` | `web` | `dsh plugin --profile web add dsh-purge-ultra` |
+| Official desktop EXE | `desktop` | `dsh plugin --profile desktop add dsh-purge-ultra` |
 
 If this directory is already a clone, use `add .` instead of the package name. If `dsh` is not on PATH, use [Manual install](#manual). Registry blocked: add `https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz` with the same `--profile`.
 
@@ -145,7 +145,7 @@ Hub one-click searches npm for this repository and installs `purge-ultra`. Use t
 For the desktop client you can also click the button (`dsh://` deep link):
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.0&repo=XiaoHuaV587%2Fpurge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fpurge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.1&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
 </p>
 
 ### After the command: three steps
@@ -180,7 +180,7 @@ Install the DeepSeek Harness plugin `purge-ultra` into the Web profile only. Do 
 If `dsh` is not on PATH, tell the user and stop.
 
 ```sh
-dsh plugin --profile web add purge-ultra
+dsh plugin --profile web add dsh-purge-ultra
 ```
 
 If this directory is already a clone, use `dsh plugin --profile web add .`. If the npm registry is blocked, use `dsh plugin --profile web add https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz`.
@@ -220,7 +220,7 @@ $cands | Select-Object -Unique | Where-Object { $_ -and (Test-Path (Join-Path $_
 **2. Put the plugin at `$DSH_HOME/plugins/dsh-purge-ultra`** (folder must be named `purge-ultra`, with a `package.json` whose `"name"` is `purge-ultra`).
 
 ```sh
-git clone https://github.com/XiaoHuaV587/purge-ultra.git "$DSH_HOME/plugins/dsh-purge-ultra"
+git clone https://github.com/XiaoHuaV587/dsh-purge-ultra.git "$DSH_HOME/plugins/dsh-purge-ultra"
 ```
 
 Without git: download [main.tar.gz](https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz), extract, rename `dsh-purge-ultra-main` → `purge-ultra`, and place it under `plugins`. If you already have a clone, copy the whole tree — not a few `.js` files.
@@ -547,7 +547,7 @@ What changed, and the zip, are on [Releases](https://github.com/XiaoHuaV587/dsh-
 - Scope is rendered copy, defaults, and runtime logic inside local `@deepseek-ai/*` packages, plus override files and rule sets under the harness home.
 - After an upgrade, unmatched originals show as skipped. Apply still completes, and those files are left unchanged.
 - Third-party plugin *source repos* outside `@deepseek-ai` are left alone (CMD silence may **best-effort** patch installed doctor / market / liangshen / mnemon at runtime).
-- Install the npm package `purge-ultra`: `dsh plugin --profile web add purge-ultra` or `dsh plugin --profile desktop add purge-ultra`. From this repo, `add .`. If the registry is blocked, add the main.tar.gz URL instead. Hub one-click uses the same npm package.
+- Install the npm package `dsh-purge-ultra`: `dsh plugin --profile web add dsh-purge-ultra` or `dsh plugin --profile desktop add dsh-purge-ultra`. From this repo, `add .`. If the registry is blocked, add the main.tar.gz URL instead. Hub one-click uses the same npm package.
 
 ---
 

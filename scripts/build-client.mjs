@@ -1,3 +1,5 @@
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/build-client.mjs");
 /**
  * 把 lib/redteam/client.js 抽成可嵌入的工厂片段，
  * 写进 client.js 里的 DSH_KERNEL_DRILL 标记之间。

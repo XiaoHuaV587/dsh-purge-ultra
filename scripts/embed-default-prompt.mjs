@@ -1,3 +1,5 @@
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/embed-default-prompt.mjs");
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

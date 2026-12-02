@@ -1,5 +1,6 @@
-# npm pack 排除列表（MANIFEST 由 scripts/pack-release.mjs 按实际打包文件重建）
-test/
-.github/
-docs/
+# npm pack 排除列表
+# 口径与 package.json.files 对齐：test/ 与 .github/ 随包发布（r7 H3：
+# npm 产物必须能通过 MANIFEST 完整性校验，不能再把清单内文件裁掉）。
+# package.json.files 是白名单，这里只挡白名单目录里可能混入的残渣。
 *.bak
+out/

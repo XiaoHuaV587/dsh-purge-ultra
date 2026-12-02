@@ -58,8 +58,15 @@ export function inspectAnchors(core, aiBase, opts = {}) {
     throw new Error(`aiBase 不存在: ${aiBase || "(空)"}`);
   }
   const files = core.targetFiles(aiBase, opts.dshHome || undefined);
+  const hostVersion = core.readHostVersion ? core.readHostVersion(aiBase) : "";
   const rows = [];
   for (const p of core.ALL_PATCHES) {
+    /* 上游已退役的补丁：锚点"对不上"是正常的（上游把那行删了/自己就满足了），
+       巡检还报 not-found 会天天吓人（第 2 轮审计低级项：#24/#80）。 */
+    if (core.patchRetiredAt && core.patchRetiredAt(p, hostVersion)) {
+      rows.push({ id: p.id, name: p.name, status: "na", hits: [], detail: `上游已退役（${p.retiredIn || hostVersion} 起）` });
+      continue;
+    }
     const applies = opts.surface
       ? core.patchAppliesHere(p, opts.surface)
       : core.patchAppliesHere(p);
@@ -71,6 +78,12 @@ export function inspectAnchors(core, aiBase, opts = {}) {
     let status = "missing";
     const hits = [];
     const detail = [];
+    /* 判定要分三种，不能只有"命中/未命中"：
+       will-apply = 原文还在，引擎打得动；applied = 目标态已达成（补丁早已打上，
+       锚点 naturally 不再出现，报 not-found 会把"已落地"误报成"上游改写法"，#93/#94 就是这样）；
+       not-found = 真的哪儿都不匹配。 */
+    let sawApplied = false;
+    let sawNotFound = false;
     for (const key of keys) {
       const fps = existingPaths(files, key);
       if (fps.length === 0) {
@@ -85,11 +98,22 @@ export function inspectAnchors(core, aiBase, opts = {}) {
           const how = (r.hits || []).map((h) => h.how).filter(Boolean);
           for (const h of how) if (!hits.includes(h)) hits.push(h);
           detail.push(`${key}:命中(${how.join(",") || "?"})`);
+        } else if (core.filePatchSettled && core.filePatchSettled(text, p, fp)) {
+          sawApplied = true;
+          detail.push(`${key}:已落地`);
         } else {
-          if (status !== "will-apply") status = "not-found";
+          sawNotFound = true;
           detail.push(`${key}:锚点未命中`);
         }
       }
+    }
+    /* 多文件补丁只落地一半：以前只要有一个文件 sawApplied 就报 applied，
+       另一个文件锚点脱靶也被吞掉，基线对比仍然退出 0。半套落地必须单独暴露。 */
+    if (status !== "will-apply") {
+      if (sawApplied && sawNotFound) status = "partial";
+      else if (sawApplied) status = "applied";
+      else if (sawNotFound) status = "not-found";
+      else status = "missing";
     }
     rows.push({ id: p.id, name: p.name, status, hits, detail: detail.join("; ") });
   }

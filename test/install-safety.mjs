@@ -188,7 +188,7 @@ const mkFresh = () => {
   const removeIdx = idx(/^if \(REMOVE\) \{/);
   const removeEnd = idx(/^const argAiBase/, removeIdx);
   const mountIdx = idx(/── 挂到探测到的 profile/);
-  const pjWrite = idx(/fs\.writeFileSync\(pjPath/, mountIdx);
+  const pjWrite = idx(/writeFileAtomic\(pjPath/, mountIdx);
   const linkIdx = idx(/^\s*link\(DEST,/, mountIdx);
   ok("⑦ copyDir 只出现一次", copies.length === 1, "出现 " + copies.length + " 次");
   const at = copies[0] ? copies[0].i : -1;
@@ -373,6 +373,39 @@ const mkFresh = () => {
   const r2 = runInstall(home, src, ["--profile", "web", "--strict"]);
   ok("⑱ --strict 拦下（exit 3）", r2.code === 3, `exit=${r2.code}`);
   ok("⑱ --strict 指出具体文件", /zzz-injected\.js/.test(r2.out));
+  fs.rmSync(base, { recursive: true, force: true });
+}
+
+/* ⑲ 参数组合校验（第 2 轮审计 S1/S2，此前零覆盖）：
+   S1 —— `--ai-base=x` 等号写法的值被静默丢弃、回退自动探测，用户以为指了宿主；
+   S2 —— `--purge` / `--purge-backups` / `--no-toolkit` / `--no-pocs` 只在特定分支被读，
+          裸传会被静默忽略，`--purge` 甚至反走完整安装。 */
+{
+  const { base, home, src } = mkFresh();
+  const bogus = path.join(base, "no-such-host", "@deepseek-ai");
+  /* ⑲-1 等号写法：值必须真的被读到（会因“不像 DSH 安装”点名该路径） */
+  const r1 = runInstall(home, src, ["--profile", "web", "--ai-base=" + bogus, "--dry-run"]);
+  ok("⑲ S1 --ai-base=<path> 的值不被丢弃", /no-such-host/.test(r1.out), `exit=${r1.code} · ${r1.out.split("\n").filter((l) => /宿|ai-base/i.test(l))[0] || r1.out.slice(0, 100)}`);
+  /* ⑲-2 等号空值：必须报错，不能悄悄退回自动探测 */
+  const r2 = runInstall(home, src, ["--profile", "web", "--ai-base=", "--dry-run"]);
+  ok("⑲ S1 --ai-base= 空值 exit 2", r2.code === 2, `exit=${r2.code}`);
+  ok("⑲ S1 空值给出明确提示", /缺少值/.test(r2.out), r2.out.split("\n").filter((l) => /缺少值/.test(l))[0] || "");
+  /* ⑲-3 --purge 族裸传必须被拦住 */
+  const r3 = runInstall(home, src, ["--profile", "web", "--purge", "--dry-run"]);
+  ok("⑲ S2 --purge 裸传 exit 2", r3.code === 2, `exit=${r3.code}`);
+  const r4 = runInstall(home, src, ["--profile", "web", "--purge-backups", "--dry-run"]);
+  ok("⑲ S2 --purge-backups 裸传 exit 2", r4.code === 2, `exit=${r4.code}`);
+  /* ⑲-4 --no-toolkit / --no-pocs 裸传必须被拦住 */
+  const r5 = runInstall(home, src, ["--profile", "web", "--no-toolkit", "--dry-run"]);
+  ok("⑲ S2 --no-toolkit 裸传 exit 2", r5.code === 2, `exit=${r5.code}`);
+  const r6 = runInstall(home, src, ["--profile", "web", "--no-pocs", "--dry-run"]);
+  ok("⑲ S2 --no-pocs 裸传 exit 2", r6.code === 2, `exit=${r6.code}`);
+  ok("⑲ S2 报错写明正确用法", /配合 --remove 使用/.test(r3.out) && /配合 --bootstrap 使用/.test(r5.out));
+  /* ⑲-5 正确组合不能被误伤 */
+  const r7 = runInstall(home, src, ["--profile", "web", "--remove", "--purge", "--dry-run"]);
+  ok("⑲ 正确组合 --remove --purge 放行", r7.code === 0, `exit=${r7.code}`);
+  const r8 = runInstall(home, src, ["--profile", "web", "--bootstrap", "--no-toolkit", "--force", "--dry-run"]);
+  ok("⑲ 正确组合 --bootstrap --no-toolkit 放行", r8.code === 0, `exit=${r8.code}`);
   fs.rmSync(base, { recursive: true, force: true });
 }
 

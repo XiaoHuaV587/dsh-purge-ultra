@@ -32,9 +32,9 @@ describe("version 版本比较", () => {
     assert.deepEqual(parseVersion("v1.2.3").core, [1, 2, 3]);
   });
 
-  test("无法解析的版本返回 null / 比较按相同处理", () => {
+  test("无法解析的版本返回 null（不再当成'相同'）", () => {
     assert.equal(parseVersion("not-a-version"), null);
-    assert.equal(compareVersions("garbage", "1.0.0"), 0);
+    assert.equal(compareVersions("garbage", "1.0.0"), null);
   });
 
   test("versionIsNewer 空值语义", () => {

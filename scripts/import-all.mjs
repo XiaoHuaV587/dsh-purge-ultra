@@ -4,6 +4,9 @@
 import { readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+/* 第 6 轮 C3：以前顶层平铺执行 + process.exit —— 谁 import 这个脚本，
+   就会把导入方进程直接杀掉。改成只在作为入口执行时才跑。 */
+import { isMainModule } from "./_entry.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /* 只扫库模块：scripts/ 下都是 CLI（import 即执行 main），扫它们等于跑一遍命令 */
@@ -15,6 +18,7 @@ const skip = new Set(["build-client.mjs", "import-all.mjs", "release.mjs", "matr
    · lib/redteam/client.js —— 浏览器端 bundle，依赖 window
    · lib/redteam/tools.js  —— 需要宿主解析 @deepseek-ai/dsh-tools */
 const EXPECTED = new Set(["redteam/client.js", "redteam/tools.js"]);
+async function main() {
 let failed = 0;
 let loaded = 0;
 let skipped = 0;
@@ -37,4 +41,10 @@ for (const d of dirs) {
   }
 }
 console.log(`导入 ${loaded} 个模块，跳过 ${skipped} 个（浏览器/宿主依赖），失败 ${failed} 个`);
-process.exit(failed ? 1 : 0);
+return failed ? 1 : 0;
+}
+
+if (isMainModule(import.meta.url)) {
+  const code = await main();
+  process.exit(code);
+}

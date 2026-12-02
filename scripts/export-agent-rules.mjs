@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/export-agent-rules.mjs");
 /**
  * 把内核规则导出成各家 agent 能直接吃的形式。
  *

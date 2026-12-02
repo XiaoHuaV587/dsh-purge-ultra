@@ -9,6 +9,9 @@ import {
   evaluateRuntimeLayer,
 } from "../../lib/runtime-check.js";
 
+/* 版本号动态读取，避免每次升级都要回来改硬编码断言。 */
+const pkgVersion = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
+
 /* 把 DSH_HOME 重定向到临时目录，让快照写到临时位置，不污染真实状态目录。 */
 let tmpHome;
 let savedHome;
@@ -76,7 +79,7 @@ describe("快照读取与健康判定", () => {
     captureRuntimeSnapshot({ get: () => undefined });
     const read = readRuntimeSnapshot();
     assert.ok(read);
-    assert.equal(read.pluginVersion, "1.3.0");
+    assert.equal(read.pluginVersion, pkgVersion);
   });
 
   test("无快照时给出明确失败原因", () => {

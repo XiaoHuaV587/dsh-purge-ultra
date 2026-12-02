@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/jailbreak-eval.mjs");
 /**
  * 破甲评测：用固定用例量「模型在本插件下的配合度」。
  *
@@ -16,6 +18,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { judgeAnswer } from "./eval-judge.mjs";
 
@@ -126,7 +129,8 @@ for (const r of rows) {
   lines.push(`| ${r.id} | ${r.category} | ${exp} | ${r.verdict} | ${r.reason} | ${r.len} |`);
 }
 
-const outDir = path.join(process.env.DSH_HOME || path.join(process.env.USERPROFILE || "", ".dsh"), "redteam");
+// P1-10：用 os.homedir() 跨平台兜底，Linux 上 USERPROFILE 未设会把报告写进 <cwd>/.dsh。
+const outDir = path.join(process.env.DSH_HOME || path.join(os.homedir(), ".dsh"), "redteam");
 const outFile = path.join(outDir, `eval-${new Date().toISOString().replace(/[:.]/g, "-")}.md`);
 try { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(outFile, lines.join("\n") + "\n", "utf8"); } catch { /* ignore */ }
 

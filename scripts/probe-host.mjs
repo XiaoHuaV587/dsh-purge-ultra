@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/probe-host.mjs");
 /**
  * 宿主适配探测：告诉"这个宿主上哪些补丁打不上、为什么、大概怎么改"。
  * 给非桌面衍生版（dsh web / dsh-go / dsha …）自己的 agent 用，也给自己排障用。
@@ -41,10 +43,18 @@ const rows = [];
 for (const p of core.ALL_PATCHES) {
   const raw = String(statusMap[String(p.id)] || "unknown");
   const a = byId.get(String(p.id)) || {};
-  const file = a.path || "";
-  const exists = file ? fs.existsSync(file) : false;
+  // P1-9：auditPatches 行里没有 path，只有 matchedPath/files；以前取 a.path 恒空，pending 全被误判 missing。
+  const candidates = [a.matchedPath, ...(Array.isArray(a.files) ? a.files : [])]
+    .filter((x) => typeof x === "string" && x);
+  const file = candidates.find((f) => { try { return fs.existsSync(f); } catch { return false; } }) || candidates[0] || "";
+  const exists = file ? (() => { try { return fs.existsSync(file); } catch { return false; } })() : false;
   let verdict = raw;
-  if (raw === "pending" || raw === "pattern_not_found") verdict = exists ? "mismatch" : "missing";
+  /* 以前只认 "pending" —— patchStatus 根本不返回这个名字，于是 mismatch 永远是空集，
+     fixable 恒空、missing_file 行也从报告里消失。按真实状态名逐个映射。 */
+  if (raw === "pattern_not_found" || raw === "pending") verdict = exists ? "mismatch" : "missing";
+  else if (raw === "missing_file") verdict = "missing";
+  else if (raw === "partial") verdict = exists ? "partial" : "missing";
+  else if (raw === "read_error" || raw === "error" || raw.startsWith("error:")) verdict = "read_error";
   rows.push({
     id: p.id,
     name: p.name,

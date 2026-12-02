@@ -1,0 +1,66 @@
+/**
+ * 第 4 轮 P2（lib/index.js 5 条 + continue-retry 导出，findings index 21–25）。
+ * 跑法：node --test test/regression/audit4-p2d.test.mjs
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createTracker, continueUsedOf } from "../../lib/continue-retry.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const idx = fs.readFileSync(path.join(ROOT, "lib", "index.js"), "utf8");
+const cr = fs.readFileSync(path.join(ROOT, "lib", "continue-retry.js"), "utf8");
+const has = (s, n) => s.includes(n);
+const between = (s, a, b) => {
+  const i = s.indexOf(a);
+  assert.ok(i > 0, `找不到 ${a}`);
+  const j = s.indexOf(b, i);
+  assert.ok(j > i, `找不到 ${b}`);
+  return s.slice(i, j);
+};
+
+test("#21 内部日志：0600 + 不跟随软链 + 失败不影响主流程", () => {
+  assert.ok(has(idx, "function openPurgeLogFd()"));
+  assert.ok(has(idx, "c.O_NOFOLLOW"));
+  assert.ok(has(idx, "0o600"));
+  assert.ok(has(idx, "fs.writeSync(fd, line"));
+  assert.ok(!has(idx, "fs.appendFileSync(PURGE_INTERNAL_LOG"), "旧 appendFileSync 必须删");
+});
+
+test("#22 scoped 回滚不再全局撤 shim", () => {
+  const block = between(idx, "if (!out.scoped) {", "} else {\n    out.shim = {};");
+  assert.ok(block.includes("revertAllShims"), "shim 回滚必须在非 scoped 分支内");
+  assert.ok(has(idx, "out.shim = {};"), "scoped 分支必须给空 shim");
+});
+
+test("#23 /uninstall 先排程再发响应，排程失败写进响应", () => {
+  const block = between(idx, "const result = await uninstaller.uninstallPurge();", "sendJson(response, result.ok ? 200 : 500,");
+  assert.ok(block.includes("scheduleCleanupRestart"), "排程必须在 sendJson 之前");
+  assert.ok(block.includes("cleanupRestart = { ok: false, error:"), "排程失败必须落字段");
+  assert.ok(has(idx, "cleanup_restart: cleanupRestart,"));
+});
+
+test("#24 GET 如实回 continueUsed，POST 达上限回 409", () => {
+  assert.ok(has(cr, "export function continueUsedOf(sessionId)"));
+  assert.ok(has(cr, "usedContinueOf(sessionId)"));
+  assert.ok(has(idx, "continueUsed: continueRetry.continueUsedOf(sessionId),"));
+  assert.ok(has(idx, 'sendJson(response, 409, { ok: false, error: "已达继续上限" })'));
+});
+
+test("#24 tracker.usedContinueOf 行为正确", () => {
+  const tr = createTracker();
+  assert.equal(tr.usedContinueOf("s1"), 0);
+  assert.equal(tr.takeContinue("s1", 1, 3), true);
+  assert.equal(tr.takeContinue("s1", 2, 3), true);
+  assert.equal(tr.usedContinueOf("s1"), 2);
+  assert.equal(tr.usedContinueOf("missing"), 0);
+  assert.equal(typeof continueUsedOf, "function");
+});
+
+test("#25 /drill-grant POST 有 try/catch 兜底 500", () => {
+  const block = between(idx, 'if (request.method === "POST") {\n            /* 第 4 轮 P2', "return;\n          }");
+  assert.ok(block.includes("try {"), "必须包 try");
+  assert.ok(block.includes("sendJson(response, 500, { ok: false, error:"), "必须有 500 兜底");
+});

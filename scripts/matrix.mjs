@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/matrix.mjs");
 /**
  * 多版本预检：下载某个 DSH 版本的「补丁目标涉及包」，在本地跑一遍审计。
  *

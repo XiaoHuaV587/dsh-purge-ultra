@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/selfcheck.mjs");
 /**
  * purge-ultra 自检（不依赖第三方包）
  *
@@ -18,10 +20,12 @@
  *   6 UI       ——（--ui）重启页面后：球、dock、补丁行、原因标签、矩阵表、异常数
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isInstallExcluded } from "../lib/install-exclude.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -35,7 +39,8 @@ const opt = (name, def = "") => {
 const WANT_UI = has("--ui");
 const JSON_OUT = has("--json");
 const PORT = Number(opt("--port", "9222"));
-const DSH_HOME = opt("--dsh-home", process.env.DSH_HOME || path.join(process.env.USERPROFILE || process.env.HOME || "", ".dsh"));
+/* 第 4 轮 P2：USERPROFILE/HOME 都缺时以前退化成相对 cwd 的 ".dsh"，数据契约误报。统一用 os.homedir()。 */
+const DSH_HOME = opt("--dsh-home", process.env.DSH_HOME || path.join(os.homedir(), ".dsh"));
 const AI_BASE = opt("--ai-base", "");
 
 const rows = [];
@@ -55,7 +60,23 @@ function findAiBase() {
       if (fs.existsSync(fp)) return fp;
     }
   }
+  // P2-6：上面只覆盖 Windows 桌面布局，Linux/macOS/dsh-go 必然落空；交给 core.js 的权威探测。
+  const guess = locateViaCore();
+  if (guess && fs.existsSync(guess)) return guess;
   return "";
+}
+
+/* P2-6：core.js 是 ESM，同步读不了，用子进程问一次 core.findAiBase，避免在自检里再维护一套探测规则。 */
+function locateViaCore() {
+  try {
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", `
+      const { pathToFileURL } = await import("node:url");
+      const core = await import(pathToFileURL(${JSON.stringify(path.join(ROOT, "lib", "core.js"))}).href);
+      const p = typeof core.findAiBase === "function" ? core.findAiBase() : "";
+      if (p) process.stdout.write(String(p));
+    `], { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "ignore"] });
+    return String(out || "").trim();
+  } catch { return ""; }
 }
 
 /* ────────────────────────── 1. 静态 ────────────────────────── */
@@ -120,7 +141,6 @@ function dictChecks(client) {
   const zhBlock = client.slice(zhStart, enStart);
   const keys = new Set([...zhBlock.matchAll(/^\s+"?([a-zA-Z][\w.]*)"?\s*:/gm)].map((m) => m[1]));
   const used = new Set([...client.matchAll(/\bt\("([a-zA-Z][\w.]*)"(?:,|\))/g)].map((m) => m[1]));
-  const missing = [...used].filter((k) => !keys.has(k) && !/^(patch|group|reason)\.[\w.]+$/.test(k) === false && !keys.has(k));
   const realMissing = [...used].filter((k) => !keys.has(k));
   add("词典", "zh 词典键数", keys.size > 100, `${keys.size} 键`);
   add("词典", "代码用到的键都在 zh 词典", realMissing.length === 0, realMissing.slice(0, 10).join(", "));
@@ -203,6 +223,28 @@ function manifestChecks() {
     }
     const n = Object.keys(m.files || {}).length;
     add("清单", "MANIFEST 一致", wrong === 0, `${n} 文件，不符 ${wrong}`);
+    /* 覆盖完整：上面的检查只能证明「列出来的文件没坏」，证明不了「该列的都没漏」。
+       以前 rebuild-manifest 只列 git tracked 的文件，工作树里没 add 的新模块会被静默漏掉，
+       清单照样报「一致」，包里却少文件。这里按打包同一口径（目录遍历 + install-exclude）反查。 */
+    try {
+      const actual = [];
+      const walk = (dir, rel = "") => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+          const r = (rel ? rel + "/" : "") + e.name;
+          if (r === "MANIFEST.json") continue;
+          if (e.isDirectory()) { if (!isInstallExcluded(r, true)) walk(path.join(dir, e.name), r); continue; }
+          if (!e.isFile() || isInstallExcluded(r, false)) continue;
+          actual.push(r);
+        }
+      };
+      walk(ROOT);
+      const listed = m.files || {};
+      const missing = actual.filter((r) => !listed[r]);
+      const extra = Object.keys(listed).filter((r) => !actual.includes(r));
+      const detail = `实际 ${actual.length} · 漏列 ${missing.length} · 多列 ${extra.length}`
+        + (missing.length ? ` · 漏：${missing.slice(0, 6).join(",")}` : "");
+      add("清单", "清单覆盖完整", missing.length === 0 && extra.length === 0, detail);
+    } catch (e) { add("清单", "清单覆盖完整", false, e.message); }
   } catch (e) { add("清单", "MANIFEST 可解析", false, e.message); }
 }
 
@@ -228,7 +270,14 @@ async function uiChecks() {
   const page = (list || []).find((x) => x.type === "page");
   if (!page) { add("UI", "CDP 页面", false, "没有 page 目标"); return; }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((res, rej) => { const x = setTimeout(() => rej(new Error("ws timeout")), 10000); ws.onopen = () => { clearTimeout(x); res(); }; ws.onerror = () => { clearTimeout(x); rej(new Error("ws error")); }; }).catch((e) => { add("UI", "CDP 连接", false, e.message); ws.close(); });
+  /* 第 4 轮 P1：原来 catch 里只记一条 UI 失败就继续往下跑，
+     后面 90×1.2s 的重载轮询 + 每条 25s 的 send 超时会把自检拖到 40 分钟以上。
+     连不上就等于这套 UI 检查做不了：记失败、关 socket、直接收工。 */
+  let linked = false;
+  await new Promise((res, rej) => { const x = setTimeout(() => rej(new Error("ws timeout")), 10000); ws.onopen = () => { clearTimeout(x); res(); }; ws.onerror = () => { clearTimeout(x); rej(new Error("ws error")); }; })
+    .then(() => { linked = true; })
+    .catch((e) => { add("UI", "CDP 连接", false, e.message); try { ws.close(); } catch { /* 已经关掉 */ } });
+  if (!linked) return;
 
   let id = 0; const pending = new Map(); const errs = [];
   ws.onmessage = (e) => {

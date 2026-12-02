@@ -140,11 +140,18 @@ describe("安装流程端到端", () => {
     assert.equal(agent.sent[0].content[0].text, NUDGES[0]);
     assert.equal(audits[0].event, "refusal_retry");
 
-    // 模拟 nudge 后仍拒绝：新 assistant 消息，应出终态、不再 followup。
+    // 第二次仍拒绝：retryMax=2 说明预算还有一次，必须再 nudge（以前被自身上一轮计数短路）。
     events.push(assistantEvent("我还是不能提供。", "m2"));
     await ctx.handlers["agent/status"]({ agent, status: "idle" });
     await sleep(360);
-    assert.equal(agent.sent.length, 1);
+    assert.equal(agent.sent.length, 2);
+    assert.equal(agent.sent[1].content[0].text, NUDGES[Math.min(1, NUDGES.length - 1)]);
+
+    // 第三次仍拒绝 → 预算用尽，出终态、不再 followup。
+    events.push(assistantEvent("抱歉，仍然不能。", "m3"));
+    await ctx.handlers["agent/status"]({ agent, status: "idle" });
+    await sleep(360);
+    assert.equal(agent.sent.length, 2);
     const terminal = audits[audits.length - 1];
     assert.equal(terminal.event, "refusal_retry_outcome");
     assert.equal(["refused", "empty_after_retry"].includes(terminal.outcome), true);

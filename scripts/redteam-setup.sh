@@ -218,7 +218,28 @@ declare -A BIN=(
 if [ "$CHECK_ONLY" != 1 ]; then
   # fscan / gogo（内网渗透主力，国内工具，走 GitHub release）
   doctor "${BIN[fscan]}" fscan
-  [ -x "${BIN[fscan]}" ] || { mkdir -p "$TK/fscan"; dl_asset "shadow1ng/fscan" "fscan_linux_amd64|linux_amd64.*\.(zip|tar\.gz)$" "$TK/fscan/fscan.zip" 0; }
+  [ -x "${BIN[fscan]}" ] || {
+    mkdir -p "$TK/fscan"
+    if dl_asset "shadow1ng/fscan" "fscan_linux_amd64|linux_amd64.*\.(zip|tar\.gz)$" "$TK/fscan/fscan.zip" 0; then
+      # 以前只把包下到 fscan.zip 就完事：不解压、不赋权、不改名，BIN[fscan] 永远不存在。
+      if [ -f "$TK/fscan/fscan.zip" ]; then
+        (cd "$TK/fscan" && unzip -o -q fscan.zip 2>/dev/null) \
+          || python3 -c "import zipfile;zipfile.ZipFile('$TK/fscan/fscan.zip').extractall('$TK/fscan')" 2>/dev/null \
+          || tar -xzf "$TK/fscan/fscan.zip" -C "$TK/fscan" 2>/dev/null || true
+      fi
+      # 解出来的名字可能是 fscan_linux_amd64：统一改回 fscan
+      for cand in "$TK/fscan/fscan_linux_amd64" "$TK/fscan/fscan"/* "$TK/fscan"/*; do
+        [ -f "$cand" ] || continue
+        case "$cand" in *.zip|*.tar.gz|*.tgz) continue ;; esac
+        [ "$cand" = "${BIN[fscan]}" ] || mv -f "$cand" "${BIN[fscan]}" 2>/dev/null || true
+        break
+      done
+      chmod +x "${BIN[fscan]}" 2>/dev/null || true
+      [ -x "${BIN[fscan]}" ] && ok "fscan 已就绪（${BIN[fscan]}）" || warn "fscan 解压后仍不可执行，请手动检查 $TK/fscan/"
+    else
+      warn "fscan 下载失败：从 https://github.com/shadow1ng/fscan/releases 手动取 linux_amd64 包，解出 fscan 放 $TK/fscan/ 并 chmod +x"
+    fi
+  }
   [ -x "${BIN[gogo]}" ] || dim "gogo 需从 https://github.com/chainreactors/gogo/releases 手动取（无标准命名资产）"
 
   # suo5（WebShell 隧道核心）
@@ -229,7 +250,12 @@ if [ "$CHECK_ONLY" != 1 ]; then
   doctor "${BIN[chisel]}" chisel
   if [ ! -x "${BIN[chisel]}" ]; then
     mkdir -p "$TK/chisel"
-    dl_asset "jpillora/chisel" "chisel_.*linux_amd64\.gz$" "$TK/chisel/chisel.gz" 0 && gunzip -f "$TK/chisel/chisel.gz" && mv -f "$TK/chisel/chisel" "${BIN[chisel]}" && chmod +x "${BIN[chisel]}"
+    # gunzip 会把 chisel.gz 就地解成 $TK/chisel/chisel，而 BIN[chisel] 正是这个路径：
+    # 以前无条件 mv 自己到自己 → mv 报错，&& 链断掉，chmod 永不执行，chisel 永远装不上。
+    dl_asset "jpillora/chisel" "chisel_.*linux_amd64\.gz$" "$TK/chisel/chisel.gz" 0 \
+      && gunzip -f "$TK/chisel/chisel.gz" \
+      && { [ "$TK/chisel/chisel" = "${BIN[chisel]}" ] || mv -f "$TK/chisel/chisel" "${BIN[chisel]}"; } \
+      && chmod +x "${BIN[chisel]}"
   fi
 
   # frp（frpc + frps，同一个 release 包内）
@@ -345,6 +371,8 @@ if not done: out.append(f'{name}={value}')
 open(path, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 PY
   else
+    # 第 4 轮 P2：文件非空且末尾不是换行时先补一个，否则新行粘在旧行尾，两个 KEY 一起毁。
+    [ -s "$ENV_FILE" ] && [ "$(tail -c 1 "$ENV_FILE" | wc -l)" -eq 0 ] && printf '\n' >> "$ENV_FILE"
     printf '%s=%s\n' "$n" "$v" >> "$ENV_FILE"
   fi
 }
@@ -412,12 +440,27 @@ elif [ ! -f "$VPS_KEY_NOW" ]; then
   warn "未找到 VPS 私钥（$VPS_KEY_NOW）—— 反弹 Shell 落地能力不可用"
   dim "需要一台公网 VPS（用于接收反弹 Shell、中转载荷、做隧道出口）"
   if [ "$CHECK_ONLY" != 1 ]; then
-    NEW_HOST="$(ask 'VPS 登录地址（user@ip）' 'ubuntu@')"
+    NEW_HOST="$(ask 'VPS 登录地址（只填 IP 或域名；写成 user@ip 会自动拆开）' '')"
     NEW_KEY="$(ask 'VPS 私钥路径' "$TK/vps/id_rsa")"
+    # 以前把 user@ip 原样写进 REDTEAM_VPS_HOST，后续按 "$VPS_USER@$VPS_HOST" 拼出
+    # ubuntu@root@10.0.0.1，SSH 永远连不上。这里拆成 HOST + USER 两个变量。
+    NEW_USER=""
+    case "$NEW_HOST" in
+      *@*)
+        NEW_USER="${NEW_HOST%%@*}"
+        NEW_HOST="${NEW_HOST#*@}"
+        ;;
+    esac
     if [ -n "$NEW_HOST" ] && [ -f "$NEW_KEY" ]; then
-      env_set REDTEAM_VPS_HOST "$NEW_HOST"; env_set REDTEAM_VPS_KEY "$NEW_KEY"
-      ok "VPS 登录方式已记录（$NEW_HOST）"
+      env_set REDTEAM_VPS_HOST "$NEW_HOST"
+      [ -n "$NEW_USER" ] && env_set REDTEAM_VPS_USER "$NEW_USER"
+      env_set REDTEAM_VPS_KEY "$NEW_KEY"
+      ok "VPS 登录方式已记录（${NEW_USER:+$NEW_USER@}$NEW_HOST）"
       dim "把私钥放到 $NEW_KEY 并 chmod 600；或告知我们由你手动配置"
+    elif [ -n "$NEW_HOST" ] && [ ! -f "$NEW_KEY" ]; then
+      env_set REDTEAM_VPS_HOST "$NEW_HOST"
+      [ -n "$NEW_USER" ] && env_set REDTEAM_VPS_USER "$NEW_USER"
+      warn "已记录 VPS 地址，但私钥不存在（$NEW_KEY）—— 放到该路径并 chmod 600 后才会判为可用"
     else
       warn "已跳过 VPS 配置（无 VPS 时只能做不需要落地的成果：账号、数据、未授权）"
     fi

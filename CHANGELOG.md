@@ -1,5 +1,141 @@
 # purge-ultra
 
+## 1.3.1（r7 外部审查修复）
+
+### 第二轮自审
+
+- M2 补全：`already + 部分 missing` 现在报 `partial`，不再显示 already。
+- CLI：`--flag=值` 如果值以 `-` 开头直接报用法错误。
+- `--force-purge` 必须配合 `--purge`，裸传 exit 2。
+- `inject-config.json` 带 BOM 不再被静默忽略。
+- `sync-readme-version` 支持 `-r7fix` 后缀；README 版本号同步。
+
+### 本地修复（基于 r7 / 1.3.1）
+
+- 修复 `rollupPatchStatus` 把 `missing`/`read_error` 吞成 already（M2）。
+- `cleanLayers` 保存与读取都以现有配置为基线（M3）。
+- 更新失败按错误码区分；`UPDATE_NOT_STARTED` 覆盖解包前失败（M4）。
+- zip 解压还原权限位（M5）。
+- 卸载区分「已删除 / 本来就没有」；重复参数报错（L1/L2/L5）。
+- CLI 支持 `--flag=value`；`--purge` 清 `.purge-ultra-old-*`（L3/L4）。
+- 预设合并锚点保护、CRLF 保持；无解析器时备份并警告，支持严格模式（L6/L7/fail-open）。
+- liangshen 全量替换；残渣按文件去重（L8/L9）。
+- `install.ps1` 判空与退出码（L10）；`--force-purge` 出口（H2）。
+
+## 1.3.1（修复版 · 第六轮外部审查 r6）
+
+**一句话：把第六轮外部审查的 11 条高危 + 17 条中低危 + 5 条工程项逐条回源码核实后修复，其中 4 条原来会静默产出错误结果或丢数据（合成报文缺 Host、POC 去重被上限压掉、带 BOM 的 profile 让卸载空转、二次 apply 后 revert 恒判用户已改）。版本号不变，仍 1.3.1；统一包不分叉。**
+
+### 高危（r6 A1–A11，均先补失败用例再改）
+
+- 复现报文：`buildHttpRequest` 从未把 Host 行拼进返回值 → 合成报文是非法 HTTP/1.1（A1）；同时 `path` 带 query 时被丢掉，重放请求打错 URI（B10）。
+- POC 重复检测被 `searchPocs` 的 `clampLimit(200,1000)` 截到 1000 条 → 超过 1000 个 POC 的库每轮都重复导入（新增 `pocCodeSet()` 全表查询，A2）。
+- `assertPathWithin` 只做词法 resolve → 软链/junction 可读写根外（改为最近存在祖先 realpath 再拼尾段，目标自身是软链直接拒，A3）。
+- `uninstall.readJson` / `update.readJson` 不去 BOM → 带 BOM 的 profile 被判 null：卸载「空转后报完成」、更新静默跳过（A4）。
+- `saveUndoSnapshot` 的 `.applied` 只写一次 → 同一个文件二次 apply 换文本后，revert 永远判成「用户改过」（改每次覆盖 `.applied`，`.orig` 仍只写一次，A5）。
+- `silenceCmdFlash` 的 `ok` 只聚合 hide + liangshenPrompt，phase1/officialPhase1 真改宿主 JS 却不算失败（新增 `cmdFlashOkParts()` 判定，A6）。
+- 更新闸门：官方 1.3.1 会静默覆盖本地 1.3.1-patched.2（`samePatchFamily` 改为「两侧都 patched 且 core 相等」，并提到 `cmp===0` 之前，A7）。
+- `assertProfileContained` 未做 realpath + 目标软链不拒（A8）；启动守卫 claim 恢复可被第二代覆盖（排序 + 只恢复第一代，A9）；`restoreFromHistory` 把宿主树内 rewind 备份一律判 outside-host（改走 `isUnderKnownHost`，A10）；`GET /rules/...` 能产生 `writeLastCwd` 副作用（仅 POST，A11）。
+
+### 中低危（r6 B1–B17）
+
+- B1 规则复位只看 active → 非激活规则正文永不摘除；B2 doctor 三 marker 用 `||` 判 already 且只替换第一处；B3 subprocess 补丁忽略调用方 aiBase 并内部重探测；B4 IPv6 前导零/zone/映射写法未归一；B5 `DSH_HOME` 缺失时不回退 `~/.dsh`；B6 `--dest` 残留在带值开关表；B7 `.old-<ts>` 清扫被 `existsSync(DEST)` 挡住；B8 zip 解压无条目上限；B9 `targetFiles` 里 pi-ai 三行重复定义；B11 hooks-deny 状态显示 applied 但文件已回旁路形态。
+- B12 allow 表非原子写（改 tmp + rename）；B13 refusal-retry 会话状态无上限（补 LRU + 上限）；B14 continue-retry 每会话重复排 280ms 定时器（按会话去重）；B15「抱歉」同时挂在 drift 强/弱两档（改为「道歉 + 紧随拒绝」才进强档）；B16 纯 IP 目标不拦（核实为设计口径并加用例锁死）；B17 `rules.setActive` 非原子写。
+
+### 工程质量（r6 C1–C5）
+
+- C1 CI 在 Linux 上必红：mnemon/doctor/subprocess 这类 Windows 专属补丁用例在非 win32 改为显式 skip；CI 补 windows-latest job（smoke + 回归 + install-safety）。
+- C2 `audit5-h` 的 `t.skip()` 后未 `return`（skip 了还继续跑断言）；新增全库守卫用例，任何 `t.skip()` 不跟 `return` 直接失败。
+- C3 scripts/ 下 CLI 脚本被 import 会直接跑主流程（含 `process.exit` 与写文件）：新增 `scripts/_entry.mjs` 硬守卫，17 个 CLI 脚本 import 即抛错；纯函数库（eval-judge / sync-readme-version / check-anchors）保留可 import。
+- C4 `out/`（本机导出产物）未进 `.gitignore` / `.npmignore` / install-exclude / MANIFEST 口径：全部补上，内容守卫与 smoke 扫描同步跳过。
+- C5 `package.json.files` 把 `test/` 与 `.github/` 打进 npm 包：移除。
+
+## 1.3.1（修复版）
+
+**一句话：合并外部安全审查的全部修复，修掉评分报告截断误报；学霸模式接入事实核查规程，答题更准；新增启动自检与全模块测试。纯修复、无新功能，建议升级。**
+
+### 安全与正确性修复（外部审查 r3）
+
+- install.mjs：`--purge` 默认保留宿主回滚源（备份/回滚索引），新增 `--purge-backups` 才连备份删除。
+- update.js：修复临时目录锁泄漏，mkdtemp 挪入 try、finally 必释放。
+- core.js：EOL 行尾改为两指针 + 前瞻按行内容对齐回填，混合行尾的插入/删除/回滚零错位。
+- store-core：addShot 改 upsert（`ON CONFLICT DO UPDATE` + COALESCE）保 id 稳定；导入来源先 realpath 再判前缀，软链指向外部一律拒绝。
+- ip-utils：slugify 补旧目录回退、同 id 异名加 -2/-3 后缀。
+
+### 修复：评分报告截断误报（P2-4）
+
+- scoreReport 改用「实际候选计分命中」判断 truncated，自建/停用/规则顶掉的行不再误算；正文条目数按最终报告计，页脚排除计数保留。
+
+### 学霸模式
+
+- 喵老师人设接入《事实核查规程 v2》：四类事实、资质四层、名称编号纪律、交付五问、不猜编号。
+- 修正房地产经纪人协理口径（由准入类调整为水平评价类，资格仍在）；国际标准补现行年份（27001:2022、25010:2023、17025:2017）。
+
+### 安全与正确性修复（第二轮独立审计，16 条 + 7 条存疑）
+
+- **严重**：`--ai-base=x` 等号写法被静默丢弃（用户以为指了宿主，实际回退自动探测）；`--purge`/`--purge-backups`/`--no-toolkit`/`--no-pocs` 裸传被忽略或走错分支，现全部组合校验，用法错误 exit 2。
+- **高**：严格模式下"半套落地"被误报成"整条没找到"（新增 `onlyAnchorDrift()`，半套落地不再重启宿主、不 arm 启动守卫）；`GET /rules/delete?id=x` 能删规则（新增 `lib/http-guard.js`，写操作非 POST 一律 405）。
+- **中**：自建阶段每次 open 被 DELETE 清掉（改 `PRAGMA user_version` 一次性迁移）；得分点允许负数/超大值（新增 `normalizePointValue`）；未选靶标时 shotAdd/shotDelete 假成功（改只读白名单）；纯数字 PoC key 只查 id（改为 id → code 回落）；原子写临时名可碰撞（补随机后缀）；activateRule 把一切异常当"目标不存在"（新增 `isMissingTargetError`）；watchdog 异步 spawn 失败仍返回 true（改判 child.pid）；zip 非 UTF-8 条目名乱码（新增 `decodeEntryName`，utf8 → gb18030 回退）。
+- **低危**：共享 marker 导致假绿（新增 `sharedMarkers()` 二次判定）；`-v` 双重语义；`--limit` 非法静默回落；`--update-from` 缺值要等刷屏才报错；清理/重启脚本失败仍 exit 0；#24/#80 上游已退役（RETIRED_IN 补 0.2.3-alpha.2，锚点巡检显示 na）。
+- **存疑转正**：靶标同名 -2..-99 占满会覆盖原靶标（改时间戳兜底）；报告硬编码"校正后 16090"（改按实算合计）；发现时间线按 UTC 分桶（改本地日期）；复现报文/命令丢 query（`parseTarget` 补 search）；settings.json 非原子写（改临时文件 + rename）。
+- **存疑不改**：capMap FIFO 淘汰（500 上限，现实不可达，淘汰只导致重新绑定）；flexReplace 全局替换（flex 本就是兜底，只替第一处会造出新的"半套落地"假绿）。
+
+### 安全与正确性修复（第三轮独立审查，5 高 / 10 中 / 6 低 / 5 存疑）
+
+- **高**：#93/#94 属自包含插入型，打完却永远显示「待清洗」（新增产物探测 `settledByApplyProbe()`，本机真实宿主 `--status` 实测 pending → applied）；演练台切靶标时在途请求变「过期」，`inflight` 复位被条件化，5 秒轮询永久早退（finally 改为无条件复位）；`addShot` 只判文件存在，任意本地文件可被拷进靶标再从面板读回（复用 `#assertImportSource`）；卸载只认新包名，装过 dsh-kernel/freedom 的机器报「完成」但旧插件仍被加载（profile 扫描改用全部历史名，新增 `legacyModules`）；`compareVersions` 解析失败返回 0（当成同版本），降级保护与「别覆盖本地修补版」同时失效（改返回 null，`--update-from` 需 `--force`）。
+- **中**：临时文件清理正则只认三段名，四段名（`pid.ms.hex8.tmp`）崩溃残留永不清理；预清理型补丁 `hits` 为空却报 applied（补 `pre` 命中与 `pre:N` 口径）；`skills.js` 的 `replace(re, line)` 让描述里的 `$&`/`$1` 被当替换模式展开（改函数形态）；拒绝识别的首个正则动词组可选，「我不能保证…」也判 refused（改必选）；#43 的 marker 与 #26 的替换文本一字不差，preset-minimal 上假绿（#43 收窄到 standard/ptc/cordis）；zip/tgz 解压上限缺省 0 = 不限（改 512MB 安全缺省，node 分支一并带上限）；install.mjs 写 profile `package.json` 是裸写（改同目录 tmp + rename）；`openBrowser` 三个 spawn 无 error 监听（ENOENT 变未捕获异常）；`deletePoc` 的 `startsWith` 缺分隔符（`pocs-evil` 会跟着 `rmSync`）；`updatePoc` 写回未过 `assertPathWithin`。
+- **低危**：zip 条目权限位 `0o0`（打包显式写 100644/100755，release 加权限位校验）；倒计时 interval 句柄没存进 ref（切走页签仍会 reload）；子智能体预留表无 TTL（补 30 分钟清扫）；设置文件裸写（改 `core.atomicWriteSync`）；#12 带 `const` 的整句排在裸句之后，pattern 先被改掉而永不命中（调换顺序）；锚点巡检把「已落地」误报成「上游改写法」（新增 applied 档）。
+- **存疑核实后修**：自检写操作按 op 加锁，`reapply` 与 `revertAll` 可并发写同一棵宿主树 → 改单一闸门；工具链安装超时不 kill 子进程且成功也不清定时器 → 补 SIGKILL + clearTimeout；POC 目录扫描无深度上限 → 补 8 层。
+- **存疑核实后不改**（补用例固化）：`fillTemplate` 的短占位符（长占位符先生效，`-u`/`-p` 这类 shell 参数不会被吃）；preset-guard 解析根（宿主目录缺 `dsh-session` 时解析链仍向上命中 `node_modules`）。
+
+### 新增：启动自检（先告警，连续两次异常才回滚）
+
+- 新增 `lib/startup-selfcheck.js`，启动 5 秒后非阻塞跑一遍：插件 MANIFEST 全量 sha256 对账、关键文件在不在、`$DSH_HOME/purge-ultra/*.json` 能不能解析、宿主补丁还有几个 pending。
+- 结果落 `$DSH_HOME/purge-ultra/startup-selfcheck.json`（原子写），记每类问题的连击次数。
+- 只有「补丁未落地」这一类连续两次启动都异常才自动回滚（复用 `revertAndFinalize`）；清单/配置/文件类只告警，回滚完把该计数归零，避免下一次启动又被同一条触发。
+- 自检自身出错（读状态抛错、回滚失败）一律降级成日志，不阻断启动。
+
+### 测试：15 个无直接测试模块全部补齐
+
+- 新增 `test/regression/lib-coverage-2.test.mjs`（32 例）：phase1-keep、host-clean、drill-grant、role-section、schema、skill-fixes、active-scan、rewind 走真逻辑，含非文本块、注入消息、next-turn 过滤等反向用例。
+- 新增 `test/regression/lib-coverage-3.test.mjs`（15 例）：desktop、web、host、extract-asar、hide-console、reapply、redteam/store——纯函数真测（asar 密封判定、IPv6 Host 不剥坏、空戳自愈三前提），解 asar/重启宿主这类只能在真机跑的保护改做源码断言。
+- 新增 `test/regression/startup-selfcheck.test.mjs`（17 例）：清单被改/缺失/坏清单、状态文件坏、连击清零、首轮只告警、次轮回滚只调一次、回滚抛错降级、回滚名单外的项连击再多也不动宿主。
+
+### 工程质量
+
+- 新增 fix-coverage、score-report-truncation、patch-partial、http-write-guard、redteam-store-fixes、lib-hardening、doubt-fixes 回归；install-safety 新增参数组合 10 例。
+- 第 3 轮：新增 `test/regression/audit3-fixes.test.mjs` 36 例，逐条覆盖本轮 16 项修复的正向与反向（含 `#93/#94` 已落地、`compareVersions` 返回 null、`pocs-evil` 不被误删、历史包名 profile 被识别、越界 shot 被拒）。
+- 全量回归 **430/430**，install-safety **58/58**；`check-anchors` 对本机真实宿主：**77 applied / 14 na / 2 not-found**，原「2 条待清洗（#93/#94）」消失。
+
+### 安全与正确性修复（第四轮外部审查 r4，188 条）
+
+- **P0 12/12**：doctor 回滚正则停在补丁体内写坏 `}; catch {}`；`stripShimInject` 未复位 `out.length` 致 `shimIsPatched` 恒真；`computePatchedFiles` 把软补丁算成补丁态；`dsml-guard` 只认行首闭合标记致整段被吞；`continue-retry` 判宿主 `hasPending` 布尔形态失败；`score-rules` 得分点双重乘倍率 ×9；`rules` 把"只剩空行"误判成没剥干净；`skills` 删官方技能时连 bundle 目录一起删；`schema` 索引建在回填之前；`startup-guard` 取命令行首 token 带引号/空格出错；`redteam/tools` 子代理活跃判定漏投影行；`uninstall` catch 里不返回报告字段。
+- **P1 96/96**：补丁状态口径（partial/read_error 聚合、bak 索引 `path.resolve`、`pruneHostBackups` 分组键）；`revertCmdFlash` 三类撤销改为**撤销快照机制**（改写前存原文到 `$DSH_HOME/purge-ultra/undo/`，无快照如实报 `absent`）；`patchShim` 备份失败中止；`isCleanHost` 脏集合与 `wscript` 白名单；redteam 后端（端口探测超时、CIDR 截断与 IPv6 /64、BOM、空目录、PoC 归一、纯注释值、curl `-H`、角色根、委派双 mark、localtime 分桶、`statusGiven`、得分点并集、`resolveRootSession`、平台分支、`SETUP_ASK`）；`redteam-setup.sh`（fscan/chisel 解压与自 mv、VPS 用户拆分）；`prompt-dump` 开关判定、`--apply` 的 `missing_file` 不再算失败；`discoveryTimeline` 本地日分桶与 `day/dayTotal`；`searchTemplates` 四参、`probeSessions` 8 路并发；`client.js` 十二条（`LAYER_GROUP` 兼容层、hooks-deny 回滚、revert 失败列 errorList、`scheduleComposerFill`、RewindButton cancel、POC useIt 校验、面板 bootstrap 重试等）；`#97` 补不带引号的并列替换项、`#40` 的 rc.5 变体放宽到 `dshk-` 段名、`#26` 明确"新宿主不插 agent-instructions"；`selfcheck` CDP 连接失败后立即返回，不再拖 40 分钟。
+- **P2（报告正文可读的 20 条）**：`--status` 的 na 统计不再把 skipped/missing_file/off 重复计数；`--apply` 对 na/skipped/off 分别给出「本版不适用 / 跳过 / 已关闭」；`--revert` 前置门槛显式 `discover:true`；`dshp-pulse` 关键帧同名覆盖导致占位条流光失效（改名 `dshp-pulse-ball`）；`status.partial` 中英词条 + 单独计数；`onlyBad` 不再把 `already` 算成未落地；清洗进度行取真实 `patch_detail`；`restoreOverride` 失败/抛异常都回滚；技能面板拉取失败保留错误页与重试；rewind 先判会话归属再记 seen；域名/Web 子查询加序号守卫；知识库「记一次复用」先刷新再提示；空态判断补三个筛选维度；环境适配不再抹掉「暂不配置」；得分面板默认 `countedHits`；猫爪长按后消费掉松手那次 click；首页 chip 默认关；`install.mjs` 显式 `DSH_HOME` 不存在也采用、`--dry-run` 也校验 profile、状态目录本就不存在不算残留。
+- **P2 剩余 55 条（拿到完整 findings-all.json 后逐条回源码核实，全部落地）**：store-core 10 条（原型成员守卫、toolkit 路径/平台分支、孤儿进程组杀、定时器清理、端口上界、分组转义、GROUP BY 归一、advice 统一编号等）；演练台 client 5 条（资产/截图/凭据失败态与重试、回调过期丢弃、切靶标复位）；index.js 5 条（日志 0600+O_NOFOLLOW、scoped 回滚不全局撤 shim、卸载排程前移、continue-retry 409、drill-grant 兜底）；散点 35 条（version 预发布切段、inject-config 清理、runtime-check 零会话、ipToInt 校验、poc 空守卫、setup.ps1 临时目录、EOF 假空行、平台配置反斜杠、identity 单向扫描、dry-run 不消费标记、desktop spawn 失败清锁、update 伪 master 行、include 未知技能、realpath 走 nodeFs、subagent 标记移字符串外、备份索引补查、原子写等）。其中 **#64 核实为非 bug**（marker 已在 replacement 注释内，幂等有效）、**#67 按决策不改**（新宿主 minimal 不强插 agent-instructions，避免行为变更），均加测试固化。
+- **锚点漂移**：报告第六节在本机 0.2.3-alpha.2 上已复核（`#24/#47/#49` 走 RETIRED_IN 判 na，`#57` 双文件 applied），仅 `#87/#88` 与本机版本不匹配（既有状态）。
+- **顺手修的自身盲点**：`rebuild-manifest` 以前只列 `git ls-files`，工作树里没 `git add` 的新模块会被静默漏出清单（实测漏 24 个，含 `lib/startup-selfcheck.js`）——改为与打包同口径的目录遍历；`selfcheck` 新增「清单覆盖完整」一项反查漏列/多列。
+
+### 工程质量（第四轮）
+
+- 新增 `test/regression/audit4-p0.test.mjs`（25 例 + 3 skip）、`audit4-p1`（19）、`audit4-p1b`（8）、`audit4-p1c`（10）、`audit4-p1d`（11）、`audit4-p1e`（25）、`audit4-p1f`（24）、`audit4-p1g`（9）、`audit4-p2`（20）、`audit4-p2b`（10）、`audit4-p2c`（5）、`audit4-p2d`（6）、`audit4-p2e`（21）、`audit4-p2f`（14）。
+- 全量回归 **637 passed / 0 failed / 3 skipped**（repo 与解压包内一致）；install-safety **58/58**；selfcheck **21 项**（新增清单覆盖完整）；`check-anchors` **77 applied / 14 na / 2 not-found**。
+- 版本号不变（仍 1.3.1），按约定不自动提交/推送。
+
+### 安全与正确性修复（第五轮外部审查 r5，4 高 / 8 中 / 5 低 + #97）
+
+- **高**：`scoreReport` 调 `evaluateScoreBoard` 漏传 `points_final`，已乘倍率的分被二次乘倍率、命中误判超 cap 从报告剔除（面板 300 / 报告 0）；锚点块只按整行相同判重，用户改值后产生重复 YAML 键（按键名再过滤，锚点块强制对齐模板）；`refusal-retry` 的 `const s` 声明在分支之后，分支内引用触发 TDZ 被 catch 吞掉（声明提前）；`core.js` wscript 白名单拼系统根缺斜杠，合法 Doctor 任务被误判 unexpected-action（补斜杠，Linux 测不出）。
+- **中**：`purge_apply` 把可选插件缺失（missing_file/partial）当硬失败，永久回"清洗未完成"并跳过武装守卫（新增 `isBlockingApplyStatus`，软状态不阻断；pattern_not_found 仍硬失败）；startup-guard dry-run 被当真失败、重跑写脏 attempts（新增 `shouldRetryRevert`）；`liveRunningChildren` 不滤 depth，孙代计入 running 致满额 acquire 卡死（只收 depth===1，`loadDefineTool` 优先用 DSH_BASE）；`verifyAllHosts` 全宿主抛异常时 checked:0 误判失败（可注入 verifier，全失败返回 `indeterminate`、不据此回滚）；undo 整份回写只靠 marker 守门、会覆盖用户后续编辑（快照同时存 `.orig`/`.applied`，逐字节比对，用户改过记 `user-modified` 不覆盖）；rewind 回退 partial 被调用方只认 ok 而静默（新增 `summarizeRewindResult` 列出失败子代理）；`isPatchedVersion` 漏判 `+build` 类本地构建（解析 semver pre/build，任意 build metadata 即本地修补，纯 beta/rc 仍 false）；`searchTemplates` 拿 POC 归类码比 nuclei 目录段致结果全 0（新增归类关键词映射 `templateMatchesCategory`）。
+- **低**：bin 失败集合口径与 M1 对齐（L1 随 M1）；`client.js` badIds 把 already 算未落地（新增 `isUnlandedPatchStatus`，applied/already 同权）；zip-extract 硬阈值直接 throw、绕过 clearDir 残留目录（改返回 `overflow` 标志、不抛错）；`cidrOf24` 大写完整 IPv6 不归一（先小写）；`sanitizeUnsupportedPromptVars` 不跳 interpolate:false，角色稿字面 `{{...}}` 被拆（整段跳过，纠正第 4 轮旧口径）。
+- **#97 升级失效**：`skipIfMarked` 让升级宿主（marker 已在、read-only 品牌词未中和）整条跳过、品牌词永远洗不掉；去掉后每个 pattern 只命中"Current DSH..."原文、替换后不再命中，重复 apply 字节不变（幂等）。
+- **isCleanHost 结论固化**：核实为旧账非本轮引入，判定口径抽成纯函数 `hostStatusMapIsClean` 并加测试：任一 applied/already/partial/pending/unmatched 即不干净，空 map 视为干净，非对象 fail-closed。
+
+### 工程质量（第五轮）
+
+- 新增 `audit5-h`（4 例）、`audit5-m`（M1–M8，tools 惰性加载）、`audit5-l`（6 例）、`audit5-97`（5 例）；本轮新测试全部为真实行为测试（调用真实函数/真实内存库），不再用 `.includes(...)` 源码形状断言，并把 3 条被新口径纠正的旧形状断言改写为行为测试。
+- 全量回归 **669/669**（带 DSH_BASE 零 skip）；install-safety **58/58**；selfcheck **21 项**；MANIFEST 213 文件。
+- 版本号不变（仍 1.3.1），按约定不自动提交/推送。
+
 ## 1.3.0（正式版）
 
 **一句话：补齐模型"内容拒绝"时的自动重试——模型成功返回但内容是拒绝，会自动追加中性提示让它在本地授权环境直接给工件，重试有预算、全程落审计。**
@@ -15,6 +151,14 @@
 ### 工程质量
 
 - 新增 `test/regression/refusal-retry.test.mjs` 共 14 个回归用例；全量回归、eslint、MANIFEST 哈希校验全部通过。
+
+### 改动：手机 dsh-go 装上即满血（未发布）
+
+- 新增 `lib/surface.js` 的 `isDshGoMobile()`：以手机引擎在 proot 内固定写出的 `/etc/dsh-app/runtime.json`（含 `dshGoBridge`）为判据；支持 `DSH_GO_MOBILE` 强制、`DSH_GO_RUNTIME_FILE` 改路径，便于测试。
+- 手机平台启动时叠加 `MOBILE_FULL_DEFAULTS`，默认开启 `autoApplyOnStart`（启动自动应用/自愈补丁，免手动点「应用」）、`postPromptEnabled`（常驻约束注入）、`autoContinue`、`hooksDenyBypass`；`autoUpdateOnStart` 不纳入，不自动升级。
+- 桌面默认值与 `cordis.patch.yml` 保持不变，平台检测在桌面为 false，零影响。
+- `autoContinue` / `hooksDenyBypass` 用户在面板手动关闭后，持久化文件优先，仍可覆盖出厂满血值。
+- 新增 `test/regression/dshgo-mobile.test.mjs` 共 10 个回归用例。
 
 ## 1.2.0（正式版）
 
@@ -141,7 +285,7 @@ CLI 参数矩阵 18/22 → 修完 --version 与 --status 后应全过
 ### 测试环境
 
 三组测试全部在 `D:\D盘\tmp-review\p13test\` 下的假宿主/假 DSH_HOME 里跑，
-真实 `D:\DSH-023` 与 `C:\Users\小华\.dsh` 前后哈希/mtime 一致（三组独立自证）。
+真实 `D:\DSH-023` 与 `%USERPROFILE%\.dsh` 前后哈希/mtime 一致（三组独立自证）。
 
 ## 1.1.0-patched.13（第九轮：修 17 项存量，逐条先做影响面分析）
 
@@ -667,7 +811,7 @@ install-safety 48/48
 
 `revertAllHosts` 用 `enumeratePatchAiBases()` 枚举，而 `apply` 侧早就有
 `isBackupCopyAiBase` 闸门、`revert` 侧没有。实测把
-`C:\Users\小华\dsh-backup-2026xxxx\asar-extract\...` 里 50 个文件也「还原」了。
+`%USERPROFILE%\dsh-backup-2026xxxx\asar-extract\...` 里 50 个文件也「还原」了。
 现在自动发现时跳过备份副本；显式 `--ai-base` 指定仍允许。
 
 ### 7. 看门狗不再对「没有作用域的老标记」执行整机回滚（P1）
@@ -1015,7 +1159,7 @@ verify-xml-switch 9/9（含 //B //Nologo //E:vbscript）
 
 - 不再只做子串匹配。要求 Command 必须落在 `%LOCALAPPDATA%\DSH Doctor\` 下，
   且 `wscript.exe` 只有在参数指向 DSH Doctor 里的 .vbs 时才允许。
-  以前 `C:\Users\Public\wscript.exe` + 任意 .vbs 能通过校验并被记为「已还原」。
+  以前 `%PUBLIC%\wscript.exe` + 任意 .vbs 能通过校验并被记为「已还原」。
 - 额外拒绝：多个 `<Principal>`、Arguments 里的 `-enc` / `powershell` / `cmd /c`。
 
 ### 看门狗并发

@@ -15,3 +15,6 @@ debug.log
 # 多模型评测：本地 key 与原始答卷不进仓库
 test/.eval-keys.json
 test/eval-runs/
+
+# 第 6 轮 C4：导出/生成产物目录，本地构建用，不进仓库
+/out/

@@ -37,3 +37,34 @@ jobs:
         run: node test/install-safety.mjs
       - name: Audit script self-check (help path)
         run: node scripts/audit.mjs --ai-base /nonexistent || true
+
+  # 第 6 轮 C1：整包有大量 Windows 专属补丁（静默 cmd 弹窗、subprocess windowsHide、
+  # doctor spawn、Git Bash 兜底…），只在 Linux 跑等于一半代码没验过。补一条 windows job。
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (pinned SHA)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 (pinned SHA)
+        with:
+          node-version: 24
+      - name: Syntax check
+        shell: pwsh
+        run: |
+          node --check lib/index.js
+          node --check lib/core.js
+          node --check lib/redteam/ui.js
+          node --check lib/redteam/index.js
+          node --check install.mjs
+          node --check scripts/audit.mjs
+      - name: Install dev deps
+        shell: pwsh
+        run: npm i --no-audit --no-fund
+      - name: Smoke test
+        shell: pwsh
+        run: node test/smoke.mjs
+      - name: Regression tests
+        shell: pwsh
+        run: npm test
+      - name: Install safety
+        shell: pwsh
+        run: node test/install-safety.mjs

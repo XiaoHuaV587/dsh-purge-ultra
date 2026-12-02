@@ -27,8 +27,8 @@ function rulesFor(version) {
 
 export function syncReadmeVersion(root, version) {
   const ver = String(version);
-  if (!/^\d+\.\d+\.\d+$/.test(ver)) {
-    throw new Error(`版本号格式应为 x.y.z，收到：${ver}`);
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(ver)) {
+    throw new Error(`版本号格式应为 x.y.z 或 x.y.z-suffix，收到：${ver}`);
   }
 
   const rules = rulesFor(ver);

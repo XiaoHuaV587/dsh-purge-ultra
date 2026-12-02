@@ -275,6 +275,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"status.applied": "已应用",
 			"status.off": "已关闭",
 			"status.pending": "待应用",
+			"status.partial": "部分落地",
+			"metric.partialShort": "{n} 条半套",
 			"status.unmatched": "没对上",
 			"status.skipped": "跳过",
 			"apply.hint": "点应用会打补丁并把当前默认提示词挂上，框里仍是插件旧默认时自动刷到加密槽，不必再点保存。只有你另写的稿才会按框落盘。待应用=原文还在。跳过=当前版本不需要或组件未安装。",
@@ -657,6 +659,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"status.applied": "Applied",
 			"status.off": "Off",
 			"status.pending": "Pending",
+			"status.partial": "Partial",
+			"metric.partialShort": "{n} partial",
 			"status.unmatched": "No match",
 			"status.skipped": "Skipped",
 			"apply.hint": "Apply writes patches and hangs the current default prompt. A stale plugin default in the box is refreshed from the sealed slot; a separate save is unnecessary. Only a prompt you wrote yourself is kept from the box. Pending = original text still present. Skipped = not needed for this version or the component is not installed.",
@@ -971,6 +975,11 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 .dshp-pill.is-wait{color:var(--dshp-warn);border-color:color-mix(in srgb,var(--dshp-warn) 30%,var(--dshp-line))}
 .dshp-pill.is-miss{color:var(--dshp-mute)}
 .dshp-pill.is-bad{color:var(--dshp-bad)}
+.dshp-study{display:flex;align-items:center;gap:8px;margin:10px 0 2px;padding:8px 12px;border:1px solid var(--dshp-line);border-radius:10px;background:var(--dshp-bg);font:12px/1.4 var(--dshp-sans);color:var(--dshp-mute)}
+.dshp-study-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.dshp-study.is-ok{color:var(--dshp-ok);border-color:color-mix(in srgb,var(--dshp-ok) 30%,var(--dshp-line))}
+.dshp-study.is-wait{color:var(--dshp-warn);border-color:color-mix(in srgb,var(--dshp-warn) 30%,var(--dshp-line))}
+.dshp-study.is-bad{color:var(--dshp-bad);border-color:color-mix(in srgb,var(--dshp-bad) 30%,var(--dshp-line))}
 .dshp-btn{appearance:none;font-family:var(--dshp-sans);font-size:13px;font-weight:500;min-height:34px;padding:0 14px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:background .15s var(--dshp-ease),opacity .15s var(--dshp-ease)}
 .dshp-btn:disabled{opacity:.45;cursor:not-allowed}
 .dshp-btn:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:2px}
@@ -1067,7 +1076,10 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 
 .dshp-dock{position:fixed;top:12px;right:12px;z-index:10050;display:flex;flex-direction:column;width:var(--dshp-dock-w,620px);height:var(--dshp-dock-h,72vh);min-width:min(380px,calc(100vw - 16px));min-height:min(320px,calc(100vh - 16px));max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);box-sizing:border-box;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,var(--dshp-paper,#1c1c1c)) 52%,transparent);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 65%,transparent);border-radius:12px;box-shadow:0 18px 48px color-mix(in srgb,#000 30%,transparent),0 0 0 1px color-mix(in srgb,#fff 6%,transparent);pointer-events:auto;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));overflow:visible}
 .dshp-dock[data-open="0"]{display:none}
-@keyframes dshp-pulse{0%{transform:scale(.86);opacity:.85}70%{transform:scale(1.28);opacity:0}100%{transform:scale(1.28);opacity:0}}
+/* 第 4 轮 P2：上面那条 dshp-pulse 是占位条的流光（background-position）。
+   这一条以前同名重定义成缩放淡出，把流光整条覆盖掉（.dshp-skel 的动画变成对 background 无意义的 transform）。
+   改名隔离，谁也没用到这一版。 */
+@keyframes dshp-pulse-ball{0%{transform:scale(.86);opacity:.85}70%{transform:scale(1.28);opacity:0}100%{transform:scale(1.28);opacity:0}}
 .dshp-dock-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent);background:transparent;cursor:grab;user-select:none;touch-action:none;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));border-radius:12px 12px 0 0}
 .dshp-dock-head:active{cursor:grabbing}
 .dshp-dock-head b{font-size:14px;font-weight:600;color:inherit;text-shadow:0 1px 0 color-mix(in srgb,#000 18%,transparent)}
@@ -1247,6 +1259,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 		function statusKind(st) {
 			if (st === "applied" || st === "already") return "ok";
 			if (st === "pending") return "wait";
+			if (st === "partial") return "wait";
 			if (st === "unmatched") return "bad";
 			if (st === "na") return "ok";
 			if (st === "missing_file" || st === "skipped" || st === "unlocated" || st === "off") return "miss";
@@ -1257,6 +1270,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			if (st === "applied" || st === "already") return t("status.applied");
 			if (st === "off") return t("status.skipped");
 			if (st === "pending") return t("status.pending");
+			/* 半套落地：以前没有这一支，红色 pill 上直接显示英文原文 "partial"，还被计进「跳过」。 */
+			if (st === "partial") return t("status.partial");
 			if (st === "unmatched") return t("status.unmatched");
 			if (st === "skipped") return t("status.skipped");
 			if (st === "missing_file") return t("skip");
@@ -1292,6 +1307,9 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			"提示词": "prompt",
 			"代码": "code",
 			"工具": "tools",
+			/* 后端的真实 layer 值就是「兼容」这一种（见 lib/core.js 的 layer 字段）；
+			   旧表把键写成「0.1.5 兼容」「0.2.0 兼容」，于是所有兼容补丁都落进「代码」分组。 */
+			"兼容": "compat",
 			"0.1.5 兼容": "compat",
 			"0.2.0 兼容": "dsh20",
 		};
@@ -1314,12 +1332,15 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 		}
 
 		function tallyPatches(rows) {
-			const out = { applied: 0, pending: 0, unmatched: 0, skipped: 0, total: 0 };
+			const out = { applied: 0, pending: 0, unmatched: 0, skipped: 0, partial: 0, total: 0 };
 			for (const row of rows || []) {
 				out.total += 1;
 				if (row.st === "applied" || row.st === "already") out.applied += 1;
 				else if (row.st === "pending") out.pending += 1;
 				else if (row.st === "unmatched") out.unmatched += 1;
+				/* 第 4 轮 P2：partial（半套落地）以前落到 else 里被算成 skipped，
+				   面板显示「跳过」而不是「还差一点」，也没人知道要再点一次应用。 */
+				else if (row.st === "partial") out.partial += 1;
 				else out.skipped += 1;
 			}
 			return out;
@@ -1410,7 +1431,9 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			const located = !!state.ai_base;
 			if (!located) return null;
 			const grouped = new Map();
-			for (const row of patchRowsOf(state).filter((r) => !onlyBad || r.st !== "applied")) {
+			/* 第 4 轮 P2：already（已是最新）和 applied 一样是「不用再动」，只排 applied 会把
+			   一大批已落地的补丁算成「未落地」，复制 id 时也跟着错。 */
+			for (const row of patchRowsOf(state).filter((r) => !onlyBad || (r.st !== "applied" && r.st !== "already"))) {
 				const key = LAYER_GROUP[row.layer] || "code";
 				if (!grouped.has(key)) grouped.set(key, []);
 				grouped.get(key).push(row);
@@ -1421,10 +1444,13 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				const tally = tallyPatches(rows);
 				const notes = [];
 				if (tally.pending) notes.push(t("metric.pendingShort", { n: tally.pending }));
+				if (tally.partial) notes.push(t("metric.partialShort", { n: tally.partial }));
 				if (tally.unmatched) notes.push(t("metric.unmatchedShort", { n: tally.unmatched }));
 				if (tally.skipped) notes.push(t("metric.skipShort", { n: tally.skipped }));
 				const expanded = !!open[key];
-				const pInfo = h.patch || {};
+				/* 第 4 轮 P2：这里原来写的是 h.patch —— h 是 createElement，h.patch 恒 undefined，
+				   pInfo 永远是 {}，「清洗进度 a/b」整行永远不渲染。数据源是 state 的 patch_detail。 */
+				const pInfo = detailOf(state);
 			const patchLine = (typeof pInfo.total === "number" && pInfo.total > 0)
 				? h("div", { style: { marginTop: 4, opacity: 0.85 } },
 					(!pInfo.host && pInfo.sealed)
@@ -1459,7 +1485,10 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				);
 
 			});
-			const badIds = patchRowsOf(state).filter((r) => r.st !== "applied").map((r) => r.id);
+			/* 第 5 轮 L2：already（已是最新）和 applied 一样是已落地，
+			   不能再只排 applied，把已落地的补丁误算进"复制未落地 id"。 */
+			function isUnlandedPatchStatus(st) { return st !== "applied" && st !== "already"; }
+			const badIds = patchRowsOf(state).filter((r) => isUnlandedPatchStatus(r.st)).map((r) => r.id);
 			const toolbar = h("div", { className: "dshp-row", style: { gap: 8, margin: "6px 0", alignItems: "center" } },
 				h("label", { className: "dshp-hint", style: { display: "flex", gap: 6, alignItems: "center", margin: 0, cursor: "pointer" } },
 					h("input", { type: "checkbox", checked: onlyBad, onChange: (e) => setOnlyBad(!!(e.target && e.target.checked)) }),
@@ -1488,6 +1517,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 
 			const save = (hooksDenyBypass) => {
 				if (!cfg || busy) return;
+				const prev = cfg.hooksDenyBypass;
 				setCfg({ hooksDenyBypass });
 				setBusy(true);
 				apiJson("/purge-ultra/hooks-deny", {
@@ -1501,10 +1531,16 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							setNotice({ kind: "ok", text: t("saved.hooksDeny") });
 							if (typeof onSaved === "function") onSaved();
 						} else {
+							/* 乐观更新失败必须回滚：否则界面显示"已开/已关"，磁盘其实没改，
+							   下次刷新又跳回去，用户会以为自己在跟面板打架。 */
+							setCfg({ hooksDenyBypass: prev });
 							setNotice({ kind: "error", text: t("err.save", { error: (d && d.error) || "" }) });
 						}
 					})
-					.catch((e) => setNotice({ kind: "error", text: t("err.save", { error: e.message }) }))
+					.catch((e) => {
+						setCfg({ hooksDenyBypass: prev });
+						setNotice({ kind: "error", text: t("err.save", { error: e.message }) });
+					})
 					.finally(() => setBusy(false));
 			};
 
@@ -1658,6 +1694,53 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return node;
 		}
 
+		/* P4：把学霸注册声明（phase）映射成 {tone,text}，tone 决定 ok/wait/bad 配色。 */
+		function studyStatusInfo(d) {
+			const phase = String(d.phase || "");
+			const err = d.error ? "：" + d.error : "";
+			switch (phase) {
+				case "registered":
+					return { tone: "ok", text: "学霸模式已注册（" + (d.name || d.id || "study") + "，" + (d.plugins || 0) + " 项插件），下拉可切到喵老师" };
+				case "registering":
+				case "waiting-registry":
+					return { tone: "wait", text: "学霸模式注册中…" };
+				case "no-declare":
+					return { tone: "wait", text: "学霸模式尚未注册，等待启动注册…" };
+				case "registered-broken":
+					return { tone: "bad", text: "学霸模式已注册但有损坏项：" + (d.broken || "unknown") };
+				case "register-failed":
+					return { tone: "bad", text: "学霸模式注册失败" + err };
+				case "timeout-waiting-registry":
+					return { tone: "bad", text: "学霸模式注册超时（尝试 " + (d.tries || 0) + " 次）" };
+				case "bad-declare":
+					return { tone: "bad", text: "学霸状态文件损坏" + err };
+				case "fetch-failed":
+					return { tone: "bad", text: "学霸状态读取失败" + err };
+				default:
+					return { tone: "wait", text: "学霸模式状态：" + phase };
+			}
+		}
+
+		/* P4：学霸模式注册状态行，独立拉 /purge-ultra/study-status，轮询直到注册落定。 */
+		function StudyStatusRow() {
+			const [d, setD] = useState(null);
+			useEffect(() => {
+				let dead = false;
+				const load = () => apiJson("/purge-ultra/study-status")
+					.then((r) => { if (!dead) setD(r); })
+					.catch((e) => { if (!dead) setD({ ok: false, phase: "fetch-failed", error: e.message }); });
+				load();
+				const timer = setInterval(load, 4000);
+				return () => { dead = true; clearInterval(timer); };
+			}, []);
+			if (!d) return null;
+			const info = studyStatusInfo(d);
+			return h("div", { className: "dshp-study is-" + info.tone },
+				h("span", { className: "dshp-study-dot" }),
+				h("span", null, info.text),
+			);
+		}
+
 		function PurgifySection() {
 			const t = useT();
 			const tRef = useRef(t);
@@ -1668,6 +1751,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			const [overrideLoaded, setOverrideLoaded] = useState(false);
 			const [ownServers, setOwnServers] = useState("");
 			const [ownLoaded, setOwnLoaded] = useState(false);
+			/* 用户改过但还没保存的 own-servers：loadAll 刷新时不能把它盖掉 */
+			const ownDirtyRef = useRef(false);
 			const [patchBusy, setPatchBusy] = useState(false);
 			const [updateBusy, setUpdateBusy] = useState(false);
 			const [canApplyUpdate, setCanApplyUpdate] = useState(false);
@@ -1891,7 +1976,9 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				apiJson("/purge-ultra/own-servers")
 					.then((d) => {
 						if (d && d.ok) {
-							setOwnServers(typeof d.content === "string" ? d.content : "");
+							/* 只在没有未保存编辑时才回写：以前无条件 setOwnServers，
+							   面板一刷新就把用户刚敲的半截内容静默冲掉。 */
+							if (!ownDirtyRef.current) setOwnServers(typeof d.content === "string" ? d.content : "");
 							setOwnLoaded(true);
 						}
 					})
@@ -1932,7 +2019,20 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 								return;
 							}
 							if (!d.ok) {
-								setNotice({ kind: "error", text: tr("err.action", { action: label, error: d.error || "" }) });
+								/* 回滚（revert）失败时后端只给 `errorList`（`errors: 3` + 前 10 条明细），
+								   没有顶层 `error` 字段：以前直接 tr("err.action",{error: d.error}) 等于报空，
+								   失败明细全丢、面板也不刷新，看着像"点了没反应"。 */
+								let detail = d.error || "";
+								if (!detail && Array.isArray(d.errorList) && d.errorList.length) {
+									detail = d.errorList.slice(0, 3).map((x) => (
+										typeof x === "string" ? x : String((x && (x.error || x.message || x.path || x.id)) || JSON.stringify(x))
+									)).join("；");
+									if (Number(d.errors) > d.errorList.length) detail += "（共 " + d.errors + " 项）"
+								}
+								if (!detail && Number(d.errors) > 0) detail = "有 " + d.errors + " 项失败";
+								if (!detail && d.note) detail = String(d.note);
+								setNotice({ kind: "error", text: tr("err.action", { action: label, error: detail }) });
+								if (action === "revert") loadAll();
 								return;
 							}
 							if (action === "apply") {
@@ -2016,8 +2116,15 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						.then((r) => r.json())
 						.then((d) => {
 							if (ticket !== actionTicket.current) return;
-							if (!d.ok || responseNeedsPrompt(d)) {
+							/* 只有"确实需要提示词"才走提示词引导；其它保存失败如实报错误。
+							   以前是 `!d.ok || responseNeedsPrompt(d)` 一锅端，任何失败都弹提示词对话框，
+							   真实原因（权限、磁盘、后端异常）被吞掉。 */
+							if (responseNeedsPrompt(d)) {
 								rejectNeedPrompt(tr);
+								return;
+							}
+							if (!d || !d.ok) {
+								setNotice({ kind: "error", text: t("err.save", { error: (d && d.error) || "" }) });
 								return;
 							}
 							if (typeof d.content === "string") setOverride(d.content);
@@ -2045,6 +2152,14 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				if (!defaultOverride) return;
 				const tr = t;
 				const ticket = ++actionTicket.current;
+				/* 第 4 轮 P2：这是乐观更新（先改 UI 再发请求），但失败/抛异常时没回滚，
+				   界面显示已恢复默认，磁盘上还是旧内容。两份都要还原。 */
+				const prevOverride = override;
+				const prevRef = overrideRef.current;
+				const rollback = () => {
+					overrideRef.current = prevRef;
+					setOverride(prevOverride);
+				};
 				overrideRef.current = defaultOverride;
 				setOverride(defaultOverride);
 				setPatchBusy(true);
@@ -2057,6 +2172,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					.then((d) => {
 						if (ticket !== actionTicket.current) return;
 						if (!d || !d.ok) {
+							rollback();
 							setNotice({ kind: "error", text: tr("err.save", { error: (d && d.error) || "" }) });
 							return;
 						}
@@ -2068,12 +2184,13 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					})
 					.catch((e) => {
 						if (ticket !== actionTicket.current) return;
+						rollback();
 						setNotice({ kind: "error", text: tr("err.save", { error: e.message }) });
 					})
 					.finally(() => {
 						if (ticket === actionTicket.current) setPatchBusy(false);
 					});
-			}, [defaultOverride, t]);
+			}, [defaultOverride, override, t]);
 
 			const waitHostAfterUninstall = useCallback((tr) => {
 				const started = Date.now();
@@ -2251,6 +2368,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				),
 				h("div", { className: "dshp-bar", "aria-hidden": "true" }, h("i", { style: { width: pct + "%" } })),
 				h(PatchGroups, { state: s }),
+				h(StudyStatusRow),
 				h(MatrixTable, { state: s }),
 				h(HooksDenySection, { onSaved: loadAll }),
 				h("div", { className: "dshp-row", style: { marginTop: 14 } },
@@ -2332,6 +2450,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 										return;
 									}
 									if (typeof d.content === "string") setOwnServers(d.content);
+									ownDirtyRef.current = false;
 									setNotice({
 										kind: "ok",
 										text: d.dropped > 0 ? t("saved.own.dropped", { n: d.dropped }) : t("saved.own"),
@@ -2344,7 +2463,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				h("textarea", {
 					className: "dshp-area",
 					value: ownServers,
-					onChange: (e) => setOwnServers(e.target.value),
+					onChange: (e) => { ownDirtyRef.current = true; setOwnServers(e.target.value); },
 					spellCheck: false,
 					rows: 4,
 					style: { minHeight: 96 },
@@ -2744,8 +2863,11 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						skillsApi("status").then(apply).catch(fail);
 					})
 					.catch(() => {
-						setOnBeta(false);
-						setSt(null);
+						/* 第 4 轮 P2：以前这里 setOnBeta(false) + setSt(null)，status 只要失败一次，
+						   整个技能面板就永久消失，没有提示也没有重试入口。现在保留面板、如实报错，
+						   并给一个「重新加载」按钮。 */
+						setOnBeta(true);
+						setSt({ ok: false, skills: [], error: tRef.current("err.skills", { error: "status 请求失败" }) });
 					});
 			}, []);
 
@@ -2863,7 +2985,12 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			if (!onBeta) return null;
 
 			let list;
-			if (!st) {
+			if (st && st.ok === false) {
+				list = h("div", { className: "dshp-empty" },
+					h("p", null, st.error || t("err.skills", { error: "" })),
+					h("button", { className: "dshp-btn", type: "button", onClick: () => loadStatus(), disabled: busy }, "重新加载"),
+				);
+			} else if (!st) {
 				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
 			} else if (!st.skills || st.skills.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
@@ -3338,7 +3465,11 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				}
 				fillComposer(inputActions, text);
 				hostSetDraft(sessionId, text);
-				filled = true;
+				/* filled 只在真的写进去了才置 true：以前无条件置 true，第一次写入失败（
+				   输入框还没挂载/被别的组件接管）后，下一次 tryFill 看到 current !== text
+				   就判定"用户改过"并 stopped，剩下的重试全被自己取消，草稿永远填不上。 */
+				const after = liveDraft(sessionId, inputActions);
+				filled = typeof after !== "string" || after === text;
 			};
 			for (const ms of FILL_DELAYS) timers.push(window.setTimeout(tryFill, ms));
 			return () => {
@@ -3664,13 +3795,14 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			const [menuPos, setMenuPos] = useState(null);
 
 			useEffect(() => {
-				if (!sessionId) return;
+				if (!sessionId) return undefined;
 				const armed = takeArmedFill(sessionId);
-				if (armed) {
-					scheduleComposerFill(sessionId, armed, inputActions);
-					return;
-				}
-				scheduleEchoClear(sessionId, inputActions);
+				/* 一定要把取消函数交回给 React：以前直接 return，定时器在切会话后仍活着，
+				   旧会话的回填会把新会话的输入框改掉。 */
+				const cleanup = armed
+					? scheduleComposerFill(sessionId, armed, inputActions)
+					: scheduleEchoClear(sessionId, inputActions);
+				return () => { if (typeof cleanup === "function") cleanup(); };
 			}, [sessionId, inputActions]);
 
 			useEffect(() => {
@@ -3768,9 +3900,11 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				try {
 					const data = await apiJson("/purge-ultra/rewind");
 					if (!data || !data.sessionId || !data.at || data.at <= rewindSeenAt) return;
-					rewindSeenAt = data.at;
 					const current = currentSessionId(sessions);
+					/* 第 4 轮 P2：原来先记 rewindSeenAt 再判会话归属，别的会话的回退事件
+					   被记成「已看过」，等用户切回那个会话时这条事件永远不会再处理。 */
 					if (current && current !== data.parentId) return;
+					rewindSeenAt = data.at;
 					const text = isPluginDraft(data.text) ? "" : (data.text || "");
 					armComposerFill(data.sessionId, text);
 					scheduleComposerFill(data.sessionId, text);
@@ -4348,7 +4482,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
     }
 
     /* 慢操作给足时间，其余 30s 就断：以前没有超时，宿主侧一卡，按钮就永远灰着。 */
-    const SLOW_OPS = new Set(['pocImport', 'exportBundle', 'exportBackups', 'pruneBackups', 'updateApply', 'reapply', 'revertAll', 'toolkitInstall', 'import'])
+    const SLOW_OPS = new Set(['pocImport', 'exportBundle', 'exportBackups', 'pruneBackups', 'updateApply', 'reapply', 'revertAll', 'toolkitInstall', 'import', 'probeSessions'])
     /* 扫描类按规模走，不设固定上限：网段一大 5 分钟根本不够，
        前端 abort 掉只会让人看着"超时"却不知道服务端还在扫。 */
     const SCAN_OPS = new Set(['probeTargets', 'scan'])
@@ -4446,29 +4580,56 @@ if (_armTimes.size > 64) {
     const fmt = (s) => (s ? String(s).replace('T', ' ').slice(0, 16) : '—')
     const shotCache = new Map()
     const shotLoading = new Map()
-    const shotSrc = (eng, id) => shotCache.get(eng + ':' + id) || null
+    /* 第 4 轮 P2：读取失败单独记，不再把空串当成功缓存，导致图永远刷不出来。 */
+    const shotFailed = new Set()
+    const notifyShotSubs = () => {
+      const snap = Object.assign({}, ui)
+      for (const f of Array.from(subs)) {
+        try { f(snap) } catch { /* ignore subscriber errors */ }
+      }
+    }
+    const shotSrc = (eng, id) => (shotCache.has(eng + ':' + id) ? shotCache.get(eng + ':' + id) : null)
     const loadShot = (eng, id) => {
       const key = eng + ':' + id
       if (shotCache.has(key) || shotLoading.has(key)) return
       const p = api({ op: 'shotData', engagement: eng, id: id }).then((r) => {
-        shotCache.set(key, r && r.base64 ? 'data:' + (r.mime || 'image/png') + ';base64,' + r.base64 : '')
-        shotLoading.delete(key)
-        const snap = Object.assign({}, ui)
-        for (const f of Array.from(subs)) {
-          try { f(snap) } catch { /* ignore subscriber errors */ }
+        if (!r || r.ok === false || !r.base64) {
+          /* 失败缓存 null（不是 ''），并标 failed，渲染占位、可手动重试。 */
+          shotCache.set(key, null)
+          shotFailed.add(key)
+          shotLoading.delete(key)
+          notifyShotSubs()
+          return
         }
-      }).catch(() => { shotLoading.delete(key) })
+        shotCache.set(key, 'data:' + (r.mime || 'image/png') + ';base64,' + r.base64)
+        shotFailed.delete(key)
+        shotLoading.delete(key)
+        notifyShotSubs()
+      }).catch(() => {
+        shotCache.set(key, null)
+        shotFailed.add(key)
+        shotLoading.delete(key)
+        notifyShotSubs()
+      })
       shotLoading.set(key, p)
     }
     const SHOT_KIND = { screenshot: '现场截图', card: '记录生成的证据摘录' }
     const ShotImage = ({ eng, shot, height }) => {
       const [zoom, setZoom] = React.useState(false)
+      const key = eng + ':' + shot.id
       const src = shotSrc(eng, shot.id)
-      if (src === null) { loadShot(eng, shot.id); }
+      const failed = shotFailed.has(key)
+      /* 失败时不再自动重发（否则与缓存守卫打架），只在真正没加载过且没失败时拉取。 */
+      if (src === null && !failed) { loadShot(eng, shot.id); }
       const card = shot.kind === 'card'
+      const retry = () => { shotFailed.delete(key); shotCache.delete(key); loadShot(eng, shot.id) }
       return h('div', { className: 'rt-shot' },
         src === null
-          ? h('div', { className: 'rt-shot-thumb rt-shot-loading', style: { height: (height || 96) + 'px' } }, '载入中…')
+          ? (failed
+            ? h('div', { className: 'rt-shot-thumb rt-shot-fail', style: { height: (height || 96) + 'px' } },
+                '截图丢失',
+                h('button', { className: 'rt-btn', style: { marginLeft: 8 }, onClick: retry }, '重试'))
+            : h('div', { className: 'rt-shot-thumb rt-shot-loading', style: { height: (height || 96) + 'px' } }, '载入中…'))
           : h('img', {
               className: 'rt-shot-thumb', src: src, alt: shot.label || ('证据 ' + shot.id),
               style: { height: (height || 96) + 'px', cursor: 'zoom-in' },
@@ -4665,8 +4826,14 @@ if (_armTimes.size > 64) {
       const [state, setState] = React.useState({ loading: false, error: null, total: 0, items: [] })
       const [domains, setDomains] = React.useState(null)
       const [web, setWeb] = React.useState(null)
+      /* 第 4 轮 P2：域名 / Web 两个子查询各自带序号。快速切 C 段、连点刷新时，
+         先发的旧请求可能后到，把新结果覆盖成上一段的数据（列表闪一下又变回去）。 */
+      const domSeq = React.useRef(0)
+      const webSeq = React.useRef(0)
       const [openId, setOpenId] = React.useState(null)
       const [detail, setDetail] = React.useState(null)
+      /* 第 4 轮 P2：详情加载失败要能看见、能重试，不能静默停在「加载中…」。 */
+      const [detailErr, setDetailErr] = React.useState(null)
       /* 左侧「外网 C 段 / 内网 C 段」两组各自折叠，状态按靶标记住 */
       const sideCollapse = useCollapse('assets-side:' + eng)
       const seq = React.useRef(0)
@@ -4698,26 +4865,36 @@ if (_armTimes.size > 64) {
 
       React.useEffect(() => {
         if (!eng || view !== 'domain') return
+        const my = ++domSeq.current
         setDomains(null)
         api({ op: 'domains', engagement: eng, cidr: cidr || undefined })
-          .then((r) => setDomains((r && r.items) || []), () => setDomains([]))
+          .then((r) => { if (my === domSeq.current) setDomains((r && r.items) || []) }, () => { if (my === domSeq.current) setDomains([]) })
       }, [eng, view, cidr, refreshKey])
 
       React.useEffect(() => {
         if (!eng || view !== 'web') return
+        const my = ++webSeq.current
         setWeb(null)
         api({ op: 'web', engagement: eng, cidr: cidr || undefined })
-          .then((r) => setWeb((r && r.items) || []), () => setWeb([]))
+          .then((r) => { if (my === webSeq.current) setWeb((r && r.items) || []) }, () => { if (my === webSeq.current) setWeb([]) })
       }, [eng, view, cidr, refreshKey])
 
 
+      /* 第 4 轮 P2：详情请求单独抽出来，toggleRow 与错误页「重试」共用。 */
+      const fetchDetail = (id) => {
+        setDetailErr(null)
+        api({ op: 'asset', engagement: eng, id: id }).then((r) => {
+          if (!r || r.ok === false || !r.asset) { setDetailErr((r && r.error) || '详情加载失败'); return }
+          /* 只在「仍是当前展开行」时落地，过期响应丢弃，避免详情串行。 */
+          setOpenId((cur) => { if (cur === id) setDetail(r.asset); return cur })
+        }, (e) => setDetailErr(String((e && e.message) || e)))
+      }
+      const retryDetail = (id) => { setDetail(null); fetchDetail(id) }
       const toggleRow = (id) => {
-        if (openId === id) { setOpenId(null); setDetail(null); return }
+        if (openId === id) { setOpenId(null); setDetail(null); setDetailErr(null); return }
         setOpenId(id)
         setDetail(null)
-        api({ op: 'asset', engagement: eng, id: id }).then((r) => {
-          if (r && r.ok && r.asset) setDetail(r.asset)
-        }, () => {})
+        fetchDetail(id)
       }
 
       const segs = (snapshot && snapshot.segments) || []
@@ -4955,7 +5132,11 @@ if (_armTimes.size > 64) {
                 h('div', { style: { margin: '6px 0 3px', fontWeight: 600 } }, '采集溯源（最近 8 条）'),
                 h('div', null, obsRows.length ? obsRows : '—'))
                 : null)
-          : h('div', null, '加载中…')
+          : (detailErr
+            ? h('div', { className: 'rt-err' },
+                detailErr,
+                h('button', { className: 'rt-btn', style: { marginLeft: 8 }, onClick: () => retryDetail(it.id) }, '重试'))
+            : h('div', null, '加载中…'))
         rowNodes.push(h('div', {
           key: 'd' + it.id, className: 'rt-row',
           style: { cursor: 'default', gridTemplateColumns: '1fr' },
@@ -5034,13 +5215,24 @@ if (_armTimes.size > 64) {
       React.useEffect(() => {
         if (!eng) return
         setData(null)
-        api({ op: 'discoveryTimeline', engagement: eng, limit: 200 })
+        /* 按天筛选走服务端：以前取最近 200 条再在前端过滤，可选的天来自全表聚合，
+           点老日期必然「这一天没有新增资产」。现在把 day 下推给 host，limit 只是
+           单日上限（500 = 后端 clampLimit 的上限）。 */
+        api({ op: 'discoveryTimeline', engagement: eng, limit: 500, day: day })
           .then((r) => { if (!r || r.ok === false) setErr((r && r.error) || '加载失败'); else { setErr(null); setData(r) } },
             (e) => setErr(String((e && e.message) || e)))
-      }, [eng, refreshKey])
+      }, [eng, refreshKey, day])
       if (err) return h('div', { className: 'rt-pane' }, h('div', { className: 'rt-err' }, err))
       if (!data) return h('div', { className: 'rt-empty' }, '加载中…')
-      const recent = (data.recent || []).filter((a) => day === '' || String(a.discovered_at || '').slice(0, 10) === day)
+      /* 服务端已按本地日期分桶（date(...,'localtime')），前端只做兜底格式化；
+         两边必须同一口径，否则 chip 数与列表永远对不上。 */
+      const localDayOf = (s) => {
+        const d = new Date(s)
+        if (Number.isNaN(d.getTime())) return String(s || '').slice(0, 10)
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      }
+      const recent = (data.recent || []).filter((a) => day === '' || localDayOf(a.discovered_at || a.first_seen) === day)
+      const dayTotal = day === '' ? 0 : Number(data.dayTotal || 0)
       return h('div', { className: 'rt-pane', style: { flex: 1, minHeight: 0 } },
         h('div', { className: 'rt-card' },
           h('h4', null, '资产发现时间线'),
@@ -5064,7 +5256,7 @@ if (_armTimes.size > 64) {
               h('div', { className: 'rt-seg-cidr' }, d.day),
               h('div', { className: 'rt-seg-meta' }, d.assets + ' 台 · 内 ' + d.internal + ' / 外 ' + d.external))))),
         h('div', { className: 'rt-card' },
-          h('h4', null, day ? day + ' 发现的资产（' + recent.length + '）' : '最近发现的资产（' + recent.length + '）'),
+          h('h4', null, day ? day + ' 发现的资产（' + recent.length + (dayTotal && dayTotal > recent.length ? ' / 该日共 ' + dayTotal + ' 台，仅列最近 ' + recent.length + ' 台' : '') + '）' : '最近发现的资产（' + recent.length + '）'),
           recent.length === 0 ? h('div', { className: 'rt-empty' }, '这一天没有新增资产。') : null,
           recent.map((a) => h('div', { key: a.id, className: 'rt-kv' },
             h('b', { className: 'rt-mono', style: { minWidth: 110 } },
@@ -5463,9 +5655,17 @@ if (_armTimes.size > 64) {
           }
           setState({ loading: false, error: null, total: r.total, items: r.items || [], stats: r.stats || null })
         }, (e) => setState({ loading: false, error: String((e && e.message) || e), total: 0, items: [], stats: null }))
-        api({ op: 'credentials', engagement: eng }).then((r) => setCreds((r && r.items) || []), () => {})
-        api({ op: 'access', engagement: eng }).then((r) => setAccesses((r && r.items) || []), () => {})
-        api({ op: 'attackFiles', engagement: eng }).then((r) => setFiles((r && r.items) || []), () => {})
+        /* 第 4 轮 P2：以前失败走 catch 静默，界面只剩「暂无」、错误被吞。区分失败与真空结果。 */
+        const pull = (req, setter, what) => api(req).then((r) => {
+          if (!r || r.ok === false) {
+            setState((s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + ((r && r.error) || '未知错误')) }))
+            return
+          }
+          setter(r.items || [])
+        }, (e) => setState((s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + String((e && e.message) || e)) })))
+        pull({ op: 'credentials', engagement: eng }, setCreds, '凭据')
+        pull({ op: 'access', engagement: eng }, setAccesses, '访问会话')
+        pull({ op: 'attackFiles', engagement: eng }, setFiles, '攻击文件')
       }
       React.useEffect(load, [eng, sev, status, qApplied, refreshKey])
 
@@ -5492,9 +5692,12 @@ if (_armTimes.size > 64) {
       }
 
       /* ── 结论行：只给结论，数字点一下就是筛选 ─────────────────────── */
-      const concl = (key, label, value, active, onClick) => h('span', Object.assign({
-        key: key, className: 'rt-concl-i' + (active ? ' on' : ''),
-      }, clickable(onClick, { label: '按「' + label + '」筛选（' + (value || 0) + '）', expanded: active })),
+      /* 第 4 轮 P2：onClick 为 null 时不挂 clickable，别再渲染成「看着能点、点了没反应」。 */
+      const concl = (key, label, value, active, onClick) => h('span',
+        onClick
+          ? Object.assign({ key: key, className: 'rt-concl-i' + (active ? ' on' : '') },
+              clickable(onClick, { label: '按「' + label + '」筛选（' + (value || 0) + '）', expanded: active }))
+          : { key: key, className: 'rt-concl-i' },
         h('b', null, String(value || 0)), h('span', null, label))
       const conclusion = h('div', { className: 'rt-concl' },
         concl('conf', '已确认', (stats.byStatus.confirmed || 0), status === 'confirmed', () => setStatus((v) => (v === 'confirmed' ? '' : 'confirmed'))),
@@ -5502,7 +5705,7 @@ if (_armTimes.size > 64) {
         concl('crit', '严重', (stats.bySeverity.critical || 0), sev === 'critical', () => setSev((v) => (v === 'critical' ? '' : 'critical'))),
         concl('high', '高危', (stats.bySeverity.high || 0), sev === 'high', () => setSev((v) => (v === 'high' ? '' : 'high'))),
         concl('med', '中危', (stats.bySeverity.medium || 0), sev === 'medium', () => setSev((v) => (v === 'medium' ? '' : 'medium'))),
-        concl('gain', '拿到权限', (stats.withGained || 0), false, () => {}),
+        concl('gain', '拿到权限', (stats.withGained || 0), false, null),
         h('div', { className: 'rt-spacer' }),
         h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
           '默认按目标聚合 · 共 ' + (stats.targetGroups || 0) + ' 个目标'))
@@ -6321,9 +6524,12 @@ if (_armTimes.size > 64) {
         setMsg(okFlag ? { ok: message } : { err: message })
       })
       const useIt = (row) => {
-        api({ op: 'pocUse', id: row.id, used_on: '控制台手动标记' }).then(() => {
-          setMsg({ ok: '已记一次复用：' + row.title })
+        /* 必须校验 ok：以前 .then 里不判 ok === false，后端拒绝（如 POC 不存在）也提示"已记一次复用"。
+           第 4 轮 P2：query() 一开头就 setMsg(null)，先提示再刷新会把提示自己冲掉 —— 改成先刷新、后提示。 */
+        api({ op: 'pocUse', id: row.id, used_on: '控制台手动标记' }).then((r) => {
+          if (!r || r.ok === false) { setMsg({ err: (r && r.error) || '记复用失败' }); return }
           query()
+          setMsg({ ok: '已记一次复用：' + row.title })
         }, (e) => setMsg({ err: String((e && e.message) || e) }))
       }
 
@@ -6514,7 +6720,7 @@ if (_armTimes.size > 64) {
           data !== null && !items.length && !tplItems.length
             ? h('div', { className: 'rt-empty' },
                 h('div', null,
-                  q || kind || verifiedOnly
+                  q || kind || verifiedOnly || category || engagement || assetTarget
                     ? '没有命中：换个关键字再试，或去互联网找 / 自己手搓后回填。'
                     : (tpl.total
                       ? ('POC/EXP 库还是空的；本机已有 ' + tpl.total + ' 个 nuclei 模板，但这一页没有列出来。请完全退出后重新打开客户端。')
@@ -6572,6 +6778,17 @@ if (_armTimes.size > 64) {
       const save = () => {
         if (!draft) return
         setBusy(true); setMsg(null)
+        /* 第 4 轮 P2：以前无条件写 envAdaptSkip:false —— 用户点过「确认暂不配置」，
+           再回来随手点保存，就算什么都没填，那个决定也被抹掉，重启后又弹提示。
+           只有真的填了内容才认为用户改主意了。 */
+        const prevSkip = Boolean(data && data.config && data.config.envAdaptSkip)
+        const hasContent = Boolean(
+          String(draft.toolkitDir || '').trim()
+          || String(draft.nucleiTemplatesDir || '').trim()
+          || String(draft.binDirsText || '').trim()
+          || Object.values(draft.env || {}).some((v) => String(v || '').trim())
+          || Object.values(draft.tools || {}).some((v) => String(v || '').trim())
+        )
         const config = {
           platform: draft.platform,
           toolkitDir: draft.toolkitDir,
@@ -6581,7 +6798,7 @@ if (_armTimes.size > 64) {
           env: draft.env,
           notes: draft.notes,
           envAdaptConfigured: true,
-          envAdaptSkip: false,
+          envAdaptSkip: prevSkip ? !hasContent : false,
         }
         api({ op: 'platformConfigSave', config }).then((r) => {
           setBusy(false)
@@ -6808,7 +7025,8 @@ if (_armTimes.size > 64) {
         }, (e) => { setBusy(false); setMsg({ err: String((e && e.message) || e) }) })
       }
 
-      const summary = (data && data.summary) || { achievedPoints: 0, pointCount: 0, hitPointCount: 0, hitCount: 0, selfCreatedHits: 0, serviceCappedHits: 0 }
+      /* 第 4 轮 P2：兜底对象以前没有 countedHits，数据没回来时面板上会印出 "命中 undefined 次"。 */
+      const summary = (data && data.summary) || { achievedPoints: 0, pointCount: 0, hitPointCount: 0, hitCount: 0, countedHits: 0, selfCreatedHits: 0, serviceCappedHits: 0 }
       const items = (data && data.items) || []
 
       /* 按合并版的 8 个类别分组渲染（后端 ruleGroups 已排好序、组内按分值升序）。
@@ -7120,9 +7338,19 @@ if (_armTimes.size > 64) {
           if (!r || r.ok === false) { setErr((r && r.error) || '读取失败'); return }
           setErr(null); setData(r); setAt(new Date())
         }, (e) => { if (my === seq.current) setErr(String((e && e.message) || e)) })
-          .finally(() => { if (my === seq.current) inflight.current = false })
+          /* 第 3 轮审查 H2：过期请求也必须复位 inflight。
+             以前只在 my === seq.current 时复位，而切靶标恰好让在途请求变成"过期"，
+             于是 inflight 永久为 true，5 秒轮询每次早退，只能整页重载。 */
+          .finally(() => { inflight.current = false })
       }
-      React.useEffect(() => { seq.current += 1; load() }, [eng, refreshKey])
+      /* 第 4 轮 P2：切靶标时旧在途请求已作废，复位 inflight 并清空旧数据，
+         否则 load() 被在途守卫早退、卡片停在上一个靶标的资产上。 */
+      React.useEffect(() => {
+        seq.current += 1
+        inflight.current = false
+        setData(null); setAt(null); setErr(null)
+        load()
+      }, [eng, refreshKey])
       React.useEffect(() => {
         if (!eng || !auto) return undefined
         const timer = setInterval(load, 5000)
@@ -7260,7 +7488,11 @@ if (_armTimes.size > 64) {
           if (!r || r.ok === false) { setMsg({ err: (r && r.error) || '检测失败' }); load(); return }
           const on = (r.webshells || []).filter((x) => x.status === 'online').length
           const act = (r.tunnels || []).filter((x) => x.status === 'active').length
-          setMsg({ ok: '检测完成：WebShell 在线 ' + on + '/' + (r.webshells || []).length + '，隧道可用 ' + act + '/' + (r.tunnels || []).length })
+          /* 后端已改成并发探测，耗时基本等于最慢一条；把实际用时也报出来，
+             免得再有人以为「点了没反应」。 */
+          const took = Number(r.elapsedMs)
+          setMsg({ ok: '检测完成：WebShell 在线 ' + on + '/' + (r.webshells || []).length + '，隧道可用 ' + act + '/' + (r.tunnels || []).length
+            + (Number.isFinite(took) && took >= 0 ? '（用时 ' + (took < 1000 ? took + ' ms' : (took / 1000).toFixed(1) + ' s') + '）' : '') })
           load()
         }, (e) => { setBusy(false); setMsg({ err: String((e && e.message) || e) }) })
       }
@@ -7632,13 +7864,18 @@ if (_armTimes.size > 64) {
           if (!r || r.ok === false) { setMsg({ err: (r && r.error) || '更新失败' }); return }
           setMsg({ ok: '已安装 ' + (r.installed || '') + '，正在重启当前宿主…' })
           /* 重启会断开这个页面：倒计时提示用户稍后刷新 */
+          /* L2（第 3 轮审查）：interval 的句柄必须存进 countdownRef。
+             以前只存在局部 const t 里，卸载 effect 的 clearCountdown 是空操作，
+             切走页签后倒计时照样跑到 0 并 location.reload()。 */
+          clearCountdown()
           setCountdown(6)
           const t = setInterval(() => {
             setCountdown((n) => {
-              if (n <= 1) { clearInterval(t); window.location.reload(); return 0 }
+              if (n <= 1) { clearInterval(t); countdownRef.current = null; window.location.reload(); return 0 }
               return n - 1
             })
           }, 1000)
+          countdownRef.current = t
         }, (e) => { setBusy(false); setMsg({ err: String((e && e.message) || e) }) })
       }
 
@@ -7785,20 +8022,41 @@ if (_armTimes.size > 64) {
         return () => window.removeEventListener('resize', onResize)
       }, [embedded])
 
+      /* 快照请求序号：快速切换靶标时，先发的请求可能后返回，把上一个靶标的资产
+         盖到新靶标上（右侧表格显示错靶标）。每次发请求 +1，回来时对不上就丢弃。 */
+      const snapSeq = React.useRef(0)
       const loadSnapshot = (id) => {
-        if (!id) { setSnapshot(null); return }
+        if (!id) { snapSeq.current += 1; setSnapshot(null); return }
+        const seq = snapSeq.current + 1
+        snapSeq.current = seq
         api({ op: 'snapshot', engagement: id }).then((r) => {
+          if (seq !== snapSeq.current) return /* 过期响应：靶标已经换了 */
           if (!r || r.ok === false) { setErr((r && r.error) || '加载失败'); return }
           setErr(null)
           setSnapshot(r)
-        }, (e) => setErr(String((e && e.message) || e)))
+        }, (e) => {
+          if (seq !== snapSeq.current) return
+          setErr(String((e && e.message) || e))
+        })
+      }
+
+      /* bootstrap 失败时**保留**原有靶标名册：以前无条件 setEngagements((b&&b.engagements)||[])，
+         一次失败就把下拉清空，看着像"靶标全没了"。 */
+      const applyBootstrap = (b) => {
+        if (!b || b.ok === false) {
+          setErr((b && b.error) || '刷新靶标名册失败（已保留当前列表）')
+          return false
+        }
+        setErr(null)
+        setEngagements(b.engagements || [])
+        return true
       }
 
       const refreshList = (selectId) => {
         api({ op: 'bootstrap' }).then((b) => {
-          setEngagements((b && b.engagements) || [])
+          if (!applyBootstrap(b)) { if (selectId) { setEng(selectId); loadSnapshot(selectId) } return }
           if (selectId) { setEng(selectId); loadSnapshot(selectId) }
-        }, () => {})
+        }, (e) => setErr(String((e && e.message) || e)))
       }
 
       React.useEffect(() => {
@@ -7826,9 +8084,16 @@ if (_armTimes.size > 64) {
       const refreshAll = () => {
         setRefreshKey((k) => k + 1)
         api({ op: 'bootstrap' }).then((b) => {
-          setEngagements((b && b.engagements) || [])
+          /* 第 4 轮 P1：首次 bootstrap 失败时 eng 是 null，以前这里只重拉快照、不选靶标，
+             点「刷新」永远停在错误页（唯一自救途径是重开客户端）。补一次自动选靶标。 */
+          applyBootstrap(b)
+          const id = eng || (b && b.current) || (b && b.engagements && b.engagements[0] && b.engagements[0].id) || null
+          if (id) { if (!eng) setEng(id); loadSnapshot(id) }
+        }, (e) => {
+          /* 失败也要刷新当前靶标并如实报错（以前吞掉异常当成成功）。 */
+          setErr(String((e && e.message) || e))
           if (eng) loadSnapshot(eng)
-        }, () => { if (eng) loadSnapshot(eng) })
+        })
       }
 
       const trackPointer = (e, move) => {
@@ -9234,7 +9499,16 @@ if (_armTimes.size > 64) {
 				swiped.current = false;
 				try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
 				clearHold();
-				hold.current = setTimeout(() => { hold.current = null; const d = drag.current; if (d && !d.moved) openClean(); }, 650);
+				hold.current = setTimeout(() => {
+					hold.current = null;
+					const d = drag.current;
+					if (d && !d.moved) {
+						/* 第 4 轮 P2：长按打开清洗页后，松手浏览器还会派发一次 click，
+						   260ms 后把刚打开的面板又 toggle 关掉。这里把这次 click 标成「已消费」。 */
+						swiped.current = true;
+						openClean();
+					}
+				}, 650);
 			};
 			const onPointerMove = (e) => {
 				const d = drag.current;
@@ -9353,8 +9627,12 @@ if (_armTimes.size > 64) {
 			const [host, setHost] = useState(null);
 			/* 默认关掉：右下角圆球已经是同一个入口，包名贴在输入框上方太显眼。
 			   想恢复就 localStorage.setItem("purge-ultra.hero-chip", "1") 再刷新。 */
-			let heroChipOff = false;
-			try { heroChipOff = typeof window !== "undefined" && window.localStorage.getItem("purge-ultra.hero-chip") === "0"; } catch { /* ignore */ }
+			/* 第 4 轮 P2：判断以前写成 === "0"，而默认是「关」—— 没写过 key 的人照样渲染。
+			   改成「只有显式写 "1" 才开」。 */
+			let heroChipOff = true;
+			try {
+				heroChipOff = typeof window === "undefined" || window.localStorage.getItem("purge-ultra.hero-chip") !== "1";
+			} catch { heroChipOff = true; }
 			/* useEffect 必须在 early return 之前注册（hooks 顺序稳定）。 */
 			useEffect(() => {
 				if (heroChipOff) return undefined;

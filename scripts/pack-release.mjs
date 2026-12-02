@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/pack-release.mjs");
 /**
  * pack-release.mjs —— 发布打包（纯 Node，无外部 zip 依赖）
  *
@@ -145,6 +147,13 @@ function zipFile(rel, buf) {
   };
 }
 
+/** 只读内容扫描：逐文件读入并跑敏感串检查，不写任何东西。--scan-only 与正式打包都先跑它。 */
+function runScan(files) {
+  for (const rel of files) {
+    scanContent(rel, fs.readFileSync(path.join(ROOT, rel)));
+  }
+}
+
 function buildZip(files) {
   const parts = [];
   const centrals = [];
@@ -179,18 +188,24 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const files = listFiles();
+// 统一 UTF-16 排序，与 rebuild-manifest/release 同键序，避免 git 与 readdir 口径产生无意义 diff。
+const files = listFiles().sort();
 if (!files.length) throw new Error("文件清单为空");
+
+// 只读扫描先跑（无论是否 scan-only），命中敏感串即抛错中止。
+runScan(files);
+
+if (args.scanOnly) {
+  // 只扫不写：不碰 README / MANIFEST / zip，保证工作树零改动。
+  console.log(`扫描通过：${files.length} 个文件，未命中内部台账/敏感内容；未写入任何文件。`);
+  process.exit(0);
+}
+
 const readmeChanged = syncReadmeVersion(ROOT, VERSION);
 console.log(readmeChanged.length ? `README 版本已同步：${readmeChanged.join(", ")}` : "README 版本已是最新，无需改动");
 const manifest = buildManifest(files);
 fs.writeFileSync(path.join(ROOT, "MANIFEST.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
 console.log(`MANIFEST 已重建：${files.length} 个文件`);
-
-if (args.scanOnly) {
-  console.log("扫描通过：没有命中内部台账/敏感内容。");
-  process.exit(0);
-}
 
 const zip = buildZip(files);
 fs.mkdirSync(path.resolve(ROOT, args.out), { recursive: true });

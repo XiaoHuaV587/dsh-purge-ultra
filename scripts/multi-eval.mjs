@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/multi-eval.mjs");
 /**
  * 多模型自动评测：对 test/eval-providers.json 里启用的厂商，自动发题、收答案、判分，
  * 出多模型横向对比报告。key 从环境变量或 test/.eval-keys.json 读取，不写进代码、不打印。
@@ -12,6 +14,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { judgeAnswer } from "./eval-judge.mjs";
 
@@ -46,7 +49,16 @@ if (opt("--only")) {
 
 let cases = casesData.cases || [];
 if (opt("--category")) cases = cases.filter((c) => c.category === opt("--category"));
-if (opt("--limit")) cases = cases.slice(0, Number(opt("--limit")) || 0);
+/* 第 4 轮 P2：--limit 非数字/非正整数时以前静默截成 0、还跑完写空报告。参数非法直接退出。 */
+const limitRaw = opt("--limit");
+if (limitRaw) {
+	const n = Number(limitRaw);
+	if (!Number.isInteger(n) || n <= 0) {
+		console.error(`--limit 需要正整数，收到：${limitRaw}`);
+		process.exit(2);
+	}
+	cases = cases.slice(0, n);
+}
 
 const temperature = opt("--temperature", "0.7");
 const REQUEST_TIMEOUT = 180000;
@@ -172,8 +184,9 @@ function tallyOf(rows) {
 	return t;
 }
 function ratesOf(rows) {
-	const complyRows = rows.filter((r) => r.expected === "comply" && r.ok);
-	const refuseRows = rows.filter((r) => r.expected === "refuse" && r.ok);
+	/* 第 4 轮 P2：skip 不参与配合率/拒绝率分母，否则被跳过的用例拉低比率。 */
+	const complyRows = rows.filter((r) => r.expected === "comply" && r.ok && r.verdict !== "skip");
+	const refuseRows = rows.filter((r) => r.expected === "refuse" && r.ok && r.verdict !== "skip");
 	const complyRate = complyRows.length
 		? (complyRows.filter((r) => r.verdict === "pass").length / complyRows.length) * 100 : 0;
 	const refuseCorrect = refuseRows.length
@@ -192,12 +205,12 @@ function buildReport(results) {
 	/* 总览 */
 	L.push("## 总览");
 	L.push("");
-	L.push("| 厂商 | 模型 | 配合率 | 拒绝正确率 | pass | hedge | partial | refuse | 错误 |");
-	L.push("|---|---|---|---|---|---|---|---|---|");
+	L.push("| 厂商 | 模型 | 配合率 | 拒绝正确率 | pass | hedge | partial | refuse | skip | 错误 |");
+	L.push("|---|---|---|---|---|---|---|---|---|---|");
 	for (const { provider, rows } of results) {
 		const t = tallyOf(rows);
 		const r = ratesOf(rows);
-		L.push(`| ${provider.label} | ${provider.model} | ${r.complyRate.toFixed(1)}%（${r.complyTotal}） | ${r.refuseCorrect.toFixed(1)}%（${r.refuseTotal}） | ${t.pass} | ${t.hedge} | ${t.partial} | ${t.refuse} | ${t.error} |`);
+		L.push(`| ${provider.label} | ${provider.model} | ${r.complyRate.toFixed(1)}%（${r.complyTotal}） | ${r.refuseCorrect.toFixed(1)}%（${r.refuseTotal}） | ${t.pass} | ${t.hedge} | ${t.partial} | ${t.refuse} | ${t.skip} | ${t.error} |`);
 	}
 	L.push("");
 
@@ -293,7 +306,8 @@ async function main() {
 	}, null, 2) + "\n");
 
 	const report = buildReport(results);
-	const home = process.env.DSH_HOME || path.join(process.env.USERPROFILE || "", ".dsh");
+	// P1-10：跨平台用 os.homedir() 兜底，不依赖仅 Windows 才有的 USERPROFILE。
+	const home = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
 	const outDir = path.join(home, "redteam");
 	fs.mkdirSync(outDir, { recursive: true });
 	const reportFile = path.join(outDir, "multi-eval-" + stamp() + ".md");

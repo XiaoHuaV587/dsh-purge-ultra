@@ -39,20 +39,131 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG = "dsh-purge-ultra";
+/* M7（第 3 轮审查）：profile 的 package.json 必须原子写 —— 以前是裸 writeFileSync，
+   断电/崩溃留半截 JSON，下次 --remove 连解析都过不了就直接中止。
+   同目录写 tmp 再 rename，Windows/Unix 都是同一目录内的原子替换。 */
+function writeFileAtomic(fp, content) {
+  const tmp = fp + ".tmp-" + process.pid + "-" + Date.now();
+  try {
+    fs.writeFileSync(tmp, content, "utf8");
+    fs.renameSync(tmp, fp);
+  } catch (e) {
+    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    throw e;
+  }
+}
 const argv = process.argv.slice(2);
 const DRY = argv.includes("--dry-run");
 const REMOVE = argv.includes("--remove") || argv.includes("--uninstall"); /* --uninstall 作别名 */
 const PURGE = argv.includes("--purge");
+/* --purge-backups：连集中备份（唯一的宿主回滚源）一起删。默认保留。 */
+const PURGE_BACKUPS = argv.includes("--purge-backups");
+/* r7fix3：--purge 被兄弟 profile 引用时会硬拦；给一个显式出口。 */
+const FORCE_PURGE = argv.includes("--force-purge");
 /* --bootstrap：装完顺手把"能自动做的"都做了（工具链 + 知识库），并列出还差的两步。 */
 const argBootstrap = argv.includes("--bootstrap");
 const argNoToolkit = argv.includes("--no-toolkit");
 const argNoPocs = argv.includes("--no-pocs");
 
+/* P1-1：--help 与未知参数以前一律静默忽略——`node install.mjs --help` 会直接开始安装，
+   拼错的参数也一样。安装是不可逆动作，先在这里挡住。 */
+const HELP_FLAGS = new Set(["--help", "-h", "help"]);
+const INSTALL_KNOWN_FLAGS = new Set([
+  "--help", "-h", "--profile", "--ai-base", "--dry-run", "--remove", "--uninstall",
+  "--purge", "--purge-backups", "--force-purge", "--bootstrap", "--no-toolkit", "--no-pocs", "--force", "--strict", "--test-fault",
+]);
+if (argv.some((a) => HELP_FLAGS.has(a))) {
+  printInstallHelp();
+  process.exit(0);
+}
+/* 带值参数可以用 `--x=y`；布尔开关不行 —— 以前 --dry-run=1 能过白名单，
+   但 argv.includes("--dry-run") 为 false，于是"演练"直接变成真实安装。 */
+/* 第 6 轮 B6：--dest 已从名单里摘掉 —— 它既不在已知开关里，也没有任何代码读它，
+   留着只会让 `--dest=x` 绕过第一道白名单、再被第二道拒掉，报错指向莫名其妙。
+   要装到别处只认 DSH_HOME（findHome）这一条路。 */
+const INSTALL_VALUE_FLAGS = new Set(["--profile", "--ai-base"]);
+const badEqFlags = argv.filter((a) => a.startsWith("--") && a.includes("=") && !INSTALL_VALUE_FLAGS.has(a.split("=")[0]));
+if (badEqFlags.length > 0) {
+  console.error("[ERROR] 这些开关不接受 `=值` 写法：" + badEqFlags.join(" "));
+  console.error("  布尔开关只写参数本身，例如：node install.mjs --dry-run");
+  process.exit(2);
+}
+const unknownFlags = argv.filter((a) => /^-{1,2}[^\s]/.test(a) && !INSTALL_KNOWN_FLAGS.has(a.split("=")[0]));
+if (unknownFlags.length > 0) {
+  console.error("[ERROR] 无法识别的参数：" + unknownFlags.join(" "));
+  console.error("  用 node install.mjs --help 看可用参数。");
+  process.exit(2);
+}
+
+/* S2：组合参数校验。--purge/--purge-backups 只在 --remove 分支里被读取，
+   裸着传会被静默忽略、然后走完整安装——用户以为在卸载，实际在装，还可能覆盖现场。 */
+if ((PURGE || PURGE_BACKUPS || FORCE_PURGE) && !REMOVE) {
+  console.error("[ERROR] --purge / --purge-backups / --force-purge 只能配合 --remove 使用");
+  console.error("  例：node install.mjs --remove --purge");
+  console.error("  例：node install.mjs --remove --purge --purge-backups");
+  process.exit(2);
+}
+/* r7fix5：--force-purge 只在 --purge 分支里被读取，裸着传等于没生效。 */
+if (FORCE_PURGE && !PURGE) {
+  console.error("[ERROR] --force-purge 只能配合 --remove --purge 使用");
+  console.error("  例：node install.mjs --remove --purge --force-purge");
+  process.exit(2);
+}
+/* 同理：--no-toolkit / --no-pocs 只在 --bootstrap 分支里被读取。 */
+if ((argNoToolkit || argNoPocs) && !argBootstrap) {
+  console.error("[ERROR] --no-toolkit / --no-pocs 只能配合 --bootstrap 使用");
+  console.error("  例：node install.mjs --bootstrap --no-toolkit");
+  process.exit(2);
+}
+function printInstallHelp() {
+  console.log([
+    "purge-ultra 安装器 / installer",
+    "",
+    "用法 / usage:",
+    "  node install.mjs                  自动探测 profile 并安装",
+    "  node install.mjs --profile web    指定 profile（desktop / web）",
+    "  node install.mjs --dry-run        只看计划，不写任何文件",
+    "  node install.mjs --remove         从 profile 摘除（不动已打的宿主补丁）",
+    "  node install.mjs --remove --purge 摘除并删掉插件目录与状态目录",
+    "",
+    "参数:",
+    "  --profile <name>   目标 profile；= 写法也认（--profile=web）",
+    "  --ai-base <path>   宿主的 @deepseek-ai 目录，跳过自动探测（= 写法也认）",
+    "  --dry-run          不写任何文件",
+    "  --remove           卸载插件（--uninstall 同义）",
+    "  --purge            配合 --remove：删插件目录与状态目录（保留宿主回滚源）",
+    "  --purge-backups    配合 --purge：连集中备份（唯一的宿主回滚源）一起删",
+  "  --force-purge      配合 --remove --purge：其他 profile 仍引用时也删共享插件树（会把它们弄成悬空）",
+    "  --force            跳过包完整性/版本窗口校验（危险）",
+    "  --strict           严格模式：清单外文件、版本窗口越界都直接拦",
+    "  --bootstrap        装完补齐工具链与知识库",
+    "  --no-toolkit       配合 --bootstrap：不装工具链",
+    "  --no-pocs          配合 --bootstrap：不拉知识库",
+    "  -h, --help         显示本帮助",
+  ].join("\n"));
+}
+
+/* r7fix2 L2：重复给 --profile 时以前静默用第一个（install.ps1 的 -Profile 会被 -Args 里的值吞掉）。 */
+{
+  const given = argv.filter((a) => a === "--profile" || a.startsWith("--profile=")).length;
+  if (given > 1) {
+    console.error("[ERROR] --profile 只能给一次（收到 " + given + " 次）。");
+    console.error("  例：node install.mjs --profile desktop");
+    process.exit(2);
+  }
+}
+
 const argProfile = (() => {
     /* 支持 --profile=x 与 --profile x；缺值时明确报错，不再静默退回自动探测
      （那会让用户以为指定了目标，实际装到别的 profile）。 */
   const eq = argv.find((a) => a.startsWith("--profile="));
-  if (eq) return eq.slice("--profile=".length);
+  if (eq) {
+    const v = eq.slice("--profile=".length).trim();
+    /* `--profile=` 空值以前静默退回自动探测：用户以为指定了目标，实际装到「唯一挂着 dsh-base 的
+       那个 profile」。与 `--profile` 缺值同口径，直接报错。 */
+    if (!v) throw new Error("--profile= 缺少值（例：--profile=web）");
+    return v;
+  }
   const i = argv.indexOf("--profile");
   if (i >= 0) {
     const v = argv[i + 1];
@@ -192,7 +303,13 @@ const warn = (s) => log("  ! " + s);
 const say = (s) => log("  · " + s);
 
 function findHome() {
-  if (process.env.DSH_HOME && fs.existsSync(process.env.DSH_HOME)) return process.env.DSH_HOME;
+  /* 第 4 轮 P2：DSH_HOME 指向还不存在的目录时，以前被静默忽略（因为带了 existsSync），
+     用户以为装到了指定位置，实际落在 ~/.dsh。显式给了就用它，并说一句会自动创建。 */
+  const envHome = String(process.env.DSH_HOME || "").trim();
+  if (envHome) {
+    if (!fs.existsSync(envHome)) warn(`DSH_HOME=${envHome} 还不存在，按这个路径安装（会自动创建）`);
+    return envHome;
+  }
   for (const c of [path.join(os.homedir(), ".dsh"), path.join(os.homedir(), "AppData", "Roaming", ".dsh")]) {
     if (fs.existsSync(c)) return c;
   }
@@ -219,7 +336,9 @@ function profileScore(dir) {
   } catch { return null; }
 }
 
-  if (!DRY && !argv.includes("--remove") && !argv.includes("--uninstall")) assertExplicitProfile();
+  /* 第 4 轮 P2：--dry-run 以前绕过 assertExplicitProfile，对不存在的 profile 也报「预演成功」。
+     预演同样要说实话，存在性校验照做（只是不做写入）。 */
+  if (!argv.includes("--remove") && !argv.includes("--uninstall")) assertExplicitProfile();
   else if (argProfile) assertProfileContained(path.join(HOME, "profiles", argProfile));
 function pickProfile() {
   const root = path.join(HOME, "profiles");
@@ -254,14 +373,81 @@ function pickProfile() {
     others,
   };
 }
+
+/* r7 H2：扫描除当前 profile 外的所有 profile，找出仍引用本插件的。
+   插件目录是共享物理树，只要还有一个 profile 在用，--purge 就不能删它。
+   三种引用都算：dependencies、dsh.profile.bundles、node_modules 挂载；
+   兄弟 profile 的 package.json 读不出来/解析失败时 fail-closed（无法确认就先拦）。 */
+function profilesStillUsing(exceptName) {
+  const root = path.join(HOME, "profiles");
+  let names = [];
+  try {
+    names = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+  } catch { return []; }
+  const users = [];
+  for (const name of names) {
+    if (name === exceptName) continue;
+    const dir = path.join(root, name);
+    let referenced = false;
+    let reason = "";
+    let pjOk = false;
+    try {
+      const pj = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8").replace(/^\uFEFF/, ""));
+      pjOk = true;
+      if (pj && typeof pj === "object" && !Array.isArray(pj)) {
+        if (Object.keys(pj.dependencies || {}).includes(PKG)) { referenced = true; reason = "仍在 dependencies 中引用"; }
+        if (Array.isArray(pj?.dsh?.profile?.bundles) && pj.dsh.profile.bundles.includes(PKG)) {
+          referenced = true; reason = reason || "仍在 dsh.profile.bundles 中引用";
+        }
+      }
+    } catch (e) {
+      if (e && e.code !== "ENOENT") { users.push({ name, reason: "package.json 无法解析，无法确认是否引用" }); continue; }
+    }
+    try {
+      if (fs.existsSync(path.join(dir, "node_modules", PKG))) {
+        referenced = true; reason = reason || "node_modules 挂载仍在";
+      }
+    } catch { /* ignore */ }
+    if (referenced) users.push({ name, reason: reason || "仍在引用" });
+    else if (!pjOk) { /* ENOENT：无 package.json 又无挂载，不算使用者 */ }
+  }
+  return users;
+}
 /** 显式 --profile 不允许跑出 $DSH_HOME/profiles：以前只查"有没有 package.json"，
-    于是 --profile ../../x 能写到 home 之外的任意目录（--remove 更是直接改别人文件）。 */
+    于是 --profile ../../x 能写到 home 之外的任意目录（--remove 更是直接改别人文件）。
+    第 6 轮 A8：只做 path.resolve 前缀比较挡不住软链/junction ——
+    profiles\evil 是个指向 /tmp/outside 的链接时，写入会落到树外。
+    所以：目标本身是软链直接拒；否则比"最近存在祖先的 realpath + 剩余段"。 */
 function assertProfileContained(dir) {
   const base = path.resolve(HOME, "profiles");
   const p = path.resolve(dir);
-  if (p === base || p.startsWith(base + path.sep)) return;
-  console.error(`拒绝对 profile 目录外的东西动手：${p}\n  profile 必须在 ${base} 之下。`);
-  process.exit(2);
+  const bail = (msg) => {
+    console.error(`拒绝对 profile 目录外的东西动手：${msg}\n  profile 必须在 ${base} 之下，且不能是软链（symbolic link / junction）。`);
+    process.exit(2);
+  };
+  if (!(p === base || p.startsWith(base + path.sep))) bail(p);
+  try {
+    if (fs.lstatSync(p).isSymbolicLink()) bail(`${p} 是软链`);
+  } catch { /* 不存在就走下面的 realpath 拼接 */ }
+  const realish = (target) => {
+    let cur = target;
+    const rest = [];
+    for (let i = 0; i < 40; i += 1) {
+      if (fs.existsSync(cur)) break;
+      rest.unshift(path.basename(cur));
+      const up = path.dirname(cur);
+      if (up === cur) break;
+      cur = up;
+    }
+    try {
+      const r = fs.realpathSync(cur);
+      return rest.length ? path.join(r, ...rest) : r;
+    } catch { return path.resolve(target); }
+  };
+  const rb = realish(base);
+  const rp = realish(p);
+  if (rp === rb || rp.startsWith(rb + path.sep)) return;
+  bail(`${rp}（软链/symbolic 解析后）不在 ${rb} 内`);
 }
 
 /** 显式 --profile 必须是已存在的 DSH profile，否则报错（避免装到别人的 profile 里）。 */
@@ -351,7 +537,11 @@ function copyDir(src, dst) {
     if (srcCount === 0) throw new Error("copyDir：源目录为空，已放弃（" + src + "）");
     if (fs.existsSync(dst)) {
       try { fs.renameSync(dst, aside); movedAside = aside; }
-      catch { /* 改不动就退回删除（此时 tmp 已完整，删旧可接受） */ fs.rmSync(dst, { recursive: true, force: true }); }
+      catch (e) {
+        /* P0-2：改名失败（宿主占用/锁，EBUSY/EPERM）绝不能顺手 rmSync 删旧目录——
+           删成功再就位失败则旧目录彻底消失、不可回滚。tmp 还没就位，此时中止是零损失。 */
+        throw new Error(`旧目录无法让位（${(e && (e.code || e.message)) || e}），已中止，未改动任何东西：${dst}`);
+      }
     }
     fs.renameSync(tmp, dst);
   } catch (e) {
@@ -413,6 +603,21 @@ if (REMOVE) {
     warn("dry-run：--remove 不改任何东西（profile 依赖/bundles 与插件目录都不会动）");
     process.exit(0);
   }
+  /* r7 H2：删共享插件树之前，先确认没有别的 profile 还在用。
+     有使用者就一个文件都不动，直接非零退出。 */
+  if (PURGE) {
+    const otherUsers = profilesStillUsing(P.name);
+    if (otherUsers.length) {
+      for (const u of otherUsers) {
+        warn(`profile「${u.name}」${u.reason}，共享插件树必须保留：${DEST}`);
+      }
+      if (!FORCE_PURGE) {
+        warn(`已中止，未改动任何文件。要继续删目录，请先对这些 profile 执行 --remove（--profile <name> --remove），再回来 --purge；或加 --force-purge 强制删。`);
+        process.exit(1);
+      }
+      warn(`已按 --force-purge 继续：上面这些 profile 的挂载会变成悬空链接。`);
+    }
+  }
   let removeFailed = false;
   /* ── 第一步：profile 的 package.json ────────────────────────────────
      必须放在任何删文件动作**之前**。以前顺序是「删目录 → 卸挂载 → 写 profile」，
@@ -439,29 +644,67 @@ if (REMOVE) {
         pj.dsh.profile.bundles = pj.dsh.profile.bundles.filter((b) => b !== PKG);
       }
     }
-    fs.writeFileSync(pjPath, JSON.stringify(pj, null, 2) + "\n");
+    writeFileAtomic(pjPath, JSON.stringify(pj, null, 2) + "\n");
     done(`已从 ${P.name} 摘除（宿主补丁未回滚，要回滚用 bin/purge-ultra.js --revert）`);
   } catch (e) {
     warn("profile 写入失败: " + e.message + "（未删除任何文件，可修复后重试）");
     process.exit(1);
   }
   /* ── 第二步：拆目录（只有显式 --purge 才删源目录）────────────────── */
-  if (fs.existsSync(DEST)) {
-    if (PURGE) {
-      /* 只删 DEST 会留下 plugins/<name>.old-<ts> 与 $DSH_HOME/<name> 状态目录，
-         界面卸载会清后者，两条路径结果不一致。这里补齐。 */
+  if (PURGE) {
+    /* 目录已经不在时也要继续往下清：状态目录 / 旧备份 / profile 注册都还在。
+       以前整段被 existsSync(DEST) 包住，插件目录一旦被手动删掉，
+       --remove --purge 一条都不清，重装后旧 pin 继续生效。 */
+    if (!fs.existsSync(DEST)) warn(`插件目录已不存在：${DEST}（继续清理状态目录）`);
+    if (fs.existsSync(DEST)) {
       fs.rmSync(DEST, { recursive: true, force: true });
+    }
+    /* 第 6 轮 B7：*.old-<ts> 的清扫不能塞在 existsSync(DEST) 里 ——
+       DEST 被手动删掉/上一次安装半途失败时，旧副本照样会留下来占几 MB，
+       而这条清理是唯一会碰它们的路径。 */
+    try {
+      const parent = path.dirname(DEST);
+      const base = path.basename(DEST) + ".old-";
+      /* r7fix2 L4：update 的暂存目录叫 .purge-ultra-old-<ts>-<pid>，旧的 *.old- 清扫覆盖不到。 */
+      const updatePrefix = ".purge-ultra-old-";
+      for (const name of fs.readdirSync(parent)) {
+        if (name.startsWith(base) || name.startsWith(updatePrefix)) {
+          try { fs.rmSync(path.join(parent, name), { recursive: true, force: true }); } catch { /* ignore */ }
+        }
+      }
+    } catch { /* ignore */ }
+      /* 状态目录是 $DSH_HOME/purge-ultra（core.js 的 STATE_DIR）。
+         以前删的是 $DSH_HOME/<包名>，等于什么都没删：applied.json/channel.json/
+         installed-rev/desktop-install.txt 全残留，重装时旧 pin 继续生效。
+         但这里**不能**整目录 rm：backups/ 与 backup-history/ 是 exportHostBackups
+         集中过去的宿主原文件备份（那边的兄弟 .bak 已被 unlink），是唯一的回滚源。
+         --remove 不动宿主补丁，删掉这些等于把已打补丁的宿主变成不可逆。
+         默认只删配置类，回滚源保留；确认不要了加 --purge-backups。 */
+      const stateDir = path.join(findHome(), "purge-ultra");
+      const RECOVERY = new Set(["backups", "backup-history", "backup-index.json", "shim-backups"]);
+      const kept = [];
+      /* 第 4 轮 P2：初值以前是 false，状态目录本来就不存在（从没装过 / 早删干净了）
+         也会报「状态目录没删干净」。不存在本身就算干净。 */
+      let stateCleaned = !fs.existsSync(stateDir);
       try {
-        const parent = path.dirname(DEST);
-        const base = path.basename(DEST) + ".old-";
-        for (const name of fs.readdirSync(parent)) {
-          if (name.startsWith(base)) { try { fs.rmSync(path.join(parent, name), { recursive: true, force: true }); } catch { /* ignore */ } }
+        if (fs.existsSync(stateDir)) {
+          for (const name of fs.readdirSync(stateDir)) {
+            if (!PURGE_BACKUPS && RECOVERY.has(name)) { kept.push(name); continue; }
+            try { fs.rmSync(path.join(stateDir, name), { recursive: true, force: true }); } catch { /* 单个删不掉不影响其余 */ }
+          }
+          stateCleaned = !fs.existsSync(stateDir) || fs.readdirSync(stateDir).length === 0;
         }
       } catch { /* ignore */ }
-      try { fs.rmSync(path.join(findHome(), PKG), { recursive: true, force: true }); } catch { /* ignore */ }
-      done("已删除插件目录（--purge，含旧版备份与状态目录）");
-    }
-    else { done("插件目录保留：" + DEST + "（删源目录请加 --purge）"); }
+      if (kept.length > 0) {
+        warn(`回滚源已保留：${kept.join(", ")}（宿主补丁仍在；确认不再回滚再加 --purge-backups）`);
+        done(`已删除插件目录（--purge），状态目录已清理，保留回滚源于 ${stateDir}`);
+      } else {
+        done(stateCleaned
+          ? "已删除插件目录（--purge，含旧版备份与状态目录）"
+          : `已删除插件目录（--purge）；状态目录没删干净，仍留在：${stateDir}`);
+      }
+  } else if (fs.existsSync(DEST)) {
+    done("插件目录保留：" + DEST + "（删源目录请加 --purge）");
   }
   /* fn:remove-unlink —— 摘掉 profile 里的软链/目录，避免留悬空 junction */
   try {
@@ -478,6 +721,18 @@ if (REMOVE) {
 }
 
 const argAiBase = (() => {
+  /* --ai-base=x 与 --ai-base x 都要认。以前只有空格写法，等号写法被当未知参数
+     放行（第 64 行按 = 前半段判断白名单），值被静默丢弃、回退自动探测，
+     用户以为指了宿主，实际打到别的地方。 */
+  const eq = argv.find((a) => a.startsWith("--ai-base="));
+  if (eq) {
+    const v = eq.slice("--ai-base=".length).trim();
+    if (!v) {
+      console.error("[ERROR] --ai-base= 缺少值（例：--ai-base=D:\\DSH-023\\resources\\app\\dsh\\node_modules\\@deepseek-ai）");
+      process.exit(2);
+    }
+    return v;
+  }
   const i = argv.indexOf("--ai-base");
   if (i < 0) return process.env.DSH_AI_BASE || "";
   const v = argv[i + 1];
@@ -633,7 +888,7 @@ if (!DRY) {
     try { log("已从 profile 清除旧包名引用： " + dropped.join(", ")); } catch { /* ignore */ }
   }
   try {
-    fs.writeFileSync(pjPath, JSON.stringify(pj, null, 2) + "\n");
+    writeFileAtomic(pjPath, JSON.stringify(pj, null, 2) + "\n");
     /* profile 已写成功：现在才动文件系统 */
     /* 测试钩子必须有显式 --test-fault 才生效：光靠环境变量会让"安装失败"被环境操控。 */
     if (argv.includes("--test-fault") && process.env.PURGE_ULTRA_FAULT_INJECT === "copyDir") {
@@ -645,7 +900,7 @@ if (!DRY) {
   } catch (e) {
     try {
       if (pjOriginal === null) fs.rmSync(pjPath, { force: true });
-      else fs.writeFileSync(pjPath, pjOriginal);
+      else writeFileAtomic(pjPath, pjOriginal);
       warn("落文件失败，已把 profile 还原：" + (pjOriginal === null ? "（删除新建的 package.json）" : "（字节级还原）"));
     } catch (e2) { warn("profile 还原失败，请手工检查 " + pjPath + "：" + e2.message); }
     warn("安装中止：" + e.message);
@@ -744,14 +999,21 @@ if (DRY) {
     done(`补丁：${cnt("applied")} 写入 / ${cnt("already")} 已是 / ${cnt("skipped") + cnt("na")} 本版不适用`);
     const bad = rows.filter((r) => r.status === "pattern_not_found" || r.status === "missing_file");
     if (bad.length) warn("没落地（不影响启动）：" + bad.map((r) => r.patch_id).join(","));
-    /* 只有**真的写盘失败**才算安装失败。目标文件压根不在（宿主只装了部分包）
-       属于「本版不适用」，不算失败 —— 否则 web/精简布局一律 exit 1。 */
-    const writeFailed = rows.filter((r) => r.status === "error" || r.status === "partial");
+    /* 只有**真的写盘失败**才算安装失败。partial 是"多文件补丁落地了一部分"
+       （宿主能正常启动，只是没洗干净），read_error 才是读不了目标文件 ——
+       以前正好反过来：partial 判成安装失败 exit 1，read_error 被当成成功。 */
+    const writeFailed = rows.filter((r) => r.status === "error" || r.status === "read_error"
+      || String(r.status || "").startsWith("error:"));
     if (writeFailed.length) {
       warn("");
       warn(`[ERROR] ${writeFailed.length} 条补丁写盘失败：${writeFailed.map((r) => `#${r.patch_id}`).join(",")}`);
       warn("        插件已装好，但清洗不完整；修好权限后在界面里点一次「应用」。");
       process.exit(1);
+    }
+    const partialRows = rows.filter((r) => r.status === "partial");
+    if (partialRows.length) {
+      warn(`有 ${partialRows.length} 条补丁只落地了一部分：${partialRows.map((r) => `#${r.patch_id}`).join(",")}`);
+      warn("        宿主能正常启动，但清洗不完整；之后可在界面里再点一次「应用」补齐。");
     }
     if (cnt("applied") + cnt("already") === 0) {
       /* 一条都没落地但也**没有写失败**：说明这台宿主的目标文件都不在这份布局里，
@@ -816,7 +1078,9 @@ if (argBootstrap && DRY) {
   /* c) 还差的两步，明确写出来 */
   log("\n  还差两步（各一次）：");
   log("    1) 演练台授权：界面里的猫爪 → 演练台 → 点「我已获得书面授权」过确认页");
-  const envFile = path.join(process.env.DSH_HOME || path.join(process.env.USERPROFILE || "", ".dsh"), ".env");
+  /* 第 4 轮 P2：以前漏了 HOME、只认 USERPROFILE，POSIX 上退化成相对 cwd 的 .dsh 读错位置。
+     复用本文件 findHome() 得到的 HOME 常量。 */
+  const envFile = path.join(process.env.DSH_HOME || HOME, ".env");
   let hasFofa = false;
   try { hasFofa = fs.readFileSync(envFile, "utf8").includes("FOFA_KEY"); } catch { hasFofa = false; }
   log("    2) FOFA_KEY：" + (hasFofa ? "已配置 ✓" : "只在用 fofa-recon 时才需要，加一行 FOFA_KEY=xxx 到 " + envFile));

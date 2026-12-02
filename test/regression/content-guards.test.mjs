@@ -38,7 +38,9 @@ describe("仓库露骨词全库扫描", () => {
     const hits = [];
     const walk = (dir, rel) => {
       for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-        if ([".git", "node_modules", "dist"].includes(ent.name)) continue;
+        /* 第 6 轮 C4：out/ 是导出产物（含人设全文），已被 install-exclude 排除，
+           不该被当成本体代码扫描 —— 否则本地导出一次就红。 */
+        if ([".git", "node_modules", "dist", "out"].includes(ent.name)) continue;
         if (ent.name === "default-prompt-inject.md") continue;
         const childRel = rel ? `${rel}/${ent.name}` : ent.name;
         const fp = path.join(dir, ent.name);

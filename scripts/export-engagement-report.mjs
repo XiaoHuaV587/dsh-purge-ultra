@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/export-engagement-report.mjs");
 /**
  * 把一个靶标的得分报告导出成可移动的交付包：`<outDir>/<靶标>-红队成果复现报告.md` + `<outDir>/shots/`。
  *
@@ -13,7 +15,7 @@
 import { mkdirSync, writeFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { copyTreeSync } from "../lib/fs-copy.js";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { RedteamStore } from "../lib/redteam/store-core.js";
 
 const argv = process.argv.slice(2);
@@ -35,6 +37,21 @@ mkdirSync(outDir, { recursive: true });
 const shotsSrc = join(root, "engagements", id, "shots");
 const shotsDst = join(outDir, "shots");
 if (existsSync(shotsSrc)) {
+  /* 先把目标 shots/ 删掉再拷：当 --out 指到靶标自己的目录（或它的父/子目录）时，
+     源截图就在"目标"里 —— rmSync 一执行，证据就没了，脚本随后 copy 崩溃。
+     重叠时一律拒绝，什么都不动。 */
+  const srcReal = resolve(shotsSrc);
+  const dstReal = resolve(shotsDst);
+  const overlap = srcReal === dstReal
+    || dstReal.startsWith(srcReal + sep)
+    || srcReal.startsWith(dstReal + sep);
+  if (overlap) {
+    console.error("[ERROR] 输出目录与截图源重叠，拒绝执行（会删掉证据截图）：");
+    console.error("  源：" + srcReal);
+    console.error("  目标：" + dstReal);
+    console.error("  换一个 --out 目录（不要指到靶标目录或其子目录）。");
+    process.exit(2);
+  }
   rmSync(shotsDst, { recursive: true, force: true });
   copyTreeSync(shotsSrc, shotsDst);
 }

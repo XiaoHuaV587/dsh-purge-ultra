@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/health.mjs");
 /**
  * purge-ultra 健康检查（只读，不改任何文件）
  *
@@ -6,7 +8,7 @@
  *
  * 输出四块：
  *   1. 安装位置：插件目录、profile 里的 link 指向、是否一致
- *   2. 宿主补丁：宿主包目录、82 条补丁的 applied/already/skipped/na/missing
+ *   2. 宿主补丁：宿主包目录、93 条补丁的 applied/already/skipped/na/missing
  *   3. 预设注册：redteam 的 declare 文件，broken 原文
  *   4. 缺失行定位：broken 里点名的包，在 profile 和宿主两面分别查存在性
  */

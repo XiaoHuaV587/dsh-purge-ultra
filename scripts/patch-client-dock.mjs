@@ -1,3 +1,5 @@
+import { requireMain } from "./_entry.mjs";
+requireMain(import.meta.url, "scripts/patch-client-dock.mjs");
 /**
  * 把 client.js 改成右侧 purge-ultra 双页签（清洗 + 演练台），并嵌入 vendor 演练台 UI。
  * node scripts/patch-client-dock.mjs
@@ -125,12 +127,18 @@ if (!client.includes(".dshp-dock{")) {
 .dshp-hbtn{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary,currentColor);cursor:pointer;font:12px/1 inherit;padding:4px 8px;border-radius:8px}
 .dshp-hbtn.on,.dshp-hbtn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12));color:var(--dsw-alias-label-primary,currentColor)}
 `;
-	// Find end of PURGE_CSS - the backtick after Rewind starts at REWIND_CSS
-	const purgeCssEnd = client.indexOf("\t\tconst REWIND_CSS");
+	// Find end of PURGE_CSS: 从 PURGE_CSS 声明处往后找行首的 "`;" 行。
+	// 以前用 lastIndexOf("`;", REWIND_CSS 位置) 向前反推 —— PURGE_CSS 内部一旦
+	// 包含别的模板字面量（PAW_CSS），就会定位到里层的 "`;"，CSS 被拼进错误的模板。
+	const purgeCssStart = client.indexOf("const PURGE_CSS");
+	if (purgeCssStart < 0) throw new Error("PURGE_CSS not found");
+	const purgeCssEnd = client.indexOf("const REWIND_CSS", purgeCssStart);
 	if (purgeCssEnd < 0) throw new Error("REWIND_CSS not found");
-	// PURGE_CSS ends just before that - look backward for closing `
-	const before = client.lastIndexOf("`;", purgeCssEnd);
-	if (before < 0) throw new Error("PURGE_CSS end not found");
+	const endRe = /\n[ \t]*`;/g;
+	endRe.lastIndex = purgeCssStart;
+	const endMatch = endRe.exec(client);
+	if (!endMatch || endMatch.index > purgeCssEnd) throw new Error("PURGE_CSS end not found");
+	const before = endMatch.index + 1;
 	client = client.slice(0, before) + cssExtra + client.slice(before);
 }
 

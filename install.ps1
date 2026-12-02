@@ -20,12 +20,14 @@ function Find-Node {
   if ($cmd) { return $cmd.Source }
 
   # 2) 常见安装位置
+  # r7fix2 L10: Join-Path 在 null 检查之前求值。32 位/精简环境里 ${env:ProgramFiles(x86)} 为 null，
+  # 配合 $ErrorActionPreference=Stop 会直接终止脚本。先判空再拼。
   $cands = @(
-    (Join-Path $env:ProgramFiles "dsh\node.exe"),
-    (Join-Path ${env:ProgramFiles(x86)} "dsh\node.exe"),
-    (Join-Path $env:LOCALAPPDATA "Programs\dsh\node.exe"),
-    (Join-Path $env:LOCALAPPDATA "dsh\node.exe"),
-    (Join-Path $env:APPDATA "npm\node.exe")
+    $(if ($env:ProgramFiles) { Join-Path $env:ProgramFiles "dsh\node.exe" }),
+    $(if (${env:ProgramFiles(x86)}) { Join-Path ${env:ProgramFiles(x86)} "dsh\node.exe" }),
+    $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "Programs\dsh\node.exe" }),
+    $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "dsh\node.exe" }),
+    $(if ($env:APPDATA) { Join-Path $env:APPDATA "npm\node.exe" })
   )
   foreach ($c in $cands) { if ($c -and (Test-Path $c)) { return $c } }
 
@@ -109,4 +111,6 @@ if ($argvList.Count -gt 0) {
 } else {
   & $node $script
 }
+# r7fix2 L10: node 没起来时 $LASTEXITCODE 可能是空的，别把失败报成 0。
+if ($null -eq $LASTEXITCODE) { exit 1 }
 exit $LASTEXITCODE
