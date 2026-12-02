@@ -42,6 +42,7 @@
     "MANIFEST.json",
     "INSTALL.md",
     ".gitignore",
+    ".gitattributes",
     ".npmignore",
     "eslint.config.mjs",
     "screenshots.json"

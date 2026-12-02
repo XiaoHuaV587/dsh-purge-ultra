@@ -1,0 +1,25 @@
+# 统一行尾：所有文本文件在仓库与工作区一律使用 LF。
+# 这样即使 Windows 上 core.autocrlf=true，CI/本地检出也不会变成 CRLF，
+# 避免 smoke 中断言写死 LF、以及 npm 产物完整性校验因行尾不一致而失败。
+* text=auto eol=lf
+
+# 显式标记二进制（当前包无二进制，预留以防后续加入），不做任何行尾转换
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.zip   binary
+*.tgz   binary
+*.gz    binary
+*.node  binary
+*.exe   binary
+*.dll   binary
+*.asar  binary
+*.db    binary
+*.sqlite binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.eot   binary
+*.pdf   binary
