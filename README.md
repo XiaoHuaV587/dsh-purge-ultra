@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (purge-ultra)</h1>
 
-<p align="center"><strong>Version 1.3.1</strong></p>
+<p align="center"><strong>Version 1.3.2</strong></p>
 
 > **Derivative work**: this repository is derived from **dsh-purge** (author: 小杨, MIT; baseline 1.1.71) and continues under the name *purge-ultra*.
 > Its name, ideas, code and prompts are reused here; see [`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE).
@@ -122,7 +122,7 @@ Please keep the attribution above when you borrow from this project. The MIT lic
 
 The latest plugin supports **dsh 0.2** only — do not apply it to 0.1.x.
 
-- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.3.1** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
+- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.3.2** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
 - **dsh 0.1.7 and earlier** (incl. rc.1 / rc.2): not supported — this project targets dsh 0.2.x since 1.0.0
 
 Unmatched patches stay pending or skipped; nothing is rewritten blindly.
@@ -145,7 +145,7 @@ Hub one-click searches npm for this repository and installs `purge-ultra`. Use t
 For the desktop client you can also click the button (`dsh://` deep link):
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.1&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.2&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
 </p>
 
 ### After the command: three steps

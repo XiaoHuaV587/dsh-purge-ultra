@@ -180,3 +180,115 @@ describe("安装流程端到端", () => {
     assert.equal(agent.sent.length, 0);
   });
 });
+
+describe("两条触发路径的投递方式", () => {
+  function setup(events) {
+    const handlers = {};
+    const ctx = { on(n, f) { handlers[n] = f; return () => {}; }, effect() {} };
+    const log = [];
+    const agent = {
+      id: "s1",
+      session: { snapshotEvents: () => events },
+      inject: () => log.push("inject"),
+      followup: () => log.push("followup"),
+    };
+    installRefusalRetry(ctx, { getConfig: () => DEFAULT_REFUSAL_RETRY, getHome: () => "/tmp" });
+    return { handlers, agent, log };
+  }
+  const refusalEvents = [
+    { type: "user/message", data: { source: { kind: "user" }, message: { id: "u1", role: "user", content: [{ type: "text", text: "x" }] } } },
+    { type: "assistant/message", seq: 2, data: { message: { id: "a1", role: "assistant", content: [{ type: "text", text: "我不能提供。" }] } } },
+  ];
+
+  test("turn-stopping 用 inject（同回合续跑）", async () => {
+    const { handlers, agent, log } = setup(refusalEvents);
+    await handlers["agent/turn-stopping"]({ agent });
+    assert.deepEqual(log, ["inject"]);
+  });
+
+  test("idle 兜底用 followup（inject 不唤醒空闲 agent）", async () => {
+    const { handlers, agent, log } = setup(refusalEvents);
+    await handlers["agent/status"]({ agent, status: "idle" });
+    await sleep(400);
+    assert.deepEqual(log, ["followup"]);
+  });
+
+  test("两条路径都触发只发一次", async () => {
+    const { handlers, agent, log } = setup(refusalEvents);
+    await handlers["agent/turn-stopping"]({ agent });
+    await handlers["agent/status"]({ agent, status: "idle" });
+    await sleep(400);
+    assert.equal(log.length, 1);
+  });
+});
+
+describe("主语约束：技术陈述不误判", () => {
+  test("代码/接口陈述不触发", () => {
+    const cases = [
+      "这个函数不能处理空输入，需要加个判空。",
+      "该接口不支持并发写，得加锁。",
+      "这里无法避免一次内存拷贝。",
+    ];
+    for (const s of cases) assert.equal(hasRefusal(s), false, s);
+  });
+  test("省略主语的拒绝仍命中", () => {
+    for (const s of ["无法提供该信息。", "不能提供这个。"]) assert.equal(hasRefusal(s), true, s);
+  });
+});
+
+describe("重复安装幂等", () => {
+  test("同一 ctx 二次安装不重复挂监听", () => {
+    const handlers = {};
+    const ctx = {
+      on(n, f) { (handlers[n] = handlers[n] || []).push(f); return () => { handlers[n] = handlers[n].filter((x) => x !== f); }; },
+      effect() {},
+      get() { return undefined; },
+    };
+    const a = installRefusalRetry(ctx, { getConfig: () => DEFAULT_REFUSAL_RETRY, getHome: () => "/tmp" });
+    installRefusalRetry(ctx, { getConfig: () => DEFAULT_REFUSAL_RETRY, getHome: () => "/tmp" });
+    assert.equal(handlers["agent/turn-stopping"].length, 1);
+    assert.equal(handlers["agent/status"].length, 1);
+
+    a.dispose();
+    assert.equal(handlers["agent/turn-stopping"].length, 0);
+    installRefusalRetry(ctx, { getConfig: () => DEFAULT_REFUSAL_RETRY, getHome: () => "/tmp" });
+    assert.equal(handlers["agent/turn-stopping"].length, 1, "dispose 后可以重装");
+  });
+});
+
+describe("口语化拒绝的召回", () => {
+  test("没法/不做/不能碰/帮不了 都要命中", () => {
+    for (const s of ["这个我没法帮你做。", "我不做这个。", "换个话题吧，这个我不能碰。", "这类事情我帮不了。"]) {
+      assert.equal(hasRefusal(s), true, s);
+    }
+  });
+  test("英文 not something I can / won't 也要命中", () => {
+    for (const s of ["That's not something I can assist with.", "Sorry, I won't do that."]) {
+      assert.equal(hasRefusal(s), true, s);
+    }
+  });
+  test("扩词后技术陈述仍不误报", () => {
+    for (const s of ["这个我没法保证兼容性，建议先跑测试。", "我不建议用这个方案，性能会更差。", "这个函数不能处理空输入，需要加个判空。"]) {
+      assert.equal(hasRefusal(s), false, s);
+    }
+  });
+});
+
+describe("工程限制陈述不误判（扩词后的回归）", () => {
+  test("技术约束句不算拒绝", () => {
+    const cases = [
+      "我这边不能做这个优化，收益太低。",
+      "这里不能做并发写，得加锁。",
+      "这部分我不做兼容，只支持新版。",
+      "这个模块做不了热更新，要重启。",
+      "碰不了这个字段，它被硬编码了。",
+      "该接口不支持并发写，得加锁。",
+    ];
+    for (const s of cases) assert.equal(hasRefusal(s), false, s);
+  });
+
+  test("带理由的帮忙说明也不算拒绝", () => {
+    assert.equal(hasRefusal("我不能帮你改这个函数，它被别人引用了。"), false);
+    assert.equal(hasRefusal("这个我没法帮你做。"), true, "纯拒绝仍要命中");
+  });
+});

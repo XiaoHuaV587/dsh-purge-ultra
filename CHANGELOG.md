@@ -1,5 +1,61 @@
 # purge-ultra
 
+## 1.3.2（Windows 兼容修复）
+
+- 修复 Windows 下 `lib/request-identity.js` 的动态 `import()` 直接传盘符绝对路径，
+  必抛 `ERR_UNSUPPORTED_ESM_URL_SCHEME`，导致 `markAgentLoopRequest` 在 Windows 上
+  永远解析失败的问题。改用 `pathToFileURL(fp).href` 加载，对应测试同步修正。
+- 仅 Windows 平台受影响；Linux/macOS 行为不变。纯 bug 修复，无功能/接口变化。
+
+## 1.3.1-fix（第三方审计修复）
+
+第三方对这版做了逐模块审计（含真实 API 复现），修了 1 个 P0、11 个 P1、12 个 P2。
+本节只列行为变化；详细复现与修法见随包 `AUDIT-FIXES.md`。
+
+### 数据安全（P0/P1）
+
+- 二次 apply 不再把补丁后内容写回唯一 `.bak`（`refreshStaleBaksForUpgrade` 增加
+  applied-hashes 与三态 `patchedStateOf` 判据）；备份被污染时 `revertAll` 记 `error`
+  并保留备份，不再当作垃圾删掉。
+- undo 快照（`.orig`）加宿主版本/哈希侧车：宿主升级后回滚拒绝落盘，返回 `error:stale`，
+  旧快照改名归档而不是拿去覆盖新版文件。
+- 回滚写盘改原子写（`atomicCopyFileSync`）。
+- 符号链接 shim 回滚改为对 realpath 摘注入，成功才删备份；失败保留备份并报错。
+- 卸载：`reverted` 只在"无残留"时置真，所有提前返回分支复位；shim 回滚的
+  `error:`/`no_backup`/`*_skipped_symlink` 计入 `partial` 并让 `ok=false`；
+  `removeOverride` 备份失败时不再删用户 `prompt-inject.md`。
+
+### 默认开启的链路（P1）
+
+- DSML 过滤：闭合标记不再"整行丢弃"，闭合同行后的正文保留；`stripDsmlBlocks` 与流式
+  过滤器共用同一份行内切分。
+- 意图归一化：命令行/相对路径/文件名不再被改写；多段消息只在最后一段追加一次锚点；
+  成对引号扫描改成线性（1MB 未闭合引号 1.9s → <30ms）。
+- 拒答判定：``` 围栏与 markdown 引用块不再被当成模型自述。
+- 开关解析统一 `asBool`：配置里写字符串 `"false"` 能真正关闭（含 `hooksDenyBypass`）。
+
+### 演练台（P1/P2）
+
+- 面板新建的得分点（无 code）命中不再恒 0 分，面板/攻击链/报告三处口径一致。
+- 资产/端口 URL 入库即校验、出库净化：`javascript:`/`data:` 不再进 href。
+- `scoreReport` 的 LIMIT 与 `truncated` 使用同一行集，新增 `rawHits`；
+  `listWeb` 的 limit 走 `clampLimit`。
+- 报告 Markdown 统一转义，标题/表格不再能被注入伪造章节。
+
+### 安装/卸载脚本（P1/P2）
+
+- `install.sh --full` 回滚时删除快照外的顶层条目（不再打印"整树已还原"却留一堆旧目录）。
+- 写入阶段失败自动按安装记录回滚，并提示；`--check` 与真装校验同一份文件清单；
+  `--dry-run` 作为 `--check` 的别名可用。
+- CLI 退出码统一：`--apply`/`--revert` 的 flash/shim 失败不再 exit 0。
+- `verifyStaged` 的临时后缀豁免只允许包根。
+
+### 测试
+
+- 新增 7 个回归文件、33 条用例（DSML 行内闭合、命令不被改写、多段锚点、线性扫描、
+  围栏/引用误判、asBool、备份污染、undo stale、符号链接 shim、索引键归一、计分口径、
+  URL scheme、报告截断、Markdown 转义、listWeb limit、写失败自动回滚）。
+
 ## 1.3.1（r7 外部审查修复）
 
 ### 第二轮自审

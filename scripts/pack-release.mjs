@@ -181,8 +181,19 @@ function buildZip(files) {
 function parseArgs(argv) {
   const args = { out: "dist", scanOnly: false };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--out") args.out = argv[++i];
-    else if (argv[i] === "--scan-only") args.scanOnly = true;
+    if (argv[i] === "--out") {
+      /* --out 必须带值：以前直接吞下一个参数，`--out --scan-only` 会把
+         --scan-only 当输出目录名；--out 落在末尾则 out 为 undefined，
+         下面 path.resolve 裸抛 TypeError。 */
+      const next = argv[i + 1];
+      if (next === undefined || next.startsWith("-")) {
+        throw new Error("--out 需要目录名（如 --out dist），不能以 - 开头");
+      }
+      args.out = next;
+      i += 1;
+    } else if (argv[i] === "--scan-only") {
+      args.scanOnly = true;
+    }
   }
   return args;
 }

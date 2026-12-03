@@ -19,6 +19,7 @@ import path from "node:path";
 import os from "node:os";
 import cp from "node:child_process";
 import { isInstallExcluded } from "./lib/install-exclude.js";
+import { compareVersions } from "./lib/version.js";
 
 /* profile 相关的校验错误是「用户该自己修的文件」，不该打成裸栈 ——
    以前 `{"dependencies":"oops"}` 会抛 TypeError: Cannot create property ...
@@ -67,12 +68,15 @@ const argNoPocs = argv.includes("--no-pocs");
 
 /* P1-1：--help 与未知参数以前一律静默忽略——`node install.mjs --help` 会直接开始安装，
    拼错的参数也一样。安装是不可逆动作，先在这里挡住。 */
-const HELP_FLAGS = new Set(["--help", "-h", "help"]);
+const HELP_FLAGS = new Set(["--help", "-h"]);
 const INSTALL_KNOWN_FLAGS = new Set([
   "--help", "-h", "--profile", "--ai-base", "--dry-run", "--remove", "--uninstall",
   "--purge", "--purge-backups", "--force-purge", "--bootstrap", "--no-toolkit", "--no-pocs", "--force", "--strict", "--test-fault",
 ]);
-if (argv.some((a) => HELP_FLAGS.has(a))) {
+/* 裸 help 只在整个命令就是 `node install.mjs help` 时算帮助；
+   混在其它参数里（--profile web help / --ai-base help）按未知参数报错，
+   以前会被 HELP_FLAGS 命中直接打印帮助退出、静默不安装。 */
+if (argv.some((a) => HELP_FLAGS.has(a)) || (argv.length === 1 && argv[0] === "help")) {
   printInstallHelp();
   process.exit(0);
 }
@@ -93,6 +97,24 @@ if (unknownFlags.length > 0) {
   console.error("[ERROR] 无法识别的参数：" + unknownFlags.join(" "));
   console.error("  用 node install.mjs --help 看可用参数。");
   process.exit(2);
+}
+/* 裸词参数：install.mjs 没有位置参数，任何不以 - 开头的词只能是带值旗标的值。
+   `--profile web help` 里的 help 以前被静默忽略，用户以为会装/会显示帮助；
+   现在按未知参数报错，别静默吞。 */
+{
+  const bareUnknown = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith("-")) continue;
+    const prev = argv[i - 1];
+    const prevIsValueFlag = prev !== undefined && !prev.includes("=") && INSTALL_VALUE_FLAGS.has(prev);
+    if (!prevIsValueFlag) bareUnknown.push(a);
+  }
+  if (bareUnknown.length > 0) {
+    console.error("[ERROR] 无法识别的参数：" + bareUnknown.join(" "));
+    console.error("  用 node install.mjs --help 看可用参数。");
+    process.exit(2);
+  }
 }
 
 /* S2：组合参数校验。--purge/--purge-backups 只在 --remove 分支里被读取，
@@ -178,35 +200,8 @@ const log = (...a) => console.log(...a);
 const FORCE = argv.includes('--force');
 const STRICT = argv.includes("--strict");
 
-function parseVer(v) {
-  const m = String(v || '').trim().match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/);
-  if (!m) return null;
-  return { major: +m[1], minor: +m[2], patch: +m[3], pre: m[4] || '' };
-}
-
-function cmpVer(a, b) {
-  const A = parseVer(a), B = parseVer(b);
-  if (!A || !B) return 0;
-  for (const k of ['major', 'minor', 'patch']) {
-    if (A[k] !== B[k]) return A[k] < B[k] ? -1 : 1;
-  }
-  if (A.pre === B.pre) return 0;
-  if (!A.pre) return 1;      // 正式版 > 预发布
-  if (!B.pre) return -1;
-  /* 预发布号要按段比较：字符串比较会把 beta.9 判成比 beta.10 新。 */
-  const seg = (v) => String(v).split(/[.-]/).filter(Boolean);
-  const pa = seg(A.pre), pb = seg(B.pre);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
-    const x = pa[i], y = pb[i];
-    if (x === undefined) return -1;
-    if (y === undefined) return 1;
-    const nx = /^\d+$/.test(x), ny = /^\d+$/.test(y);
-    if (nx && ny) { if (Number(x) !== Number(y)) return Number(x) < Number(y) ? -1 : 1; continue; }
-    if (nx !== ny) return nx ? -1 : 1;          // 数字段优先级低于字母段（semver 规则）
-    if (x !== y) return x < y ? -1 : 1;
-  }
-  return 0;
-}
+/* 版本比较统一走 lib/version.js（唯一实现）。这里不再自留 parseVer/cmpVer：
+   两套比较器曾各修各的（预发布段拆分口径不同、坏版本 fail-open vs fail-closed 不一致）。 */
 
 /** 只支持运行时实际会用到的 >= / > / = / 精确版本。 */
 function satisfiesTarget(version, target) {
@@ -215,7 +210,8 @@ function satisfiesTarget(version, target) {
   const m = t.match(/^(>=|>|=)?\s*(.+)$/);
   if (!m) return true;
   const op = m[1] || '>=';
-  const c = cmpVer(version, m[2]);
+  const c = compareVersions(version, m[2]);
+  if (c === null) return false;   // 版本号比不出来（dev/空/畸形）→ fail-closed，不放行
   if (op === '>=') return c >= 0;
   if (op === '>') return c > 0;
   if (op === '=') return c === 0;
@@ -776,7 +772,9 @@ if (hostApp) {
   const above = (limit) => {
     if (!hostVer) return false;
     const v = String(hostVer).replace(/^v/, "");
-    return cmpVer(v, limit) > 0 && !v.startsWith(limit + ".");
+    const c = compareVersions(v, limit);
+    /* 比不出来（坏版本号）不当作超窗：fail-closed，宁可少拦一次也不误伤 */
+    return c !== null && c > 0 && !v.startsWith(limit + ".");
   };
   const hostAboveWindow = above(DSH_TARGET_MAX);
   const hostAboveExperimental = above(DSH_EXPERIMENTAL_UP_TO);

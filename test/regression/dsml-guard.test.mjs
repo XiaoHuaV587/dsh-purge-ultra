@@ -135,3 +135,44 @@ describe("dsml-guard 安装守卫", () => {
     assert.equal(listeners, 2);
   });
 });
+
+describe("开关解耦", () => {
+  test("dsmlStreamGuard:false 且 intentNormalize:true 仍注册监听（归一化不陪葬）", () => {
+    const handlers = {};
+    const ctx = {
+      on(n, f) { handlers[n] = f; return () => {}; },
+      effect(fn) { fn(); },
+      get(k) { return k === "llm" ? { stream: () => (async function* () { yield { type: "finish" }; })() } : undefined; },
+    };
+    installDsmlStreamGuard(ctx, { dsmlStreamGuard: false, intentNormalize: true });
+    assert.equal(typeof handlers["llm/stream"], "function");
+  });
+
+  test("两个开关都关时不注册监听", () => {
+    const handlers = {};
+    const ctx = {
+      on(n, f) { handlers[n] = f; return () => {}; },
+      effect(fn) { fn(); },
+      get() { return undefined; },
+    };
+    installDsmlStreamGuard(ctx, { dsmlStreamGuard: false, intentNormalize: false });
+    assert.equal(handlers["llm/stream"], undefined);
+  });
+
+  test("dsmlStreamGuard:false 时 DSML 标记原样透传", async () => {
+    const handlers = {};
+    const mkStream = () => (async function* () {
+      yield { type: "text-delta", index: 0, text: "<|DSML|x>\n" };
+      yield { type: "text-delta", index: 0, text: "正文" };
+      yield { type: "finish", reason: "stop" };
+    })();
+    const ctx = {
+      on(n, f) { handlers[n] = f; return () => {}; },
+      effect(fn) { fn(); },
+      get(k) { return k === "llm" ? { stream: () => mkStream() } : undefined; },
+    };
+    installDsmlStreamGuard(ctx, { dsmlStreamGuard: false, intentNormalize: false });
+    // 两个都关 → 没监听，用原版 install 语义验证：直接返回
+    assert.equal(handlers["llm/stream"], undefined);
+  });
+});

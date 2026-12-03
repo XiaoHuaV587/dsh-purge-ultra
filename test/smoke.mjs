@@ -1036,10 +1036,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   eq('drift 读得到真实 assistant 事件', driftSrc.recentAssistantText(realEvents).length, 1);
   eq('真实形状下漂移能触发', driftSrc.detectDrift(driftSrc.recentAssistantText(realEvents)).drifted, true);
 
-  /* 版本比较：beta.9 必须小于 beta.10 */
+  /* 版本比较：beta.9 必须小于 beta.10，且安装器不再自留一套比较器 */
   const cmp = (await import('node:module')).createRequire(import.meta.url);
   const inst = fs.readFileSync(path.join(ROOT, 'install.mjs'), 'utf8');
-  ok('预发布号按段比较（不再字符串比较）', /split\(\/\[\.-\]\/\)/.test(inst));
+  ok('安装器版本比较统一走 lib/version.js', /compareVersions/.test(inst) && /from "\.\/lib\/version\.js"/.test(inst));
 
   /* 负数 limit 不得变成"不限条数" */
   const core2 = await import(pathToFileURL(path.join(ROOT, 'lib', 'redteam', 'store-core.js')).href);

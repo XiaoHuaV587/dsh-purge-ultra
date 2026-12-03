@@ -22,7 +22,7 @@ const args = [];
     const m = /^(--[a-z-]+)=(.*)$/s.exec(a);
     if (!m) { args.push(a); continue; }
     if (!VALUE_FLAGS.has(m[1])) {
-      console.error(`  用法错误：${m[1]} 不接受 =${m[1]} 这种写法（它不带值）`);
+      console.error(`  用法错误：${m[1]} 不接受 =${m[2]} 这种写法（它不带值）`);
       console.error("  用 purge-ultra --help 看可用参数");
       process.exit(2);
     }
@@ -218,6 +218,23 @@ function printStatus(state) {
   out.push("");
   out.push(`  shim: dsh.cmd=${state.shim_cmd}  dsh.ps1=${state.shim_ps1}  dsh=${state.shim_bin}`);
   return out.join("\n");
+}
+
+/* shim 回滚状态分类（与 lib/uninstall.js 同一口径）：
+   只有白名单里的状态算成功；no_backup 仅在文件不带补丁标记时算成功；
+   error:... / *_skipped_symlink / 不认识的串一律算失败，交调用方计入退出码。 */
+const SHIM_REVERT_OK = new Set([
+  "reverted",
+  "reverted_legacy_in_bin",
+  "reverted_symlink",
+  "stripped_inject",
+  "missing",
+]);
+function shimRevertFailed(status, fp) {
+  const st = String(status == null ? "" : status);
+  if (SHIM_REVERT_OK.has(st)) return false;
+  if (st === "no_backup") return core.shimIsPatched(fp);
+  return true;
 }
 
 async function main() {
@@ -775,6 +792,12 @@ async function main() {
     const flashHost = hosts[0]?.aiBase || state.ai_base;
     const flash = scopedOnly ? { entry: "skipped_scoped_host", phase1: "skipped", ok: true } : core.silenceCmdFlash(flashHost);
     console.log(`  cmd-flash=${flash.entry} phase-1=${flash.phase1} ok=${flash.ok}`);
+    /* flash 失败以前只打印不计数：同一次 --apply 里补丁全打上了、控制台闪屏没关掉，照样 exit 0。
+       统一收进下面的失败集合，并打到 stderr。 */
+    const cmdFlashFailed = flash.ok !== true;
+    if (cmdFlashFailed) {
+      console.error(`  ✗ cmd-flash 未生效：entry=${flash.entry} phase-1=${flash.phase1}（宿主启动仍会闪控制台）`);
+    }
     /* 1.0.1：注入核对 + 降级锚点提示（成功也要说清楚是靠什么对上的）。 */
     let injectionOk = true;
     let injectionSkipped = true;
@@ -812,6 +835,7 @@ async function main() {
     console.log(inject.source === "rule"
       ? "  - 使用当前规则集，不改写提示词文件"
       : "  - 使用已有提示词文件");
+    let shimPatchFailed = 0;
     if (scopedOnly) {
       /* 显式 --ai-base 通常用于实验副本；shim 在真实用户目录里，不能跟着改。 */
       console.log("  - 显式宿主：跳过 shim / 全局注入，只处理这一份");
@@ -821,7 +845,14 @@ async function main() {
         if (st === "patched") console.log(`  ✓ shim ${fname} 注入 / injected`);
         else if (st === "already_patched") console.log(`  - shim ${fname} 已注入 / already injected`);
         else if (st === "missing") console.log(`  - shim ${fname} 不存在 / missing`);
-        else console.log(`  ⚠ shim ${fname}: ${st}`);
+        else {
+          console.log(`  ⚠ shim ${fname}: ${st}`);
+          /* error:... 是真失败（以前只打印，退出码还是 0）；skipped_binary 等软状态不算。 */
+          if (String(st).startsWith("error:")) {
+            shimPatchFailed += 1;
+            console.error(`  ✗ shim ${fname} 注入失败：${st}`);
+          }
+        }
       }
     } else {
       console.log("  ⚠ 未定位 shim 目录，跳过注入");
@@ -840,8 +871,14 @@ async function main() {
         console.log(`  - ${softMissing.length} 条目标文件不存在（missing_file，本版不适用，不计失败）：${softMissing.map((r) => "#" + r.patch_id).join(" ")}`);
       }
       const injBad = (!injectionOk && !injectionSkipped) ? 1 : 0;
-      if (failed.length || injBad) {
-        console.log(`  ⚠ 有未完成项：${failed.length} 条补丁未落地${injBad ? "，注入核对未通过" : ""}（详见上面逐条）`);
+      /* flash / shim 失败也并入退出码：以前只打印，脚本化调用看不出没打完。 */
+      if (failed.length || injBad || cmdFlashFailed || shimPatchFailed) {
+        const bits = [];
+        if (failed.length) bits.push(`${failed.length} 条补丁未落地`);
+        if (injBad) bits.push("注入核对未通过");
+        if (cmdFlashFailed) bits.push("cmd-flash 未生效");
+        if (shimPatchFailed) bits.push(`${shimPatchFailed} 个 shim 注入失败`);
+        console.log(`  ⚠ 有未完成项：${bits.join("，")}（详见上面逐条）`);
         process.exit(1);
       }
     }
@@ -885,6 +922,11 @@ async function main() {
       for (const [fname, st] of Object.entries(r)) {
         if (st === "reverted" || st === "stripped_inject") console.log(`  ✓ shim ${fname}: ${st}`);
         else console.log(`  - shim ${fname}: ${st}`);
+        /* shim 回滚失败以前只打印一行，--revert 仍 exit 0：看门狗据此删标记，永不重试。 */
+        if (shimRevertFailed(st, path.join(state.shim_dir, fname))) {
+          revertErrors.push(`shim ${fname}: ${st}`);
+          console.error(`  ✗ shim ${fname} 回滚失败：${st}`);
+        }
       }
     }
     console.log("");
@@ -1005,7 +1047,9 @@ async function main() {
       const failed = [];
       for (const dir of result.cleanup) {
         try {
-          core.rmDirSafe ? core.rmDirSafe(dir) : (await import("node:fs")).rmSync(dir, { recursive: true, force: true });
+          /* core.js 没有 rmDirSafe 这个导出：旧三元恒走 rmSync 兜底，
+             "安全删除"分支是死代码，删掉避免误导。 */
+          (await import("node:fs")).rmSync(dir, { recursive: true, force: true });
           removed += 1;
         } catch (e) {
           failed.push(dir + " (" + (e && e.message ? e.message : e) + ")");
