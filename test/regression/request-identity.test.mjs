@@ -7,8 +7,12 @@ import { pathToFileURL } from "node:url";
 
 const mod = await import("../../lib/request-identity.js");
 
+/* 这两个用例要连真实宿主（@deepseek-ai/dsh-llm）。CI 里不装宿主，
+   解析不到 markAgentLoopRequest → 自动跳过，而不是硬失败。 */
+const hasHost = (await mod.resolveLoopMarker({ force: true })) !== null;
+
 describe("宿主标记自适应", () => {
-  test("能从宿主包解析到 markAgentLoopRequest", async () => {
+  test("能从宿主包解析到 markAgentLoopRequest", { skip: !hasHost }, async () => {
     const mark = await mod.resolveLoopMarker({ force: true });
     assert.equal(typeof mark, "function");
     const probe = {};
@@ -18,7 +22,7 @@ describe("宿主标记自适应", () => {
     assert.ok(st.aiBase.endsWith("@deepseek-ai"));
   });
 
-  test("打标后可被宿主主入口识别（不是 call-config 那份）", async () => {
+  test("打标后可被宿主主入口识别（不是 call-config 那份）", { skip: !hasHost }, async () => {
     const mark = await mod.resolveLoopMarker();
     /* 必须是包主入口：agent-loop 与 session-title 都从 "@deepseek-ai/dsh-llm" 导入，
        call-config.js 里那份是另一套 WeakSet，标进去没人读。 */

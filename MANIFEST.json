@@ -227,7 +227,7 @@
     "test/regression/redteam-store-fixes.test.mjs": "9fa9f7aa6f6262d8c0a93c2b66e6eda5bc85c443584de7614a80c488e8fea958",
     "test/regression/redteam-url-scheme.test.mjs": "33ba4a5ceb2c643e38146f417a2b2598f1d2abdf92d119a35bbda466d0aaaa04",
     "test/regression/refusal-retry.test.mjs": "81a5f8942e4980550dcacbad282d86fdd18d182c223413e7fa3e025cf82730f3",
-    "test/regression/request-identity.test.mjs": "d9a7635588bf99cce7a2f59e7f5c23930ac9953482abf620c3ef66b07d4c0c4d",
+    "test/regression/request-identity.test.mjs": "ff6769742bba8ed3c612dd6888f89532e55fae9ef9e0f03f77fee8a332d7d270",
     "test/regression/rules.test.mjs": "2abf0ef73c7573249645cb8ef01da53e37f612a4ac91ec256fcc6c07380d2cfb",
     "test/regression/runtime-snapshot.test.mjs": "5ccfba5db601298fc6a8341360ac98626f9097c409fd4f1afba5b3636c0d1913",
     "test/regression/score-report-truncation.test.mjs": "52e1398ff718bf04c1f27c87cc225be8e578a9bb3e224040f8499c4a65ddb8d5",
