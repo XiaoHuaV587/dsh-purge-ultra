@@ -237,6 +237,6 @@
     "test/regression/store-boundary.test.mjs": "1dd44d6720b5f9e4ac240c89636546cd83947fbfac9f0ac55edc69393aa03db8",
     "test/regression/study-preset.test.mjs": "288fae1fc1c06c209e9d902bf91966c2eed9bb90a491eff3e989dc43e397119d",
     "test/regression/version.test.mjs": "4e11353ddb1087e6a6a84aed3058c63b8b45b0e45e60542581506c6f49117b6c",
-    "test/smoke.mjs": "d386f14bc855001ca7bf78782f3db2a0387cfd4be955c5c093d834bb9424c55f"
+    "test/smoke.mjs": "bcb886d4aa58b540a6002cddd621a97babd299a86dd164b35382fa0bb322a56c"
   }
 }

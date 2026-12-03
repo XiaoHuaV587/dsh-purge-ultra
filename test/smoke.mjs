@@ -411,11 +411,14 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     fs2.rmSync(base, { recursive: true, force: true });
   }
 
-  /* P0 的判定函数：带标记的文件不能刷新备份；官方新版则应该刷新 */
+  /* P0 的判定函数：带标记的文件不能刷新备份；官方新版则应该刷新。
+     用 tool-ask-user(#99) 这个目标：它的干净原文不含别的补丁标记，
+     能真实走到 clean 分支（agent-instructions 的弱句会被 #2 标记误判）。 */
   {
     ok('P0 有多标记识别', /PATCHED_MARKERS/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8')));
+    const p99 = core.ALL_PATCHES.find((x) => x.id === 99);
     const base = fs2.mkdtempSync(path.join(os2.tmpdir(), 'p0b-'));
-    const dir = path.join(base, 'dsh-agent-instructions', 'lib');
+    const dir = path.join(base, 'dsh-tool-ask-user', 'lib');
     fs2.mkdirSync(dir, { recursive: true });
     const f = path.join(dir, 'index.js');
     fs2.writeFileSync(f, 'patched // [dsh-kernel]\n');
@@ -423,10 +426,11 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     core.refreshStaleBaksForUpgrade(base);
     eq('P0 补丁态不刷新备份', fs2.readFileSync(f + '.dshpurge.bak', 'utf8'), 'official\n');
 
-    fs2.writeFileSync(f, 'NEW OFFICIAL\n');
+    const newOfficial = 'function run(){\n' + p99.replacements[0].pattern + '\n}\n';
+    fs2.writeFileSync(f, newOfficial);
     fs2.writeFileSync(f + '.dshpurge.bak', 'OLD\n');
     core.refreshStaleBaksForUpgrade(base);
-    eq('P0 官方升级仍刷新备份', fs2.readFileSync(f + '.dshpurge.bak', 'utf8'), 'NEW OFFICIAL\n');
+    eq('P0 官方升级仍刷新备份', fs2.readFileSync(f + '.dshpurge.bak', 'utf8'), newOfficial);
     fs2.rmSync(base, { recursive: true, force: true });
   }
 
@@ -618,7 +622,8 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   /* R-01 索引回退路径：0 字节备份不还原 */
   {
     const src = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
-    const seg = src.slice(src.indexOf('restoreMissingOriginalsFromBak'), src.indexOf('restoreMissingOriginalsFromBak') + 4000);
+    const fnStart = src.indexOf('function restoreMissingOriginalsFromBak');
+    const seg = src.slice(fnStart, fnStart + 4000);
     ok('R-01 索引路径有 size 检查', /bakSize === 0\) continue/.test(seg));
   }
 
