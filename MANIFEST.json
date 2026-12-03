@@ -57,7 +57,7 @@
     "lib/net-scope.js": "de1b51988e2635fa771de9071277bc8e18a93b87ff4d25f94cb58d85fac84f9f",
     "lib/official-update.js": "9193bba09decdccc93aa53c1bc9eb604d93d3244d77f45c46a6ce41001accf72",
     "lib/official-update.wscript": "326e387bd46565790c7a2266cccb8e426606cf94b3ad7fcaac5c963001ce2556",
-    "lib/overlay-check.js": "9ed5a085323f47cf12b9b330c741749ad01b6dea45b19321741a826217ba8862",
+    "lib/overlay-check.js": "e87436c7eac2e2cdbfa7260c18d1a8e3e8ff6d08f1f2f0fb3e75f170b7975d86",
     "lib/persona-variants.js": "40e4d415a0ef5fbaa60cc686e4eeba82b4be76280ee7b0d6e01703beb60cf3a5",
     "lib/phase1-keep.js": "a8b738656b1a28e931a01a5f4780772b98362487809b175d16a4dce91e80688b",
     "lib/preset-guard.js": "eddc6a1fef0f30bb95d469500cfa1d17087960fb65b2e9f72c37adba75099ec9",
