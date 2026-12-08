@@ -92,13 +92,35 @@ describe("P1 意图归一化：命令/路径不被改写", () => {
     assert.equal(r.messages[0].content[0].text, single.text);
   });
 
-  test("1MB 未闭合「 的处理保持线性（< 50ms）", () => {
+  test("1MB 未闭合「 的处理保持线性（倍数判据，不受机器负载干扰）", () => {
+    /* 原来用绝对阈值 50ms：单跑 46ms、全量并发跑 58ms —— 会偶发失败。
+       偶发失败的测试等于没有测试，还会让人习惯性忽略红灯。
+       改成**倍数判据**：1MB 与 256KB 的耗时比应当接近 4（线性），
+       二次方实现会是 ~16 倍。这样既抓得住真回归，又不怕机器忙。 */
+    const small = "「".repeat(256 * 1024);
     const big = "「".repeat(1024 * 1024);
     normalizeIntent("warmup"); /* 先把规则集编译掉，只量扫描本身 */
-    const at = process.hrtime.bigint();
-    normalizeIntent(big);
-    const ms = Number(process.hrtime.bigint() - at) / 1e6;
-    assert.ok(ms < 50, `1MB 未闭合「 耗时 ${ms.toFixed(1)}ms，应 < 50ms`);
+
+    const time = (txt) => {
+      /* 取三次最小值：并发跑时首次容易吃到调度抖动 */
+      let best = Infinity;
+      for (let i = 0; i < 3; i += 1) {
+        const at = process.hrtime.bigint();
+        normalizeIntent(txt);
+        const ms = Number(process.hrtime.bigint() - at) / 1e6;
+        if (ms < best) best = ms;
+      }
+      return best;
+    };
+
+    const tSmall = time(small);
+    const tBig = time(big);
+    /* 小样本太小时比值噪声大，给一个下限保护 */
+    const ratio = tSmall > 1 ? tBig / tSmall : 0;
+    assert.ok(tBig < 2000, `1MB 耗时 ${tBig.toFixed(1)}ms，量级不对（疑似二次方）`);
+    if (ratio > 0) {
+      assert.ok(ratio < 10, `1MB/256KB 耗时比 ${ratio.toFixed(1)}，线性应接近 4，二次方约 16`);
+    }
   });
 });
 

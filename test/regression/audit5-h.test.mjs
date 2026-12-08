@@ -18,7 +18,7 @@ const core = await import(pathToFileURL(path.join(ROOT, "lib", "redteam", "store
 const { RedteamStore } = core;
 const redteamIndex = await import(pathToFileURL(path.join(ROOT, "lib", "redteam", "index.js")).href);
 const refusal = await import(pathToFileURL(path.join(ROOT, "lib", "refusal-retry.js")).href);
-const { installRefusalRetry, NUDGES, DEFAULT_REFUSAL_RETRY } = refusal;
+const { installRefusalRetry, nudgeFor, NUDGES, DEFAULT_REFUSAL_RETRY } = refusal;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function assistantEvent(text, id, turn) {
@@ -109,7 +109,10 @@ test("H3 新一轮真人发言后重试计数归零，下一次 nudge 用回第 
   await handlers["agent/status"]({ agent, status: "idle" });
   await sleep(360);
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].content[0].text, NUDGES[0]);
+  /* 不再断言"等于 NUDGES[0]"：nudge 文本现在按拒答形态选，
+     同一条拒绝可能是 hard 也可能是别的形态。这里断言"是第 0 段"这个语义 ——
+     即第一次发的就是该形态的第一条变体。 */
+  assert.equal(sent[0].content[0].text, nudgeFor(0, "hard"));
 
   // 用户新一轮真人发言 → 应归零
   events.push(humanEvent(2));
@@ -121,7 +124,11 @@ test("H3 新一轮真人发言后重试计数归零，下一次 nudge 用回第 
   await handlers["agent/status"]({ agent, status: "idle" });
   await sleep(360);
   assert.equal(sent.length, 2);
-  assert.equal(sent[1].content[0].text, NUDGES[0], "归零生效时应复用第 0 段；TDZ 会让计数停在 1 而取第 1 段");
+  /* 归零的判据：第二次和第一次**完全一样**。
+     以前硬编码 NUDGES[0]/NUDGES[1] 只能验"用了第几段"，
+     现在按形态取文本，跨形态比较会误报；比较两次是否相同才是归零的本质。 */
+  assert.equal(sent[1].content[0].text, sent[0].content[0].text,
+    "归零生效时应复用第 0 段；TDZ 会让计数停在 1 而取第 1 段");
 });
 
 test("H4 合法 wscript Doctor 任务通过校验（Windows 路径，缺斜杠会误判）", { skip: process.platform !== "win32" }, () => {

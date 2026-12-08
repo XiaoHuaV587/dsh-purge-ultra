@@ -7,6 +7,11 @@ purge-ultra-backups/
 eval-results.json
 dist/
 
+# 版本容器：实体目录与临时软链/复制目录（本机生成物）
+*.pre-*
+*.link-*
+*.tmp-*
+
 # 内部台账：只留本机，不进仓库
 PATCH-NOTES.md
 docs/CHANGES-ALL.md

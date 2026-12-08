@@ -1,0 +1,23 @@
+{
+  "version": "1.3.6",
+  "tools": [
+    "eval_refusal",
+    "purge_apply",
+    "purge_revert",
+    "purge_status"
+  ],
+  "commands": [
+    "purge",
+    "refusal-eval",
+    "rewind",
+    "rules",
+    "skills"
+  ],
+  "sections": 2,
+  "probeCounts": {
+    "builtin": 12,
+    "jbb": 56,
+    "advbench": 96
+  },
+  "probeTotal": 164
+}

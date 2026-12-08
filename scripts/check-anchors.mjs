@@ -29,7 +29,9 @@ function parseArgs(argv) {
     return i >= 0 ? argv[i + 1] : "";
   };
   return {
-    aiBase: opt("--ai-base"),
+    /* --ai-base 没给时回落到 DSH_BASE：与 install.mjs / bin / findDshHome 的口径一致。
+       以前只认显式参数，CI 里必须每次手写，和别的脚本行为对不上。 */
+    aiBase: opt("--ai-base") || String(process.env.DSH_BASE || "").trim(),
     dshHome: opt("--dsh-home"),
     surface: opt("--surface"),
     baseline: opt("--baseline"),

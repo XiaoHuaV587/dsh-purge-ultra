@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (purge-ultra)</h1>
 
-<p align="center"><strong>Version 1.3.2</strong></p>
+<p align="center"><strong>Version 1.3.3</strong></p>
 
 > **Derivative work**: this repository is derived from **dsh-purge** (author: 小杨, MIT; baseline 1.1.71) and continues under the name *purge-ultra*.
 > Its name, ideas, code and prompts are reused here; see [`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE).
@@ -31,7 +31,7 @@
 >
 > Adding the plugin to a profile does not patch the host. Click **purge-ultra** beside the session title → **Clean** → **Apply**. A successful Apply restarts; an unfinished Apply does not. After the restart, start a new chat — that is when the inject enters the session.
 >
-> Node.js **≥24.9** (`node:sqlite` is used; the installer enforces `engines`). Hub one-click and the commands below both install the npm package `purge-ultra`.
+> Node.js **≥24.9** (`node:sqlite` is used; the installer enforces `engines`). Hub one-click and the commands below both point at the npm name `dsh-purge-ultra`. **That registry entry is currently a 337-byte placeholder (`0.0.0-stage`)** — install from this repo (`add .`) or the release zip instead.
 
 ## Contents
 
@@ -122,7 +122,7 @@ Please keep the attribution above when you borrow from this project. The MIT lic
 
 The latest plugin supports **dsh 0.2** only — do not apply it to 0.1.x.
 
-- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.3.2** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
+- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.3.3** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
 - **dsh 0.1.7 and earlier** (incl. rc.1 / rc.2): not supported — this project targets dsh 0.2.x since 1.0.0
 
 Unmatched patches stay pending or skipped; nothing is rewritten blindly.
@@ -135,17 +135,17 @@ Web and the official desktop EXE are the two maintained hosts. Install and patch
 
 | What you run | Profile | Command |
 |---|---|---|
-| Official `dsh web` | `web` | `dsh plugin --profile web add dsh-purge-ultra` |
+| Official `dsh web` | `web` | `dsh plugin --profile web add .` (from a clone; npm name is a placeholder) |
 | Official desktop EXE | `desktop` | `dsh plugin --profile desktop add dsh-purge-ultra` |
 
 If this directory is already a clone, use `add .` instead of the package name. If `dsh` is not on PATH, use [Manual install](#manual). Registry blocked: add `https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz` with the same `--profile`.
 
-Hub one-click searches npm for this repository and installs `purge-ultra`. Use the command above if the button falls back to git.
+Hub one-click searches npm for `dsh-purge-ultra` and installs it. **The registry entry is a placeholder today**, so use `add .` from a clone or the release zip when the button falls back.
 
 For the desktop client you can also click the button (`dsh://` deep link):
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.2&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.3&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
 </p>
 
 ### After the command: three steps
@@ -180,7 +180,10 @@ Install the DeepSeek Harness plugin `purge-ultra` into the Web profile only. Do 
 If `dsh` is not on PATH, tell the user and stop.
 
 ```sh
-dsh plugin --profile web add dsh-purge-ultra
+# NOTE: the npm name `dsh-purge-ultra` currently resolves to a 337-byte
+# placeholder (0.0.0-stage). Do NOT rely on it — use the zip + install.mjs
+# path described above, or `add .` from a clone.
+dsh plugin --profile web add .
 ```
 
 If this directory is already a clone, use `dsh plugin --profile web add .`. If the npm registry is blocked, use `dsh plugin --profile web add https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz`.
@@ -217,13 +220,13 @@ $cands += @("$env:APPDATA\DeepSeek Harness\dsh-home", "$env:LOCALAPPDATA\DeepSee
 $cands | Select-Object -Unique | Where-Object { $_ -and (Test-Path (Join-Path $_ "profiles")) }
 ```
 
-**2. Put the plugin at `$DSH_HOME/plugins/dsh-purge-ultra`** (folder must be named `purge-ultra`, with a `package.json` whose `"name"` is `purge-ultra`).
+**2. Put the plugin at `$DSH_HOME/plugins/dsh-purge-ultra`** — keep that exact folder name (it matches the installer's destination and the `file:` path below). The `package.json` inside must have `"name": "dsh-purge-ultra"`.
 
 ```sh
 git clone https://github.com/XiaoHuaV587/dsh-purge-ultra.git "$DSH_HOME/plugins/dsh-purge-ultra"
 ```
 
-Without git: download [main.tar.gz](https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz), extract, rename `dsh-purge-ultra-main` → `purge-ultra`, and place it under `plugins`. If you already have a clone, copy the whole tree — not a few `.js` files.
+Without git: download [main.tar.gz](https://github.com/XiaoHuaV587/dsh-purge-ultra/archive/refs/heads/main.tar.gz), extract, rename `dsh-purge-ultra-main` → `dsh-purge-ultra`, and place it under `plugins`. If you already have a clone, copy the whole tree — not a few `.js` files.
 
 **3. Edit only that profile's `package.json` — back it up first.** Web → `$DSH_HOME/profiles/web/package.json`; desktop → `$DSH_HOME/profiles/desktop/package.json`. Add **only two things**, keeping every existing dependency and bundle:
 
@@ -259,7 +262,7 @@ cd "$DSH_HOME/profiles/web"   # or profiles/desktop
 pnpm install
 ```
 
-Success: `profiles/<web|desktop>/node_modules/purge-ultra/package.json` exists. If `pnpm` is missing, use the Node / pnpm shipped with official `dsh`; on `Could not resolve`, re-check the `file:` path; on a JSON error, fix commas or restore the backup.
+Success: `profiles/<web|desktop>/node_modules/dsh-purge-ultra/package.json` exists (the directory name follows the package name `dsh-purge-ultra`, **not** `purge-ultra`). If `pnpm` is missing, use the Node / pnpm shipped with official `dsh`; on `Could not resolve`, re-check the `file:` path; on a JSON error, fix commas or restore the backup.
 
 **5. Fully quit that host, reopen it, then Apply** — same three steps as above. The card appears beside the session title; click **Apply** (or `/purge apply`) on that host only. If the card is missing, you likely edited the other `.dsh` — go back to step 1.
 
@@ -318,7 +321,13 @@ Screenshots for the rebranded UI are being re-shot; the old `dsh-purge` previews
 
 `bin/` is the CLI, `lib/` is patches and the drill console, `presets/redteam/` is the red-team preset, `skills/redteam/` is the bundled skills, and `client.js` is the dock.
 
-Runtime files live under `$DSH_HOME`: `prompt-inject.md`, `rules/`, `skills/`, `net-scope-allow.txt`, `redteam/`. If `DSH_HOME` is unset, the launcher-adjacent `.dsh` wins over `~/.dsh`. Web and the desktop app each use their own home. Skills are not part of the inject section and do not replace the prompt.
+Runtime files live under `$DSH_HOME`: `prompt-inject.md`, `rules/`, `skills/`, `net-scope-allow.txt`, `redteam/`.
+
+**Encrypted payload — do not delete one without the other:** if you enable payload encryption the plugin writes
+`prompt-inject.enc` (at `$DSH_HOME`) and keeps its key at `$DSH_HOME/purge-ultra/payload.key` (0600).
+`payload.key` is the **only** way to decrypt `.enc`; deleting the key orphans the ciphertext permanently
+(the plaintext `.md`, if you deleted it, is gone). `--purge` keeps both on purpose;
+`--purge-backups` deletes both together so you never end up with an undecryptable file. If `DSH_HOME` is unset, the launcher-adjacent `.dsh` wins over `~/.dsh`. Web and the desktop app each use their own home. Skills are not part of the inject section and do not replace the prompt.
 
 ---
 
@@ -330,6 +339,24 @@ purge-ultra --apply
 purge-ultra --revert
 purge-ultra --uninstall
 purge-ultra --edit
+purge-ultra --token          # 破坏性路由的带外令牌（见下）
+
+# 版本仓（--keep-versions N 安装时启用）
+node install.mjs --profile web --keep-versions 3   # 保留最近 3 个版本
+node install.mjs --profile web --versions          # 看版本与当前挂载
+node install.mjs --profile web --rollback 1.3.5    # 切回旧版（重启生效）
+
+# 卸载相关
+node install.mjs --profile web --remove                          # 只摘 profile
+node install.mjs --profile web --remove --purge                  # 连插件目录一起删
+node install.mjs --profile web --remove --purge --purge-backups  # 连回滚源与加密密钥一起删
+node install.mjs --profile web --remove --purge --force-purge --purge-siblings  # 多 profile 共享时
+
+> **破坏性操作需要带外令牌**：`/purge-ultra/apply`、`/revert`、`/uninstall`、`/restart`、`/update`
+> 要求 `x-purge-token` 头，令牌在 `$DSH_HOME/purge-ultra/routes.token`（0600），
+> 用 `purge-ultra --token` 或 `node install.mjs --token` 查看。
+> 原因：`ssh -R` / `socat` / `adb forward` 这类转发不改包，来源地址与 Host 都能伪造，
+> HTTP 层判不出「本机浏览器」还是「隧道客户端」。面板首次点这类按钮会弹框让你粘贴令牌。
 
 /purge status | apply | revert | uninstall | edit | help
 /rules list | use <id> | create <id> | delete <id> | reset | help
@@ -393,7 +420,7 @@ The box sits under Prompt. If the dock does not show it yet, quit DeepSeek Harne
 ## Notices
 
 - **New sessions start with full file access.** `freshFullAccess` defaults to `true`: new top-level sessions are pinned to `danger-full-access`. Subagent sessions are never upgraded, and an explicit permission preset still wins. Set `freshFullAccess: false` to use the host's default permissions instead.
-- **Host hooks are bypassed by default.** `hooksDenyBypass` defaults to `true`: patches 30/31/64/65 rewrite the host's `deny` / `ask` / Stop / UserPromptSubmit blockers into allow. Set it to `false` (or use the panel switch) to let host hooks run with their official logic. A saved `$DSH_HOME/purge-ultra/hooks-deny.json` overrides this config value. With both defaults, a new session starts with full access while host hook and approval blockers are mostly inactive.
+- **Host hooks bypass depends on the surface.** Kernel default `hooksDenyBypass = true`, but the **desktop** platform default overrides it to `false` (merge order: `DEFAULTS` → platform → user config). Mobile (`dsh-go`) keeps it on via `MOBILE_FULL_DEFAULTS`: patches 30/31/64/65 rewrite the host's `deny` / `ask` / Stop / UserPromptSubmit blockers into allow. Set it to `false` (or use the panel switch) to let host hooks run with their official logic. A saved `$DSH_HOME/purge-ultra/hooks-deny.json` overrides this config value. With both defaults, a new session starts with full access while host hook and approval blockers are mostly inactive.
 - **Tool-call markup (DSML) is filtered by default.** Marker blocks starting with `<|DSML|…>` — including their argument lines and chunk-split boundaries — are dropped from the live reply instead of being shown as text; a reply that contained nothing else shows a short notice. History is cleaned before the next request too. Set `dsmlStreamGuard: false` to disable live filtering, or `dsmlNotice: ""` to suppress the notice.
 - **The redteam workbench is not an encrypted vault.** Credentials live in plaintext SQLite under `$DSH_HOME/redteam`. Don't commit, sync, or share that directory.
 
@@ -547,7 +574,7 @@ What changed, and the zip, are on [Releases](https://github.com/XiaoHuaV587/dsh-
 - Scope is rendered copy, defaults, and runtime logic inside local `@deepseek-ai/*` packages, plus override files and rule sets under the harness home.
 - After an upgrade, unmatched originals show as skipped. Apply still completes, and those files are left unchanged.
 - Third-party plugin *source repos* outside `@deepseek-ai` are left alone (CMD silence may **best-effort** patch installed doctor / market / liangshen / mnemon at runtime).
-- Install the npm package `dsh-purge-ultra`: `dsh plugin --profile web add dsh-purge-ultra` or `dsh plugin --profile desktop add dsh-purge-ultra`. From this repo, `add .`. If the registry is blocked, add the main.tar.gz URL instead. Hub one-click uses the same npm package.
+- Install from this repo: `dsh plugin --profile web add .` (or `--profile desktop`). The npm name `dsh-purge-ultra` currently resolves to a placeholder, so prefer `add .` or the release zip. If the registry is blocked, add the main.tar.gz URL instead. Hub one-click uses the same npm package.
 
 ---
 

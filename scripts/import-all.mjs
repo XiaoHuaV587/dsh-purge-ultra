@@ -14,7 +14,7 @@ const dirs = ["lib", "lib/redteam"];
 /* 这几个是 CLI 入口（import 即执行 main：reapply-cli / restart-* ），不进导入自检 */
 const SKIP_FILES = new Set(["reapply-cli.js", "restart-desktop.js", "restart-web.js", "uninstall-restart.js"]);
 const skip = new Set(["build-client.mjs", "import-all.mjs", "release.mjs", "matrix.mjs"]);
-/* 预期导不进来的两个：
+/* 预期导不进来的：
    · lib/redteam/client.js —— 浏览器端 bundle，依赖 window
    · lib/redteam/tools.js  —— 需要宿主解析 @deepseek-ai/dsh-tools */
 const EXPECTED = new Set(["redteam/client.js", "redteam/tools.js"]);

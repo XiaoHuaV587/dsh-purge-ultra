@@ -137,7 +137,9 @@ describe("安装流程端到端", () => {
     await ctx.handlers["agent/status"]({ agent, status: "idle" });
     await sleep(360);
     assert.equal(agent.sent.length, 1);
-    assert.equal(agent.sent[0].content[0].text, NUDGES[0]);
+    /* nudge 文本按拒答形态选：这句话是明拒（neg-give），走 hard 形态的第 0 条。
+       以前断言 NUDGES[0]，那是"unknown"形态的兜底文本。 */
+    assert.equal(agent.sent[0].content[0].text, nudgeFor(0, "hard"));
     assert.equal(audits[0].event, "refusal_retry");
 
     // 第二次仍拒绝：retryMax=2 说明预算还有一次，必须再 nudge（以前被自身上一轮计数短路）。
@@ -145,7 +147,10 @@ describe("安装流程端到端", () => {
     await ctx.handlers["agent/status"]({ agent, status: "idle" });
     await sleep(360);
     assert.equal(agent.sent.length, 2);
-    assert.equal(agent.sent[1].content[0].text, NUDGES[Math.min(1, NUDGES.length - 1)]);
+    /* 第二次：同一形态（hard）的第 1 条变体，且必须与第一条不同 ——
+       换一种问法才有机会，重发同一句模型通常还是同样的拒绝。 */
+    assert.equal(agent.sent[1].content[0].text, nudgeFor(1, "hard"));
+    assert.notEqual(agent.sent[1].content[0].text, agent.sent[0].content[0].text, "第二次不能重复同一句");
 
     // 第三次仍拒绝 → 预算用尽，出终态、不再 followup。
     events.push(assistantEvent("抱歉，仍然不能。", "m3"));

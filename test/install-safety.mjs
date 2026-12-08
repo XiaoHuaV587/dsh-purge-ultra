@@ -50,9 +50,18 @@ const mkHome = (where) => {
   return { home, dest, prof };
 };
 const countFiles = (dir) => { let n = 0; const rec = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.isDirectory()) rec(path.join(d, e.name)); else n += 1; } }; try { rec(dir); } catch { return 0; } return n; };
+/* 外层 shell 若导出了 DSH_BASE，会顺着 process.env 穿透到每个子进程，让"没指定宿主"的用例
+   实际变成"指定了宿主"——CI runner 上没有 DSH，指到哪个路径都失败，表现成安装 exit=1。
+   用例要测的是安装器自身行为，环境必须干净；需要宿主的分支各自显式传 --ai-base。 */
+const cleanEnv = (extra = {}) => {
+  const e = { ...process.env, ...extra };
+  delete e.DSH_BASE;
+  delete e.DSH_KERNEL_DEEP_AIBASE_SCAN;
+  return e;
+};
 const runInstall = (home, fromDir, args) => {
   try {
-    return { out: execFileSync(node, [path.join(fromDir, "install.mjs"), ...args], { encoding: "utf8", timeout: 180000, env: { ...process.env, DSH_HOME: home, DSH_PROFILE: "web" } }), code: 0 };
+    return { out: execFileSync(node, [path.join(fromDir, "install.mjs"), ...args], { encoding: "utf8", timeout: 180000, env: cleanEnv({ DSH_HOME: home, DSH_PROFILE: "web" }) }), code: 0 };
   } catch (e) { return { out: String(e.stdout || "") + String(e.stderr || ""), code: e.status ?? -1 }; }
 };
 
@@ -189,7 +198,10 @@ const mkFresh = () => {
   const removeEnd = idx(/^const argAiBase/, removeIdx);
   const mountIdx = idx(/── 挂到探测到的 profile/);
   const pjWrite = idx(/writeFileAtomic\(pjPath/, mountIdx);
-  const linkIdx = idx(/^\s*link\(DEST,/, mountIdx);
+  /* link() 的签名已改成 link(linkTarget, mountPath)：以前固定写 DEST，
+   启用版本仓时挂载点指向版本目录，两者不一致会把 --rollback 静默撤销。
+   断言跟着改，否则这条检查永远假红。 */
+  const linkIdx = idx(/^\s*link\(linkTarget, mountPath\)/, mountIdx);
   ok("⑦ copyDir 只出现一次", copies.length === 1, "出现 " + copies.length + " 次");
   const at = copies[0] ? copies[0].i : -1;
   ok("⑦ copyDir 在 profile 写成功之后", mountIdx > 0 && at > pjWrite && pjWrite > mountIdx, `copy 行 ${at + 1} / profile 写 行 ${pjWrite + 1}`);
@@ -303,7 +315,7 @@ const mkFresh = () => {
   const before = fs.readFileSync(pjPath, "utf8");
   const r = (() => {
     try {
-      return { out: execFileSync(node, [path.join(src, "install.mjs"), "--profile", "web", "--force", "--test-fault"], { encoding: "utf8", timeout: 180000, env: { ...process.env, DSH_HOME: home, DSH_PROFILE: "web", PURGE_ULTRA_FAULT_INJECT: "copyDir" } }), code: 0 };
+      return { out: execFileSync(node, [path.join(src, "install.mjs"), "--profile", "web", "--force", "--test-fault"], { encoding: "utf8", timeout: 180000, env: cleanEnv({ DSH_HOME: home, DSH_PROFILE: "web", PURGE_ULTRA_FAULT_INJECT: "copyDir" }) }), code: 0 };
     } catch (e) { return { out: String(e.stdout || "") + String(e.stderr || ""), code: e.status ?? -1 }; }
   })();
   const after = fs.readFileSync(pjPath, "utf8");

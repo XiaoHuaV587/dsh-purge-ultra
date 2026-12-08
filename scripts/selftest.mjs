@@ -15,6 +15,9 @@ import { readdirSync } from "node:fs";
 import { overlayReport } from "../lib/overlay-check.js";
 import { isMainModule } from "./_entry.mjs";
 
+import { requireMain } from "./_entry.mjs";
+
+requireMain(import.meta.url, "selftest.mjs");
 /* 入口守卫：被 import 时不能执行任何东西（上游约定，audit6-c 会检查） */
 if (!isMainModule(import.meta.url)) {
   // 什么都不做

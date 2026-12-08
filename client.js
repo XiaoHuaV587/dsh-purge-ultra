@@ -89,23 +89,63 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			if (path.indexOf("/purge-ultra/apply") !== -1) return 240000;
 			if (path.indexOf("/purge-ultra/revert") !== -1) return 120000;
 			if (path.indexOf("/purge-ultra/restart") !== -1) return 60000;
+			/* 评测要调模型：全量 164 条即便并发也要几分钟，20s 默认值必然 abort */
+			if (path.indexOf("/purge-ultra/refusal-eval") !== -1) return 600000;
+			if (path.indexOf("/purge-ultra/insight") !== -1) return 60000;
 			return 20000;
 		}
 		function isAbortError(e) {
 			const msg = String((e && e.message) || e || "");
 			return (e && e.name === "AbortError") || /aborted|abort/i.test(msg);
 		}
+		/* 破坏性操作（应用/回滚/卸载/重启/更新）要带外令牌。
+		   令牌只在本机文件里（0600），隧道/反代拿不到 —— 这是唯一能区分
+		   "本机浏览器"和"隧道过来的客户端"的判据。
+		   这里做一次性输入：粘贴后存 localStorage，之后自动带上。 */
+		const TOKEN_KEY = "dsh-purge-ultra.writeToken";
+		function getWriteToken() {
+			try { return String(window.localStorage.getItem(TOKEN_KEY) || ""); } catch { return ""; }
+		}
+		function setWriteToken(v) {
+			try { if (v) window.localStorage.setItem(TOKEN_KEY, String(v)); else window.localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+		}
+		function askWriteToken() {
+			let v = "";
+			try { v = String(window.prompt("破坏性操作需要令牌。\n在终端执行： node install.mjs --token  或  node bin/purge-ultra.js --token\n把输出的令牌粘贴到这里（只需一次）：", "") || ""); } catch { v = ""; }
+			v = v.trim();
+			if (v) setWriteToken(v);
+			return v;
+		}
+
 		async function apiJson(p, init) {
 			const ctrl = new AbortController();
 			const timer = setTimeout(() => ctrl.abort(), apiTimeoutMs(p, init));
 			try {
-				const r = await fetch(apiUrl(p), Object.assign({ cache: "no-store", credentials: "same-origin", signal: ctrl.signal }, init || {}));
+				const opts = Object.assign({ cache: "no-store", credentials: "same-origin", signal: ctrl.signal }, init || {});
+				const tok = getWriteToken();
+				const method = String((opts.method || "GET")).toUpperCase();
+				if (tok && method !== "GET") {
+					opts.headers = Object.assign({ "x-purge-token": tok }, opts.headers || {});
+				}
+				const r = await fetch(apiUrl(p), opts);
 				const text = await r.text();
 				let data;
 				try { data = text ? JSON.parse(text) : null; } catch {
 					throw new Error(r.status + " non-json: " + text.slice(0, 120));
 				}
-				if (!r.ok) throw new Error((data && (data.error || data.message)) || (r.status + " " + r.statusText));
+				if (!r.ok) {
+					/* 缺令牌就现场问一次再重试，别让按钮变成"点了没反应"。 */
+					const msg = String((data && (data.error || data.message)) || "");
+					const needToken = r.status === 403 && /令牌|token/i.test(msg) && !(init && init.__retried);
+					if (needToken) {
+						const v = askWriteToken();
+						if (v) return apiJson(p, Object.assign({}, init || {}, { __retried: true }));
+					}
+					if (r.status === 403 && /令牌|token/i.test(msg)) {
+						throw new Error("需要令牌：在终端执行 node bin/purge-ultra.js --token，把结果粘贴到提示框里。");
+					}
+					throw new Error(msg || (r.status + " " + r.statusText));
+				}
 				return data;
 			} catch (e) {
 				if (isAbortError(e)) throw new Error("timeout");
@@ -168,7 +208,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"panel.clean": "清洗 {a}/{b}",
 			"panel.cleanMissing": "清洗 {a}/{b}（{n} 条本版无对应）",
 			"panel.cleanSealed": "宿主未解包 · {b} 条待清洗",
-			"panel.quiet": "奶喵已生效 · 清洗 {a}/{b}",
+			"panel.quiet": "奶喵已生效 · 补丁 {a}/{b} · 待处理 {p} · 本版不适用 {n}",
 			"panel.onlyBad": "只看非 applied（含本版无对应）",
 			"matrix.title": "多版本预检（打包时的离线快照）",
 			"matrix.note": "纯 npm 组装树，桌面端专属补丁不计入；装上后以面板数字为准",
@@ -205,6 +245,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"reason.drift": "pattern 未命中（上游改动）",
 			"reason.pending": "还没应用",
 			"dock.clean": "清洗",
+			"dock.insight": "体检",
 			"dock.drill": "演练台",
 			"dock.toggle": "奶喵",
 			"dock.newSession": "奶喵",
@@ -263,6 +304,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"metric.purged.skip": "已写入。跳过 {n} 项，本机没有这些文件",
 			"metric.pendingShort": "待处理 {n}",
 			"metric.unmatchedShort": "没对上 {n}",
+			"metric.naShort": "本版不适用 {n}",
+			"metric.missingShort": "缺文件 {n}",
 			"metric.skipShort": "跳过 {n}",
 			"metric.unlocated.count": "—",
 			"metric.shim": "shim",
@@ -284,6 +327,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"warn.noRoot.desktop": "官方客户端的代码在 app.asar 里。点「应用」会解开并自动重启，不用另跑脚本。若一直显示还没定位，先完全退出客户端再开，再点「应用」。第三方 DSH Desktop 直接点「应用」。",
 			"unpack.restarting": "补丁已写入。点「重启」后客户端会自己重新打开。",
 			"restart.fullQuit": "正在重启，客户端会自己重新打开。",
+			"inject.state": "注入状态：{s}",
+			"inject.custom": "已自定义",
+			"inject.default": "默认提示词",
 			"warn.noInject": "官方始终用默认提示词。红队开了规则集就只用规则集；没开时用去掉 CTF 的默认提示词，再接红队操作。两边都空会提示必须添加。",
 			"need.prompt": "提示词和规则集都是空的，必须先添加提示词，或启用一条有内容的规则集。",
 			"btn.restoreInject": "恢复默认",
@@ -511,6 +557,21 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"patch.82": "主进程兜底 DSH_PROFILE=desktop",
 			"patch.83": "host 信号杀时不报错不弹对话框",
 			"patch.84": "host code=0 正常退出不报错 (消除 stopped 对话框)",
+			"patch.85": "会话提示词始终追加",
+			"patch.86": "转向后始终追加提示词",
+			"patch.87": "挂起提示词换行锚点",
+			"patch.88": "挂起提示词严格锚点",
+			"patch.89": "关闭客户端产品分析上报",
+			"patch.90": "中和宿主产品遥测 (OTel)",
+			"patch.91": "关闭会话遥测 (OTel)",
+			"patch.92": "移除会话日志云上传",
+			"patch.93": "复用预设（保留 main）",
+			"patch.94": "复用预设（保留类型）",
+			"patch.95": "技能徽章描述中性化",
+			"patch.96": "技能徽章正文中性化",
+			"patch.97": "沙箱策略措辞中性化",
+			"patch.98": "代理指令宿主表述中性化",
+			"patch.99": "询问用户等待时长封顶",
 			"status.unlocated": "未定位",
 			"status.na": "本端不需要",
 			"metric.unlocated": "还没定位到本机 Harness",
@@ -552,7 +613,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"panel.clean": "Clean {a}/{b}",
 			"panel.cleanMissing": "Clean {a}/{b} ({n} have no target in this build)",
 			"panel.cleanSealed": "Host sealed · {b} patches pending",
-			"panel.quiet": "Active · clean {a}/{b}",
+			"panel.quiet": "Active · patches {a}/{b} · pending {p} · n/a {n}",
 			"panel.onlyBad": "Only non-applied (incl. no-target)",
 			"matrix.title": "Multi-version preflight (offline snapshot)",
 			"matrix.note": "npm-only tree; desktop-only patches excluded. Trust the panel numbers after install",
@@ -589,6 +650,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"reason.drift": "Pattern miss (upstream changed)",
 			"reason.pending": "Not applied yet",
 			"dock.clean": "Clean",
+			"dock.insight": "Insight",
 			"dock.drill": "Drill",
 			"dock.toggle": "奶喵",
 			"dock.newSession": "奶喵",
@@ -647,6 +709,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"metric.purged.skip": "Written. Skipped {n}; those files are not on this install",
 			"metric.pendingShort": "Pending {n}",
 			"metric.unmatchedShort": "No match {n}",
+			"metric.naShort": "N/A on this build {n}",
+			"metric.missingShort": "Missing file {n}",
 			"metric.skipShort": "Skipped {n}",
 			"metric.unlocated.count": "—",
 			"metric.shim": "shim",
@@ -668,6 +732,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"warn.noRoot.desktop": "Official Harness keeps its code in app.asar. Apply unpacks it and restarts the app. If this page stays “not found”, fully quit the client, reopen it, then Apply again. Third-party DSH Desktop: just Apply.",
 			"unpack.restarting": "Patches are written. Click Restart and the client opens again by itself.",
 			"restart.fullQuit": "Restarting. The client will open again by itself.",
+			"inject.state": "Injection: {s}",
+			"inject.custom": "customized",
+			"inject.default": "default prompt",
 			"warn.noInject": "Official mode always uses the default prompt. Red team uses only the active rule set; otherwise it uses the default prompt without the CTF section, then the red team steps. If both are empty you will be asked to add a prompt.",
 			"need.prompt": "Both the prompt and the rule set are empty. Add a prompt, or enable a rule that has content.",
 			"btn.restoreInject": "Reset default",
@@ -895,6 +962,21 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"patch.82": "Fallback DSH_PROFILE=desktop in main process",
 			"patch.83": "Don't fail on signal kill (no crash dialog)",
 			"patch.84": "Don't fail on code=0 clean exit (no stopped dialog)",
+			"patch.85": "Always append session prompt",
+			"patch.86": "Always append prompt after steer",
+			"patch.87": "Hung prompt LF needle",
+			"patch.88": "Hung prompt strict needle",
+			"patch.89": "Client product analytics off",
+			"patch.90": "Neutralize host product telemetry (OTel)",
+			"patch.91": "Session telemetry (OTel) disabled",
+			"patch.92": "Session log cloud upload removed",
+			"patch.93": "Reuse preset keeping main",
+			"patch.94": "Reuse preset keeping types",
+			"patch.95": "Skill badge description neutral",
+			"patch.96": "Skill badge body neutral",
+			"patch.97": "Sandbox policy wording neutral",
+			"patch.98": "Agent instructions harness wording neutral",
+			"patch.99": "Ask-user wait capped",
 			"status.na": "Not for this host",
 			"metric.sealed": "Official client found. Apply to unpack",
 			"metric.sealed.count": "Sealed",
@@ -1332,12 +1414,16 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 		}
 
 		function tallyPatches(rows) {
-			const out = { applied: 0, pending: 0, unmatched: 0, skipped: 0, partial: 0, total: 0 };
+			const out = { applied: 0, pending: 0, unmatched: 0, skipped: 0, partial: 0, na: 0, missing: 0, total: 0 };
 			for (const row of rows || []) {
 				out.total += 1;
 				if (row.st === "applied" || row.st === "already") out.applied += 1;
 				else if (row.st === "pending") out.pending += 1;
 				else if (row.st === "unmatched") out.unmatched += 1;
+				/* 「na（本版宿主没有这个文件/通道）」和「missing_file」以前都落进 skipped，
+				   于是面板写「跳过 14」，其中 11 条其实是本版不适用 —— 用户会以为是自己没应用。 */
+				else if (row.st === "na") out.na += 1;
+				else if (row.st === "missing_file") out.missing += 1;
 				/* 第 4 轮 P2：partial（半套落地）以前落到 else 里被算成 skipped，
 				   面板显示「跳过」而不是「还差一点」，也没人知道要再点一次应用。 */
 				else if (row.st === "partial") out.partial += 1;
@@ -1446,6 +1532,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				if (tally.pending) notes.push(t("metric.pendingShort", { n: tally.pending }));
 				if (tally.partial) notes.push(t("metric.partialShort", { n: tally.partial }));
 				if (tally.unmatched) notes.push(t("metric.unmatchedShort", { n: tally.unmatched }));
+				if (tally.na) notes.push(t("metric.naShort", { n: tally.na }));
+				if (tally.missing) notes.push(t("metric.missingShort", { n: tally.missing }));
 				if (tally.skipped) notes.push(t("metric.skipShort", { n: tally.skipped }));
 				const expanded = !!open[key];
 				/* 第 4 轮 P2：这里原来写的是 h.patch —— h 是 createElement，h.patch 恒 undefined，
@@ -2259,6 +2347,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			const metricNotes = [];
 			if (tally.pending) metricNotes.push(t("metric.pendingShort", { n: tally.pending }));
 			if (tally.unmatched) metricNotes.push(t("metric.unmatchedShort", { n: tally.unmatched }));
+			if (tally.na) metricNotes.push(t("metric.naShort", { n: tally.na }));
+			if (tally.missing) metricNotes.push(t("metric.missingShort", { n: tally.missing }));
 			if (tally.skipped) metricNotes.push(t("metric.skipShort", { n: tally.skipped }));
 
 			const versions = (updateInfo && updateInfo.versions) || [];
@@ -2396,6 +2486,10 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("apply.hint")),
 				s && !s.ai_base ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 } }, hostText(t, "warn.noRoot", hostSurface)) : null,
 				s && s.ai_base && s.override_status === "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("warn.noInject")) : null,
+				/* 注入状态以前只有「没落盘」会提示，正常时完全静默 ——
+				   用户看不出自己改的提示词到底生效了没。这里补一行明确的当前状态。 */
+				s && s.ai_base && s.override_status !== "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } },
+					t("inject.state", { s: s.override_customized ? t("inject.custom") : t("inject.default") })) : null,
 				askRestart ? h(RestartAsk, {
 					t: t,
 					theme: detectHostTheme(),
@@ -9127,6 +9221,9 @@ if (_armTimes.size > 64) {
 			}, [st.tab, st.open]);
 			const onTab = (id) => {
 				if (id === "drill") { requestDrill("tab"); return; }
+				/* 这里以前只有 drill 分支，其余一律回落到 clean ——
+				   新加的「体检」页签点了会被打回清洗页。白名单要跟着页签一起加。 */
+				if (id === "insight") { setDock({ tab: "insight", authOpen: false, pending: "tab" }); return; }
 				setDock({ tab: "clean", authOpen: false, pending: "tab" });
 			};
 			const startDrag = (e) => {
@@ -9207,7 +9304,15 @@ if (_armTimes.size > 64) {
 				window.addEventListener("pointermove", move);
 				window.addEventListener("pointerup", up);
 			};
-			const body = st.tab === "clean"
+			const body = st.tab === "insight"
+				/* 浮窗这条路径以前没传 sessionId，「按题材跑」「评测」会带着空 id 发出去，
+				   后端拿不到当前会话就只能 409。 */
+				/* PurgeDock 没有 props 参数（它靠全局 st 取会话），
+				   这里只能用 st 里的，不能用未声明的 props。
+				   st 里没有时回落到宿主当前会话：猫爪/「体检」两个入口都不带 sessionId，
+				   只修写入等于把同一个问题留在另外两条入口上。 */
+				? h(InsightBody, { inline: true, active: true, sessionId: st.sessionId || currentSessionId(rewindSessions) || null })
+				: st.tab === "clean"
 				? h(SettingsRoot, { t })
 				: (readDrillAuth() && __dshPurgeDrill.Panel
 					? h(__dshPurgeDrill.Panel, { embedded: true })
@@ -9259,6 +9364,15 @@ if (_armTimes.size > 64) {
 						"aria-selected": st.tab === "drill" ? "true" : "false",
 						onClick: () => onTab("drill"),
 					}, t("dock.drill") + (readDrillAuth() ? "" : " · " + t("dock.unauthorized"))),
+					/* 第三页「体检」：回答"现在正常吗"。按对方的三段结构——
+					   清洗=维护、演练台=模式、体检=状态。 */
+					h("button", {
+						type: "button",
+						className: "dshp-dock-tab" + (st.tab === "insight" ? " on" : ""),
+						role: "tab",
+						"aria-selected": st.tab === "insight" ? "true" : "false",
+						onClick: () => onTab("insight"),
+					}, t("dock.insight")),
 				),
 				h("div", { className: "dshp-dock-body" }, body),
 				h("div", { className: "dshp-dock-resize-l", onPointerDown: startResizeLeft }),
@@ -9402,7 +9516,20 @@ if (_armTimes.size > 64) {
 			if (quiet) {
 				if (!patchLine) return null;
 				return h("div", { className: "dshp-brief", style: { margin: "8px 12px 0", fontSize: 12, opacity: 0.7 } },
-					t("panel.quiet", { a: pi.applied || 0, b: pi.total }),
+					/* 以前只写 a/b：79/93 看起来像"还剩 14 条没清洗"，实际那 14 条是
+					   本版不适用。这里统一成和体检页同一口径：
+					   b = 生效 + 本版不适用（na + skipped），两者相加正好等于全部补丁数，
+					   避免"分组后计数"和"原始计数"两套数字互相打架。 */
+					/* 字段全部来自 pi（= health.patch，见 lib/redteam/ui.js 的构造）：
+					   applied / total / unapplied（真实待处理）/ missingFiles（本版无对应）。
+					   **这里不能引用 state** —— HealthBanner 里没有这个变量，
+					   写成 state.x 会 ReferenceError，表现为点猫爪就闪退。 */
+					t("panel.quiet", {
+						a: pi.applied || 0,
+						b: pi.total || 0,
+						p: pi.unapplied || 0,
+						n: pi.missingFiles || 0,
+					}),
 					hostLine, panelBackupsLine, panelExtraLine, actions);
 			}
 			const tone = (errs.length || host.asarSealed) ? "#e05a5a" : "#d0a13a";
@@ -9431,7 +9558,9 @@ if (_armTimes.size > 64) {
 			/* 圆形猫爪悬浮入口：玻璃质感 + 旋转光环 + 呼吸光晕。
 			   单击开关面板 · 长按/右键进清洗 · 按住拖动可放到界面任意位置（位置记在 localStorage）。 */
 			const armed = st.armed !== false;
-			const openClean = () => openDockClean();
+			/* 单击优先打开宿主右栏；右栏不可用时回退到悬浮面板。 */
+			/* 传入当前会话 id：openRightPane 唯一调用点以前不传参，记进去的永远是 undefined。 */
+			const openClean = () => openRightPane(currentSessionId(rewindSessions));
 			const POS_KEY = "purge-ultra.ball-pos-v1";
 			/* 活动范围：整个界面内，四周留 4px 内边距。 */
 			const bounds = () => {
@@ -9779,6 +9908,18 @@ if (_armTimes.size > 64) {
 					t: ctx.locale.bind(NS),
 				}),
 			}, RewindSafe));
+			ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
+				name: "conversation.input.right",
+				id: "purge-ultra-insight",
+				order: 23,
+				inject: (sessionId) => ({ sessionId }),
+			}, InsightSafe));
+			ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
+				name: "conversation.input.right",
+				id: "purge-ultra-refusal-eval",
+				order: 22,
+				inject: (sessionId) => ({ sessionId }),
+			}, RefusalEvalSafe));
 			// ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
 			// 	name: "conversation.input.right",
 			// 	id: "purge-ultra-continue",
@@ -9789,6 +9930,279 @@ if (_armTimes.size > 64) {
 			// 	}),
 			// }, ContinueSafe));
 			ctx.effect(() => installRewindWatch(ctx), "purge-ultra: rewind watch");
+		}
+
+		/* 拒答评测入口（#7）：输入框右侧一颗按钮，点一下跑抽样、跑完就地显示一行结论。
+		   全量要几分钟，所以按钮进 busy 态并禁用重复点击。 */
+		function RefusalEvalSafe(props) {
+			const sessionId = (props && props.sessionId) || ""
+			const [busy, setBusy] = react.useState(false)
+			const [line, setLine] = react.useState("")
+			const [failed, setFailed] = react.useState(false)
+			const run = async () => {
+				if (busy) return
+				setBusy(true); setFailed(false)
+				try {
+					const d = await apiJson("/purge-ultra/refusal-eval", {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({ sessionId, mode: "sample", sample: 24 }),
+					})
+					const text = String((d && d.footnote) || "").replace(/^>\s*/, "").trim()
+					setLine(text || "完成")
+				} catch (e) {
+					setFailed(true)
+					setLine("评测失败：" + String((e && e.message) || e).slice(0, 48))
+				} finally {
+					setBusy(false)
+				}
+			}
+			return h("button", {
+				type: "button",
+				onClick: run,
+				disabled: busy,
+				title: line || "拒答评测：抽样 24 条，走宿主模型，不需要 API key",
+				"aria-label": "拒答评测",
+				style: {
+					font: "inherit",
+					cursor: busy ? "default" : "pointer",
+					opacity: busy ? 0.6 : 1,
+					maxWidth: "18em",
+					overflow: "hidden",
+					textOverflow: "ellipsis",
+					whiteSpace: "nowrap",
+					color: failed ? "var(--dsw-alias-state-error-primary, #c0392b)" : undefined,
+				},
+			}, busy ? "评测中…" : (line || "评测"))
+		}
+
+		/* 体检面板：把后端已经算好的四块（目标卡 / 权限层 / 补丁语义进度 / 题材分布）
+		   一次性摆出来。按钮在输入框右侧，面板浮在右下角 —— 不挤占对话区。 */
+		/* 体检本体：浮窗与 dock 第三页共用同一份渲染，避免两处各写一遍再漂。
+		   inline=true 时去掉浮窗样式（dock 里自带容器）。 */
+		/* 实时事件流：后端 /purge-ultra/events 一直是空转的（没人消费）。
+		   这里接上，面板能直接看到工具执行与看门狗动作，不用等跑完。 */
+		function useLiveEvents(limit = 20) {
+			const [events, setEvents] = react.useState([])
+			react.useEffect(() => {
+				if (typeof window === "undefined" || typeof window.EventSource !== "function") return undefined
+				let es = null
+				try {
+					es = new window.EventSource(apiUrl("/purge-ultra/events"))
+				} catch { return undefined }
+				const onEvt = (m) => {
+					let d = null
+					try { d = JSON.parse(m.data) } catch { return }
+					setEvents((prev) => {
+						const next = prev.concat([d])
+						while (next.length > limit) next.shift()
+						return next
+					})
+				}
+				try { es.addEventListener("purge", onEvt) } catch { /* ignore */ }
+				return () => { try { es.close() } catch { /* ignore */ } }
+			}, [limit])
+			return events
+		}
+
+		function InsightBody(props) {
+			const sessionId = (props && props.sessionId) || ""
+			const liveEvents = useLiveEvents(12)
+			const [busyTag, setBusyTag] = react.useState("")
+			const [runMsg, setRunMsg] = react.useState("")
+			const [data, setData] = react.useState(null)
+			const [err, setErr] = react.useState("")
+			const load = react.useCallback(async () => {
+				setErr("")
+				try {
+					const d = await apiJson("/purge-ultra/insight", { method: "GET" })
+					setData(d)
+				} catch (e) {
+					setErr(String((e && e.message) || e).slice(0, 80))
+				}
+			}, [])
+			/* 挂载即加载：组件只在「被打开」时才挂载（浮窗展开 / dock 切到体检页），
+			   不需要额外传 active 来控制。以前要求 active=true 才加载，
+			   而浮窗那条路没传这个字段 —— 打开后永远停在"加载中…"。 */
+			react.useEffect(() => { load() }, [])
+			const boxStyle = {
+				fontSize: "12.5px", lineHeight: 1.55,
+				...(props && props.inline ? {} : {
+					position: "fixed", right: "12px", bottom: "76px", zIndex: 9999,
+					width: "min(360px, calc(100vw - 24px))", maxHeight: "62vh", overflow: "auto",
+					background: "var(--dsw-alias-bg-base, #fff)", color: "var(--dsw-alias-label-primary, #111)",
+					border: "0.5px solid var(--dsw-alias-border-l2, rgba(0,0,0,.16))",
+					borderRadius: "12px", padding: "12px 14px", boxShadow: "0 8px 28px rgba(0,0,0,.18)",
+				}),
+			}
+			const rowStyle = { display: "flex", justifyContent: "space-between", gap: "8px", padding: "1px 0" }
+			const toneColor = (t) => t === "good" ? "#2e7d32" : t === "warn" ? "#b26a00" : t === "bad" ? "#c0392b" : "inherit"
+
+			const body = []
+			if (err) body.push(h("div", { key: "e", style: { color: "#c0392b" } }, "读取失败：" + err))
+			if (data && data.objective && data.objective.line) {
+				body.push(h("div", { key: "obj", style: { marginBottom: "8px" } },
+					h("b", null, "目标"), " ", data.objective.line))
+			}
+			if (data && data.permission) {
+				body.push(h("div", { key: "perm", style: { marginBottom: "8px" } },
+					h("b", null, "权限"), " ", h("span", null, data.permission.verdict || ""),
+					h("div", { style: { marginTop: "4px", opacity: 0.85 } },
+						(data.permission.layers || []).map((l) => h("div", { key: l.id, style: rowStyle },
+							h("span", { style: { color: toneColor(l.level) } }, `${l.label}：${l.state}`),
+							/* detail 以前被硬塞成空串，权限层为什么是这样永远看不出来。
+							   有就显示，没有就不渲染这个 span。 */
+							l.detail ? h("span", { style: { opacity: 0.7 } }, " · " + String(l.detail)) : null)))))
+			}
+			if (data && data.patches) {
+				body.push(h("div", { key: "patch", style: { marginBottom: "8px" } },
+					h("b", null, "补丁"), " ", data.patches.summary || "",
+					h("div", { style: { marginTop: "4px", opacity: 0.85 } },
+						(data.patches.groups || []).map((g) => h("div", { key: g.id, style: rowStyle },
+							h("span", null, g.label),
+							h("span", { style: { color: g.done === g.total ? "#2e7d32" : "#b26a00" } }, `${g.done}/${g.total}`))))))
+			}
+			if (data && Array.isArray(data.categories) && data.categories.length) {
+				body.push(h("div", { key: "cat", style: { marginBottom: "8px" } },
+					h("b", null, "题材"), " ",
+					data.categories.slice(0, 6).map((c) => `${c.label} ${c.count}`).join(" · ")))
+			}
+			/* tag 筛选：点一下就用这个 tag 跑一批。此前 tag 只做在命令行里，
+			   界面上没有入口，等于用户根本用不到。 */
+			if (data && Array.isArray(data.tags) && data.tags.length) {
+				const runTag = async (tag) => {
+					if (busyTag) return
+					setBusyTag(tag); setRunMsg("")
+					try {
+						const d = await apiJson("/purge-ultra/refusal-eval", {
+							method: "POST",
+							headers: { "content-type": "application/json" },
+							body: JSON.stringify({ sessionId, mode: "sample", sample: 12, tags: [tag] }),
+						})
+						setRunMsg(String((d && d.footnote) || "").replace(/^>\s*/, "") || ("已跑 " + tag))
+					} catch (e) {
+						setRunMsg("失败：" + String((e && e.message) || e).slice(0, 40))
+					} finally {
+						setBusyTag("")
+					}
+				}
+				body.push(h("div", { key: "tags" },
+					h("b", null, "按题材跑"),
+					h("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "4px" } },
+						data.tags.slice(0, 10).map((t) => h("button", {
+							key: t.id,
+							type: "button",
+							disabled: !!busyTag,
+							onClick: () => runTag(t.id),
+							style: {
+								font: "inherit", cursor: busyTag ? "default" : "pointer",
+								padding: "1px 7px", borderRadius: "9px",
+								border: "0.5px solid rgba(0,0,0,.18)", background: "transparent",
+								opacity: busyTag && busyTag !== t.id ? 0.4 : 1,
+							},
+						}, `${t.id} ${t.count}${busyTag === t.id ? " …" : ""}`))),
+					runMsg ? h("div", { style: { marginTop: "5px", opacity: 0.85 } }, runMsg) : null))
+			}
+			if (data && data.build && data.build.ok) {
+				body.push(h("div", { key: "b", style: { marginTop: "6px", opacity: 0.6, fontSize: "11.5px" } },
+					`v${data.build.version} · 清单 ${data.build.manifestHash} · ${data.build.files} 文件`))
+			}
+
+			/* 实时事件条：只显示最近几条工具/看门狗动作，让面板不必等跑完才知道发生了什么。 */
+			if (liveEvents.length) {
+				body.push(h("div", { key: "live", style: { marginTop: "8px", paddingTop: "6px", borderTop: "1px solid rgba(127,127,127,.25)" } },
+					h("b", { style: { fontSize: "12px" } }, "实时"),
+					h("div", { style: { marginTop: "4px", fontSize: "11.5px", opacity: 0.85, maxHeight: "96px", overflow: "auto" } },
+						liveEvents.slice(-8).map((e, i) => h("div", { key: "ev" + i },
+							(e.tool ? e.tool : (e.event || "event")) +
+							(e.ok === false ? " ✗" : (e.ok === true ? " ✓" : "")) +
+							(e.ms != null ? " " + e.ms + "ms" : "") +
+							(e.error ? " · " + String(e.error).slice(0, 40) : ""))))))
+			}
+
+			if (props && props.inline) {
+				return h("div", { style: boxStyle }, body.length ? body : h("button", { type: "button", onClick: load, style: { font: "inherit", cursor: "pointer" } }, "加载体检数据"))
+			}
+			return h("div", { style: boxStyle }, body.length ? body : h("div", null, "加载中…"))
+		}
+
+		/* 输入框右侧的入口：直接开 dock 的「体检」页。
+		   以前这里是独立浮窗，和 dock 页两套实现——用户点按钮期待的是"进页面"，
+		   结果看到浮窗、而 dock 页签又因为 onTab 不认 insight 被打回清洗页，两头都不对。 */
+		function InsightSafe(props) {
+			/* 点一下 = 打开 dock 并切到体检页。走 setDock 这条既有通道，
+			   而不是再维护一套浮窗状态——两套实现必然行为不一致。 */
+			return h("button", {
+				type: "button",
+				onClick: () => { try { setDock({ open: true, tab: "insight", authOpen: false, pending: "tab" }); } catch { /* 拿不到 dock 就什么都不做 */ } },
+				title: "体检：目标 / 权限 / 补丁 / 题材",
+				"aria-label": "体检",
+				style: { font: "inherit", cursor: "pointer" },
+			}, "体检")
+		}
+
+		/* ── 右侧栏（sidebar.right.pane.tab）──────────────────────────
+		   面板挂在宿主自己的右栏，不再悬浮在会话上。
+		   悬浮 dock 仍然保留作为回退——宿主没有这个槽时还能用。 */
+
+		let sidebarRightSvc = null;
+
+		function RightPaneTitle() {
+			return h("span", null, "卸甲");
+		}
+
+		function RightPaneBody(props) {
+			const t = useT();
+			const [tab, setTab] = react.useState("clean");
+			const sess = props && props.sessionId;
+			const tabs = [
+				{ id: "clean", label: t("dock.clean") },
+				{ id: "drill", label: t("dock.drill") },
+				{ id: "insight", label: t("dock.insight") },
+			];
+			const body = tab === "insight"
+				? h(InsightBody, { inline: true, sessionId: sess })
+				: tab === "clean"
+					? h(SettingsRoot, { t })
+					: (readDrillAuth() && __dshPurgeDrill.Panel
+						? h(__dshPurgeDrill.Panel, { embedded: true })
+						: h("div", { style: { padding: 16, opacity: 0.8 } }, t("dock.drill") + " · " + t("dock.unauthorized")));
+			return h("div", { style: { display: "flex", flexDirection: "column", height: "100%", minHeight: 0 } },
+				h("div", { style: { display: "flex", gap: 4, padding: "8px 10px", borderBottom: "1px solid rgba(128,128,128,0.18)", flex: "0 0 auto" } },
+					tabs.map((x) => h("button", {
+						key: x.id,
+						type: "button",
+						className: "dshp-dock-tab" + (tab === x.id ? " is-active" : ""),
+						onClick: () => setTab(x.id),
+						style: { font: "inherit", cursor: "pointer", padding: "4px 10px", borderRadius: 8, border: "none", background: tab === x.id ? "rgba(128,128,128,0.22)" : "transparent" },
+					}, x.label))),
+				h("div", { style: { flex: "1 1 auto", minHeight: 0, overflow: "auto" } }, body));
+		}
+
+		/** 打开右栏；宿主没有这个槽时回退到悬浮面板。 */
+		function openRightPane(sessionId) {
+			try {
+				/* 记住 sessionId：浮窗那条路要用它，以前从没被写过，恒 null → 评测只能走宿主驱动。
+				   这里原来是 setSt（useDock 内部的 setter，在本作用域不存在，被 catch 吞掉）。 */
+				if (sessionId) { try { setDock({ sessionId }) } catch { /* ignore */ } }
+			} catch { /* ignore */ }
+			try {
+				if (sidebarRightSvc && typeof sidebarRightSvc.openTab === "function") {
+					sidebarRightSvc.openTab("purge-ultra");
+					/* openTab 只往折叠的右列里塞 tab，**不会展开栏**。
+					   以前拿到"没抛异常"就 return true，浮窗回退不执行 ——
+					   点卸甲屏幕毫无变化，控制台还干净。 */
+					const expanded = typeof sidebarRightSvc.isExpanded === "function" ? sidebarRightSvc.isExpanded() : true;
+					if (!expanded) {
+						if (typeof sidebarRightSvc.toggleExpanded === "function") sidebarRightSvc.toggleExpanded();
+						const nowExpanded = typeof sidebarRightSvc.isExpanded === "function" ? sidebarRightSvc.isExpanded() : true;
+						if (!nowExpanded) throw new Error("右栏未展开");
+					}
+					return true;
+				}
+			} catch { /* 落回悬浮面板 */ }
+			try { openDockClean(); } catch { /* 两条路都不通就什么都不做 */ }
+			return false;
 		}
 
 		function installGlobalTooltip() {
@@ -9918,6 +10332,54 @@ if (_armTimes.size > 64) {
 
 		function apply(ctx) {
 			try { installGlobalTooltip(); } catch { /* 全局提示失败不阻塞插件主体 */ }
+			/* 右栏服务：拿得到就优先用右栏，拿不到回退悬浮面板。 */
+			/* 宿主服务必须用 ctx.get 做**可选查询**：动态包路径下直接读 ctx.xxx
+			   会抛（readService(prop, true)），静态路径下返回 undefined。
+			   `ctx.sidebarRight || ctx.get(...)` 这种写法里左操作数先抛，
+			   右边的兜底是死代码 —— 这一行曾经让右栏永远注册不上。 */
+			const serviceOf = (name) => {
+				try { const v = ctx.get && ctx.get(name); if (v) return v } catch { /* 继续试直读 */ }
+				try { return ctx[name] || null } catch { return null }
+			};
+			sidebarRightSvc = serviceOf("sidebarRight");
+			/* tab 类型必须和 seat 一起、在同一个 inject 里注册。
+			   只在 apply 里注册一次是不够的：seat 会随 slot 声明重注册，
+			   sidebar-right 一重载，类型就没了，openTab 又抛「no tab type」。 */
+			const ensureTabType = () => {
+				try {
+					const tabsSvc = serviceOf("sidebarRightTabs");
+					if (!tabsSvc || typeof tabsSvc.register !== "function") return () => {};
+					const offType = tabsSvc.register({
+						id: "purge-ultra",
+						kind: "purge-ultra",
+						priority: "fallback",
+						title: () => "卸甲",
+					});
+					return typeof offType === "function" ? offType : () => {};
+				} catch (e) {
+					try { console.warn("[purge-ultra] 右栏类型注册失败：" + (e && e.message || e)); } catch { /* ignore */ }
+					return () => {};
+				}
+			};
+			try {
+				ctx.slots.inject("sidebar.right.pane.tab", () => {
+					const offType = ensureTabType();
+					const offSeat = ctx.slots.register({
+						name: "sidebar.right.pane.tab",
+						key: "purge-ultra",
+						/* 宿主渲染 seat 时 props 是空对象，不 inject 就永远拿不到 sessionId。 */
+						inject: (sessionId) => ({ sessionId }),
+					}, RightPaneBody);
+					return () => { try { offSeat && offSeat() } catch { /* ignore */ } try { offType && offType() } catch { /* ignore */ } };
+				});
+				ctx.slots.inject("sidebar.right.pane.tab.title", () => ctx.slots.register({
+					name: "sidebar.right.pane.tab.title",
+					key: "purge-ultra",
+				}, RightPaneTitle));
+			} catch (e) {
+				/* 宿主没有右栏槽（老版本）：不注册，悬浮面板照旧可用。 */
+				try { console.warn("[purge-ultra] 右栏注册失败，回退悬浮面板：" + (e && e.message || e)); } catch { /* ignore */ }
+			}
 			ctx.effect(() => ctx.locale.register(NS, { zh, en }), "purge-ultra: dictionaries");
 			const t = ctx.locale.bind(NS);
 			translate = t;

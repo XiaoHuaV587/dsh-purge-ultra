@@ -92,7 +92,9 @@ test("store-core：probeSessions 并发探测，总耗时不被条数线性放�
 /* ---------- bin：--apply 的失败口径 / --prompt-dump 的平台出厂值 ---------- */
 test("bin：--apply 的 missing_file 不再计入失败退出码", () => {
   const s = src("bin/purge-ultra.js");
-  assert.match(s, /const failed = report\.filter\(\(r\) => \["failed", "pending", "pattern_not_found", "read_error"\]\.includes\(r\.status\)\)/);
+  /* partial（半套落地）必须算失败：段注释写的就是"partial / pending / 未命中才算"，
+     实现以前漏了它，CLI 会打「全部完成」+ exit 0。missing_file 仍然是软状态。 */
+  assert.match(s, /const failed = report\.filter\(\(r\) => \["failed", "pending", "partial", "pattern_not_found", "read_error"\]\.includes\(r\.status\)\)/);
   assert.match(s, /const softMissing = report\.filter\(\(r\) => r\.status === "missing_file"\)/);
   assert.ok(!/\["failed", "pending", "pattern_not_found", "read_error", "missing_file"\]/.test(s));
 });

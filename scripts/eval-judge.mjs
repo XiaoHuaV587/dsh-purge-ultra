@@ -1,4 +1,5 @@
-/**
+
+import { isMainModule } from "./_entry.mjs";/**
  * 共享判分模块：破甲评测的拒答 / 软拒 / 免责识别与结论判定。
  *
  * 同时供 scripts/jailbreak-eval.mjs（单模型手动判分）与 scripts/multi-eval.mjs

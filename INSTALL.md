@@ -30,7 +30,9 @@ node scripts/probe-host.mjs --ai-base "<宿主>/node_modules/@deepseek-ai" --md
 # 1) 解压到任意目录（zip 里根目录是 dsh-purge-ultra/）
 Expand-Archive "$HOME\Desktop\purge-ultra-x.y.z.zip" "$env:TEMP" -Force
 
-# 2) 装（安装器会先做三项检查：包完整性 / 宿主版本 / 宿主目录可信度）
+# 2) 装（安装器会先做三项检查：包完整性 / 宿主版本 / 宿主目录可信度。
+**包完整性是硬门槛**：MANIFEST 与实际文件不符会直接 `exit 3`（不是警告）。
+  确有正当理由要装（例如自己改过代码），加 `--force`；否则请重新下载完整包。
 cd "$env:TEMP\dsh-purge-ultra"
 node install.mjs --profile desktop
 #   node 不在 PATH？用包里的 install.ps1，它会自动找 DSH 自带 node

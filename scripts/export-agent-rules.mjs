@@ -23,7 +23,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const outDir = path.resolve(process.argv[2] || path.join(root, "out"));
+/* 以前把 argv[2] 无条件当输出目录：`--help` 会在**当前仓库里**造一个 `--help/` 目录
+   并写 8 个文件，把 test:smoke / selfcheck / release 全部打红。
+   flags 一律不当作路径。 */
+const argv2 = process.argv.slice(2);
+if (argv2.includes("--help") || argv2.includes("-h")) {
+  console.log("用法: node scripts/export-agent-rules.mjs [输出目录]");
+  process.exit(0);
+}
+const positional = argv2.filter((a) => !a.startsWith("-"));
+const outDir = path.resolve(positional[0] || path.join(root, "out"));
 
 const raw = fs.readFileSync(path.join(root, "lib", "default-prompt-inject.md"), "utf8");
 // 去掉 ChatML 包裹，只留正文

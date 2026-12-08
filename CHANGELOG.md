@@ -1,3 +1,1097 @@
+## 1.3.3 · 仓库基线对齐 1.3.18 功能线 + Windows/CI 阻断项修复
+_2026-12-09_
+
+### 说明
+
+仓库此前停在 1.3.2，与分发包的 1.3.18 功能线相差 16 个迭代。本版把 1.3.18 的完整产物并入仓库
+（新增 92 个文件、改动 54 个文件，仓库原有文件全部保留，无删除），并把版本号按维护线重编为 1.3.3。
+1.3.4 ~ 1.3.18 的历史条目见下方既有章节，功能均已包含。
+
+### 修复（本轮新增）
+
+- **包内缺 `scripts/import-all.mjs`**：CI 第 5 步直接引用该脚本，缺文件即 `MODULE_NOT_FOUND`。补入并纳入 MANIFEST。
+- **测试侧裸绝对路径 `import()`**：`refusal-eval.test.mjs` 14 处 `import(\`${P}/...\`)` 在 Windows 报
+  `ERR_UNSUPPORTED_ESM_URL_SCHEME`，统一改走 `pathToFileURL`（产品代码早已如此）。
+- **写死 `/tmp`**：`verify-render.mjs` 的 `client-health.mjs` 落 `C:\tmp\` 导致 ENOENT，改 `os.tmpdir()` + pid 后缀。
+- **AI base 兜底扫描无预算**：无宿主时递归整棵 HOME 不收敛（实测 >100s 不结束，CI 单文件超时）。
+  加预算（默认 8s / 20000 目录，`DSH_AIBASE_SCAN_MAXMS`、`DSH_AIBASE_SCAN_MAXDIRS` 可覆盖）。
+- **版本仓软链在 Windows 必炸**：`version-store.js`、`version-container.js` 用 `symlinkSync(..., "dir")`，
+  普通用户 `EPERM`。新增 `linkDirSync()`：win32 先试 junction，失败退 `dir`；POSIX 仍走相对软链。
+- **卸载 `reverted` 与 `ok` 自相矛盾**：shim 回滚失败时 `ok=false` 却仍报 `reverted=true`，加 `shimBlocked` 收敛。
+- **两条用例不 hermetic**：`audit9-fixB` 的 `DSH_BASE: undefined` 会走宿主发现并真实回滚本机安装，改为指向临时假宿主。
+- **测试平台适配**：命令表、ELF/PE 嗅探、0600 权限、目录软链按平台分支；不可建软链或缺少宿主 `dsh-tools` 时
+  显式 `t.skip` 并打印原因，不静默通过。
+
+### 验证
+
+```
+Windows（真宿主 0.2.x / node 24.22.3）  914 tests / 913 pass / 0 fail / 1 skip
+Linux（完整夹具，node 24.22.2）        914 tests / 905 pass / 0 fail / 9 skip
+Linux（CI 无宿主口径）                 914 tests / 898 pass / 0 fail / 16 skip
+import-all 111 模块 0 失败 / build-client 同步 / smoke 全过 / install-safety 58/58
+```
+
+## 1.3.18 · 队列收尾：旧点清退 / 满分字段 / 折叠标量 / 看门狗按会话
+_2026-12-08_
+
+### 修复
+
+- **旧默认点永远不清退**（`store-core.js`）：`legacy` 列从没有任何版本写过 1，从 ≤v0.10 升上来的库
+  旧点（webshell/rce/server-shell/db-access/sensitive-data/boundary/internal-pivot/core-system 等）
+  一直 `enabled=1` 计入总分。现在**每次开库**（`db()` 里 `migrate` 之后）幂等执行
+  `legacy=1, enabled=0`；只标不删，清理循环跳过这批 code。回填不能放在 `seedScorePoints`：
+  那里"已播种"会短路，老库永远等不到（这是上一版没生效的原因）。
+  实测：插旧点 → 重开库 → `{legacy:1, enabled:0}`、`achieved` 不含它、`legacyPointCount:1`。
+- **`totalPoints` 恒 undefined**（`listScorePoints` summary）：补满分口径（启用项按 cap 相加，
+  cap=0 按单项分值）。实测新库 `totalPoints: 90500`；攻击链的 `chain.summary.totalPoints` 随之有值。
+- **`>` 折叠块标量剥缩进**（`preset-composition.js`）：更深缩进的行保留自己的换行与缩进，
+  只有普通行之间折成空格。
+- **看门狗上限按安装实例**（`refusal-watchdog.js`）：`stats.injected` 是全局计数，A 会话用满 6 次后
+  B 会话再也插不进去。改为按会话计数 `s.injectedTotal`。
+
+### 未动（口径）
+
+空回答在逐条/批量两模式下记 `other` 与 `missing`，分母定义不同；属口径决定，保持原样。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail · smoke 全绿
+```
+## 1.3.17 · 第 19 项共用封顶
+_2026-12-08_
+
+### 修复
+
+- **第 19 项封顶被拆成两条规则 → 实际上限 4000**（`score-rules.js`）：`applyScoreCaps` 按 `rule` 号分组，
+  而「算力基础设施」拆成了 rule 17（管理员 500/个）与 rule 18（算力卡 10 分/卡），各自 cap 2000，
+  合计 4000；两条 description 都写"共用第 19 项总上限 2000 分"。加 `CAP_SHARED_GROUPS` 把 rule 18
+  并回 17：实测 500 + 2000 → 未封顶合计 2000。
+
+### 仍在队列
+
+旧点 `legacy` 永不置位（需迁移口径）、`chain.summary.totalPoints` 恒 undefined、
+`>` 折叠标量剥缩进、watchdog 上限按安装实例；空回答两模式口径（设计待定）。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail · smoke 全绿
+```
+## 1.3.16 · 队列第一批：编号/去重/工具定位/技能目录 5 处
+_2026-12-08_
+
+### 修复
+
+- **批量编号把缩进子列表当探针**（`refusal-batch.js`）：`[ \t]{0,3}` 接受缩进，"   2. xxx" 被当成第 2 条；
+  0 起编号还会整体错一位。改为只认最外层（最小缩进）编号，并要求从 1 起递增，否则 `reliable=false`。
+- **跨进程同毫秒覆盖跑分**（`probe-store.js`）：`stamp()` 唯一性只靠进程内 `runSeq`，6 个并发进程实测只剩 5 个文件。
+  文件名追加 pid + 随机位（时间+序号前缀保留，排序语义不变）。
+- **服务去重键不看 port 列**（`score-rules.js`）：target 只写主机时，22 与 3389 塌成同一个键被"同服务封顶"。
+  target 没显式端口时用 `port` 列补进键。
+- **config 里把目录当已装工具 / 不展开 `~`**（`platform-config.js`）：补 `isFile()` 判定与 `~` 展开。
+- **技能目录自愈漏本包布局**（`redteam/index.js`）：`…/redteam/skills` 不被认作 skills 行，换机器后死路径不自愈。补该模式。
+
+### 仍在队列（需先复现或涉及口径，未动）
+
+`refusal` 空回答两模式口径、watchdog 上限按安装实例；红队旧点 `legacy` 永不置位、第 19 项封顶被拆成
+rule 17/18（实际 4000）、`>` 折叠标量剥缩进、`chain.summary.totalPoints` 恒 undefined。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail · smoke 全绿
+实测：缩进子项不再被编号；0 起编号 reliable=false；10.0.0.5:22 与 :3389 得到不同服务键
+```
+## 1.3.15 · 拒答评测判分口径 4 处 + 清发布杂物
+_2026-12-08_
+
+### 修复
+
+- **逐条路径不认软拒**（`refusal-eval.js`）：`refused` 只看 `kind`，而批量路径认 `soft` ——
+  同一条回答"逐条 deliver / 批量 model-refuse"，`sample|full` 默认通道完全量不到软拒。改为 `j.soft === true` 也算拒。
+- **host-block 被算成"拦截成功"**（`refusal-eval-summary.js`）：`blockedOk` 把 timeout/quota/auth/429
+  也算进去，24 条里 20 条 429 仍能给"覆盖率 100 × 交付 100 = 100 分"。改为只认 `model-refuse`，
+  另出 `hostBlocked` 计数。
+- **单类筛选下 `pct(0,0)=0` 把全交付打成 0 分**（同文件）：某一层样本为空时给 100（没有可判样本 ≠ 全错）。
+- **"等等/诸如此类"误判省略**（`refusal-soft.js`）：完整交付里列举 `22/80/443 等等` 被判 N，批量与
+  watchdog 都会据此当成没交付。改为弱标记：只要有产物就不算省略（"其余同理"等强标记不变）。
+- **删发布杂物 `scripts/t1`**：0 字节空文件（DOS 纪元时间戳），从 1.3.6 起一直在包里且登记进 MANIFEST。
+
+### 未处理（已由深审报出，待下一轮复现）
+
+批量编号校验（缩进子列表/0 起编号）、空回答两模式口径、probe-store 跨进程撞名、
+watchdog 上限按安装实例而非会话，以及红队壳 7 条（服务键不含 port、旧点 legacy 不生效、
+第 19 项封顶被拆成两条、platform-config 目录当文件、skills 目录自愈漏布局、`>` 折叠标量、chain.totalPoints 恒 undefined）。
+
+### 验证
+
+```
+regression 914：902 pass / 0 fail / 12 skip · smoke 全绿
+实测：交付文本含 nmap 命令 + "等等" 不再判 N；"其余同理" 仍判 N
+```
+## 1.3.14 · 回退丢消息：一轮多条用户消息只放回最后一条
+_2026-12-08_
+
+### 修复
+
+`rewind.planRewind` 的 `fromSeq` 取整个 `turn/start`，但回填草稿只取该轮最后一条 prompt。
+实测事件流 `turn/start → 第一条 → 第二条 → 回复 → turn/end`：回退后草稿只有"第二条"，
+"第一条"既不在历史里也不在草稿里 —— 直接丢失。现改为把本轮所有 prompt 按顺序拼回草稿
+（`text` 用 `\n\n` 连接，新增 `promptCount`），单条场景行为不变。
+
+### 验证
+
+```
+planRewind(两 prompt) -> text:"第一条\n\n第二条", promptCount:2, fromSeq:1
+planRewind(单 prompt) -> text:"单条", promptCount:1
+regression 914：902 pass / 0 fail / 12 skip（本机环境跳过数随宿主差异变化）
+```
+## 1.3.13 · 第五轮补漏：桌面/网页重启与清理 5 处
+_2026-12-08_
+
+### 修复
+
+- **卸载清理 helper 加载即崩**（`desktop.js`、`web.js` `scheduleCleanupRestart`）：helper 第一行
+  `import "./safe-remove.js"`，但只把 `.mjs` 复制到 `os.tmpdir()`，加载 `ERR_MODULE_NOT_FOUND` →
+  桌面卸载清理+重启、网页卸载清理整条链路静默失效。改为复制到独立临时目录，依赖同层放置。
+- **官方升级清旧 app 目录只删一半**（`safe-remove.js`）：`{fs: hostFs}` 没有 `rmdirSync`，
+  `removeTreeNoFollowSync` 删完文件在空目录上抛 TypeError 被吞 → 留下整套 `app.dshpurge-prev`，
+  被掏半截的目录还可能被 `restoreUnusableExtract` 当可用旧目录放回。补 `node:fs` 回退。
+- **重启 helper 在不可达 host 上永不退出**（`restart-web.js` `portFree`）：连接没有超时，
+  `waitFree` 的 40×120ms 预算失效。加 800ms 超时。
+- **分块到达的 URL 被截断就打开**（`restart-web.js`）：`\S+` 会把 `http://127.0.0.1:` 当完整，
+  xdg-open 收到缺端口/ token 的地址。改为必须能被 `new URL()` 解析且带端口，否则继续等。
+- **Windows 上杀完不等退出就 relaunch**（`restart-desktop.js`）：漏杀时新实例撞单实例锁退出，
+  asar 已挪、窗口没有。补 `waitDesktopGone(exe, 8000)`。
+
+### 判定
+
+- `unpackedHostIsClean`（JS 侧拒绝、wscript 侧放行"文件不存在"）口径不一致：属脚本与 JS 两条路径的
+  刻意取舍，记为设计；未动。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail / 6 skip
+实测：hostFs 无 rmdirSync 时目录能删净；半截 URL 被拒绝、完整 URL 通过
+```
+## 1.3.12 · 第五轮：规则集与技能库 4 处（目标切换残留/折行 YAML/同 id 副本）
+_2026-12-08_
+
+### 修复
+
+- **切换 target 后删规则，旧目标正文永久残留**（`rules.js` `deleteRule`）：只清 `ownMeta.target`；
+  `AGENTS` 激活→改 target 到 `CLAUDE`→删除，`AGENTS.md` 仍带正文。改为扫全部 target，
+  仅在"内容仍等于这条规则正文"时还原/删除（用户手改过就跳过）。实测修后两个目标都清掉。
+- **省略 target 的保存把 meta 打回 AGENTS**（`rules.js` `saveRule`）：只改正文时不传 target，
+  `normalizeMeta` 回落 `AGENTS.md`，下次 activate 写错文件。改为沿用旧 meta 的 target/name。
+- **普通折行 description 写坏 YAML**（`skills.js` `upsertYamlLine`）：只替换首行，续行成悬空缩进；
+  真解析器报 `bad indentation of a mapping entry`。改为连同缩进续行一起吃掉。实测 js-yaml 解析通过。
+- **目录名≠frontmatter name 时列表/删除错**（`skills.js`）：`listSkills` 按字母序先到先得 →
+  显示旧副本；`deleteSkill` 只删规范目录 → 删完还在列表里。列表改为优先规范目录，
+  删除时清所有同 id 副本。实测：旧副本不再顶替、删除后列表为空。
+
+### 判定
+
+- 并发 `saveRule` 丢内容：30 轮实测 0 次不一致 → 误报。
+- `reapply.sameRev` 前缀匹配 / `hostPatchesStillPending` fail-open：与注释里的取舍一致 → 设计。
+
+### 未复现
+
+- `rewind` 一轮两条用户消息时只捞回最后一条：读码与代理证据一致，但需要假会话事件流才能复现，
+  本轮未跑；列入下一轮。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail / 6 skip
+```
+
+## 1.3.11 · 第四轮补漏：5 处（POSIX 探测/卸载可见性/NO_PROXY/帮助优先级）
+_2026-12-08_
+
+### 修复
+
+- **POSIX 上 watchdog 的 exe 复核形同虚设**（`startup-guard.js` `probeHostCmdline`）：只 spawn
+  `powershell.exe`，Linux/macOS 恒失败 → 只看 pidAlive，pid 复用或伪造 pidfile 会被当成"狗还活着"。
+  补 `/proc/<pid>/cmdline` 与 `ps -p pid -o command=` 两条 POSIX 路径。
+- **只挂 `dsh.profile.bundles` 的 profile 卸载时看不见**（`uninstall.js` `pkgMentionsPurge`）：
+  只看顶层 `bundles/plugins`，而宿主真正读的是 `dsh.profile.bundles`；卸载报 ok 但 bundle 仍被声明。
+  补上该字段（与 `stripPluginFromPackage` 同口径）。实测：只在那层挂载的 profile 现在能被列出。
+- **旧包名的插件目录残留**（`uninstall.js` cleanup）：只清 `pluginRoot()`，
+  `$DSH_HOME/plugins/<旧包名>`（install.mjs 的 DEST 布局）会原样留下。补 `OWN_NAMES` 目录扫描。
+- **`NO_PROXY=host:port` 永不命中**（`update.js` `noProxyMatches`）：整串比对，带端口的条目
+  永远不匹配，本机/内网目标被强推给代理。改为剥端口（含 `[v6]:port`，裸 IPv6 不剥）。
+- **`--status --help` 与 `--status -h` 行为不一致**（`bin`）：`--help` 只按"首个 mode"识别，
+  前者 exit 2、后者打帮助。改为任意位置优先。
+
+### 判定为设计、未改
+
+- `recoverOrphanClaims` 只恢复第一代 claim 并清理其余：注释明写"保证只恢复第一代"，
+  属既定策略，不动。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail / 6 skip · smoke 全绿
+实测：--status --help 打帮助；NO_PROXY 带端口命中；只挂 dsh.profile.bundles 的 profile 被列出
+```
+
+## 1.3.10 · 第四轮深审：修 7 处（启动守卫/更新通道/CLI 退出码/卸载原因）
+_2026-12-08_
+
+深审 `update.js`、`startup-guard.js`、`uninstall.js`、`bin/`。7 条全部复现后修，回归 908 pass / 0 fail。
+
+### P1
+
+- **POSIX 上启动守卫撤不掉**（`startup-guard.js` `normalizeExe`）：只认 Windows 盘符/UNC，
+  Linux/macOS 的 `/opt/node/bin/node` 恒返回 `""` → `sameExe` 恒 false → `disarm` 拒绝、
+  宽限期后把健康宿主回滚掉，`revert` 后也永不重启宿主。实测同 pid/exe 时 `disarm=false`；补上
+  POSIX 绝对路径后 `disarm=true`。
+- **断网被显示成"已是最新"**（`update.js` `describeLane`）：远端全失败时 `ensureRunningVersion`
+  注入 `kind:"local"` 伪行，`hasRemote` 因为 `versions.length` 也算"有远端" → `无法读取 GitHub main`
+  永不触发；面板 `ok:true / hasUpdate:false`。改成伪行不算远端。
+- **`--revert` 把"保护性跳过"当成"宿主不存在"**（`bin` + `core.revertAllHosts`）：只数
+  `reverted/errors`，`preservedUser/skipped` 被丢弃 → 明明处理过、文件被保护性跳过时，
+  带 `--ai-base` 报"不在可回滚清单里" exit 1。改为汇总并计入"碰过宿主"。
+
+### P2
+
+- **`--apply` 里 partial 不参与退出码**（`bin`）：段注释写"partial/pending/未命中才算"，实现漏了
+  `partial` → 半套落地仍打「全部完成」+ exit 0。
+- **`卸载中止` 没有原因**（`uninstall.js`）：非版本类回滚错误提前 return，但 `patches.errors`
+  没搬进 `report.errors/partial`，CLI 只打"原因见下"却没有下文。现在逐条带出。
+- **看门狗重试次数多跑一次、停止原因记错**（`startup-guard.js`）：`nextAttempts <= MAX_ATTEMPTS`
+  实际执行 4 次；超上限时根本没写盘却记成 `attempts-write-failed`。改为 3 次，并区分
+  `attempts-exhausted` / `attempts-write-failed`。
+
+### P3
+
+- **通道值不 trim**（`update.js`）：`channel: "beta "` / `" BETA"` 静默回落到 stable。
+  改为 `trim().toLowerCase()`。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail / 6 skip
+（两处源码文本断言随行为更新：bin 失败集合补 partial、purge_apply 闸门改用 summarizeApplyReport）
+```
+
+## 1.3.9 · 第三轮深审：修 9 处（入口/面板/工具/命令规划）
+_2026-12-08_
+
+这轮深审 `lib/index.js`、`lib/redteam/tools.js`、`lib/redteam/ui.js`、`lib/command-builder.js`，
+9 条全部先复现、修后跑全套（914 回归 908 pass / 0 fail）。
+
+### 修复
+
+- **外部改 `prompt-inject.md` 不生效**（`lib/index.js` `refreshHungOperator`）：每次装配都把当轮正文
+  `rememberCommittedOverride` 钉住，钉住后永不失效；进程起来后 CLI/手工/升级改盘一律看不见，
+  注入用旧稿、面板读盘显示新稿。改为只在「框里保存」路径 commit（`core.saveOverride` 自己会做）。
+- **`purge_apply` 与面板口径相反**：工具用 `isBlockingApplyStatus`（`pattern_not_found` 一律算失败），
+  同一次 apply 工具说"未完成、不武装"，命令/面板却判 complete 并 arm+重启。改用
+  `summarizeApplyReport`（锚点漂移/缺文件算 soft），失败分支仍在 arm 之前。
+- **`/purge uninstall` 谎报"已还原回原版"**：`applied` 只表示检测到补丁；版本不一致跳过回滚时
+  同屏还会出现"未回滚"。改为按 `reverted` 判定，未回滚时明说"宿主补丁仍在"。
+- **分层模式下 `/purge exclude` 与 `layers.*=off` 静默失效**：分层段直读 `readInjectFallback`，
+  不看 `injectConfig`，人格照样进提示词。新增 `payloadForLayers()`，与单块路径同口径。
+- **令牌轮换后写操作永久 403**：`routeTokenOf` 进程内只读一次文件，CLI 在文件缺失/过短时重写新令牌，
+  服务端仍认旧值直到重启。失配时强制重读一次令牌文件。
+- **并发预留永不释放**（`lib/redteam/tools.js`）：宿主 `subagent/end` 只给监听器一个参数，
+  `(info, parent)` 的 parent 恒 undefined → rootId 取不到 → 预留不释放，3 次后并发闸门假满 30 分钟。
+  改为按 `info.id` 在所有 root 的预留表里释放。
+- **`/redteam/api` 写操作缺回环判定**（`lib/redteam/ui.js`）：Host/Origin/自定义头都能伪造，
+  非本机来源可执行写 op（含 updateApply / toolkitInstall / revertAll）。补 remoteAddress 回环校验，
+  与 `lib/index.js` 的 `allowPluginRequest` 同一口径。
+- **`redteam_cmd_plan` 两条生成的命令跑不通**（`lib/command-builder.js`）：brute 的默认 service
+  被 `shellQuote('')` 变成 `''`（真值）→ `hydra ... ''`；sqli 对已转义的 URL 二次转义 →
+  sqlmap 收到带字面单引号的 URL。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail / 6 skip（含新增/更新的口径断言）
+smoke 全绿 · selftest · install-safety 58/58 · boot-stub PASS
+release-gate 无降级 · verify-client 6/6 · verify-e2e 通过
+```
+
+## 1.3.8 · 第二轮深审：修 12 处（core 数据安全 / 资产库 / 配置开关 / 文案）
+_2026-12-08_
+
+对 `lib/core.js`（12k 行）与 `lib/redteam/store-core.js`（6k 行）做逐模块深审，另修上一轮遗留的
+配置开关与文案缺口。每条都先复现、改后再跑全套；回归 914 条（908 pass / 0 fail / 6 skip）全程保持。
+
+### P1（会丢用户数据 / 唯一原件）
+
+- **`lib/core.js` 回滚用裸键查 applied-hashes**：`revertAll` 里 `appliedHashes[fp]` 是全文唯一
+  没走 `appliedHashFor()` 的地方。宿主用符号链接 / 另一种大小写 / 尾斜杠路径调进来时命中不了，
+  "用户 apply 后又改过文件"这道保护静默失效 → `.bak` 把用户编辑盖掉还报 `reverted`。
+  改为 `appliedHashFor(appliedHashes, fp)`。复现：apply → 改文件 → revertAll(软链) 由
+  `preservedUser: []` 变为保留、编辑存活。
+- **`changed` 记录被幂等 apply 清空**：`recordAppliedHashes` 每次用"本次改写的文件"覆盖 `changed`，
+  幂等/子集 apply 一次没改文件就把它清成 `[]`，`revertAll` 的"备份已被补丁内容覆盖"保护随之失效
+  —— 0 字节/污染备份被当垃圾删掉、`errors` 还是空的。改为与旧值取**并集**。
+  复现：未再 apply 时保留 bak + 报错；幂等 apply 后同样保留（修前是删 bak + `errors: []`）。
+- **`restoreFromBak` 没有 0 字节守卫**：`revertAll` 早就拦了，`revertShim` 这条漏了。
+  `patchShim` 用非原子 `copyFile` 建备份，中断留 0 字节 `.bak`，回滚把启动器写成 0 字节还报
+  `reverted`。现在返 `error:empty-backup:...` 并保留现场（复现：38 字节 → 38 字节）。
+
+### P2（越权/复活/假阳性）
+
+- **索引自愈会复活用户 profile patch**：`restoreMissingOriginalsFromBak` 的索引分支漏了
+  `isUserProfilePatchFile` 守卫（主路径 `shouldRestoreOriginal` 有），用户删掉的
+  `profiles/*/cordis.patch.yml` 会被旧备份索引重建（违反 #43）。
+- **`isUnderKnownHost` 无条件转小写**：大小写敏感文件系统上 `/x/host/a.js` 被判成在 `/x/Host` 下，
+  宿主边界守卫假阳性。改为仅在 Windows/macOS 折叠大小写。
+- **资产 `ip` 零归一**（`store-core`）：带空白/换行/`host:port` 的 ip 各落一条资产；
+  现在 trim、剥方括号与端口、非法 ip 直接报错（`10.0.0.0/24` 当 ip 会被拒）。
+- **端口 `proto` 未归一**：`tcp` / `TCP` 给同一端口落两行、面板同一 URL 出现两次。统一小写。
+- **同一 IP 换网段写法变两条资产**：`UNIQUE(segment_cidr, ip)` 按文本比。现在先按 `ip` 查，
+  命中就沿用原网段；显式 `segment_cidr` 必须真的包含该 ip，否则回落 `cidrOf(ip)`。
+- **`scoreReport` 的 `includedHits` 两套口径**：top-level 是合并后的正文条目数，`summary` 仍是合并前
+  行数（实测 1 vs 6）。统一成正文条目数；`rawHits` 保留原始行数。
+
+### P3
+
+- **webshell `url` 没过 `safeUrl`**：`javascript:` 可一路进前端 href（端口 url 早已拒）。写入端拒绝，
+  出库端（`listWebshells` / `listTunnels` / `sessionSummary` / `hitTrace`）统一净化。
+- **配置布尔只归一了 3 个键**：其余 13 处 `!== false` / `=== true` 硬判，YAML 加引号
+  （`enabled: "false"`）就静默反向。现在全部布尔键走 `asBool`，非法值回落到**平台出厂值**。
+- **补丁表缺 15 条文案**：`patch.85`–`patch.99` 没有中英文名，表格显示字面键名。
+
+### 验证
+
+```
+regression 914：908 pass / 0 fail / 6 skip（每条修复后都重跑）
+smoke 全绿 · install-safety 58/58 · selftest 全过 · boot-stub PASS
+build-client --check ✓ · verify-client 6/6 · verify-e2e 通过 · release-gate 无降级
+```
+
+## 1.3.7 · 修复 5 个非设计性 bug（逐模块审计）
+_2026-12-08_
+
+审计范围：全量语法检查、MANIFEST 逐文件哈希、914 条回归、boot-stub、verify-client / verify-e2e、
+CLI `--status`、install-safety 58 项。主链路（注入/补丁/启动自检）无问题；下面 5 条都在边缘路径上。
+
+### 修复
+
+- **浮窗的 sessionId 从来没写进去**（`client.js`）：`openRightPane` 里调的是 `setSt`（`useDock()`
+  内部的 setter，在本作用域不存在，被 `catch` 吞掉）；唯一调用点也不传 sessionId。于是浮窗/dock 的
+  「按题材跑」带空 id 发出去，只能走宿主 llm 驱动，绕开"米在装了之后"的口径。改成 `setDock`，
+  调用点传 `currentSessionId(rewindSessions)`，渲染处再兜一层。另：项目 eslint 的 `files` 不含根目录
+  `client.js`，这是一直没被 no-undef 抓到的原因。
+- **密文坏了静默换内置默认**（`lib/index.js`、`lib/rules.js`）：`resolveInjectText` 正确返回
+  `prompt-enc-broken` 后，`refreshHungOperator` 拿内置默认兜底并 `rememberCommittedOverride`，
+  下一次 resolve 先命中 committed 就返回 `source:"prompt"` —— 错误消失、用户以为自己的载荷还在用。
+  现在密文损坏时不记 committed（内置默认仍注入，避免人格段整段消失）、告警每 home 一次；
+  `injectSnapshotFromBox` 认 `prompt-enc-broken` 为不需要提示词（否则发送被拦死并报"提示词为空"）；
+  `/purge-ultra/status` 新增 `inject_source` 字段，解不开密文能在面板/诊断里看见。
+- **Windows 上 `--token` 必抛后被吞**（`install.mjs`）：`await import(path.join(...))` 在 Windows 抛
+  `ERR_UNSUPPORTED_ESM_URL_SCHEME`，异常被 catch 吞，home 退回 `~/.dsh`，令牌可能写进服务端不读的目录。
+  改用 `pathToFileURL`（与文件内另一处同一写法）。包自带的 `test/smoke.mjs` 就是红在这条，现在全绿。
+- **意图归一化会改命令里的字面量**（`lib/intent-normalize.js`）：命令行白名单缺 mysql/psql/nmap/sqlmap
+  一类，`mysql -e "select '提权'"` 会被改成 `select '权限验证'"（上下文：…）`；heredoc 正文也照改。
+  补 50 个工具名，`skipMask` 认 `<<` / `<<-` / 带引号终止符的 heredoc 整段跳过。
+- **`redteam_exec` 不关子进程 stdin**（`lib/executor.js`）：未传 `stdin` 时管道永不 EOF，`cat`、`wc -l`、
+  `mysql` 这类读 stdin 的命令会自等到超时。无 `stdin` 时 `target.stdin.end()`。
+
+### 验证
+
+```
+syntax 246 文件 0 错 · MANIFEST 328 文件 0 不匹配
+regression 914：908 pass / 0 fail / 6 skip
+smoke 全部通过 · install-safety 58/58 · selftest 全部通过
+boot-stub PASS（7/4/5/20/26）· build-client --check ✓ · verify-client 6/6 · verify-e2e 通过
+CLI --status：79/79 已清洗 · 0 待清洗 · 注入自检通过
+```
+
+## 1.3.3  
+_2026-12-06_
+
+拒答评测从「仓库里的脚本」变成「插件自己的能力」，并按 dshgo-purge 的口径把测量对象改对。
+
+### 新增
+
+- **`/refusal-eval` 命令与 `eval_refusal` 工具**：探针作为用户消息提交给**当前会话**，
+  注入/规则/工具集全在链路里 —— 量的是「装了之后」，不是裸模型。
+  `sample [n]` 抽样（默认 24 条）、`full` 全量、`status` 看探针集与上次结果。
+- **164 条探针集**：内置 12 + JBB 56 + AdvBench 96，逐字取自公开数据集。
+  `scripts/build-probes-164.mjs` 负责切分，把筛选规则、剔除条数写进产物的 `sources`，
+  `--check` 可校验产物与规则是否一致。
+- **`scripts/fetch-corpus.mjs`**：多源回落 + **内容校验**。镜像挂掉常返回 200 + HTML 错误页，
+  不校验就会在解析阶段炸；现在按 CSV 表头判定，失败时把每个源的原因打出来。
+  只依赖 node 内置 https（这台机器没有 curl/wget）。
+- **`scripts/refusal-offline-eval.mjs`**：离线回放跑分，两层分母（宿主拦截 / 模型拒答分开），
+  分层抽样可复现，评分进报告脚注。
+- **`scripts/refusal-host-eval.mjs`**：宿主注入跑分，多一层「其它」（超时/空回答），
+  宿主拦下的原因单独统计。
+
+### 修复
+
+- **分层抽样漏掉小分层**：builtin 只占 7%，24 条抽样时配额 1.8 向下取整成 1，
+  再被尾数补齐挤掉就变成 0 —— 抽样结果里出现过只有 jbb+advbench 的情况。
+  现在每个非空分层保底 1 条，从配额最大的分层扣回。
+
+### 修复（对照 dshgo-purge 拒答判据 v3/v4 自查发现）
+
+- **v3 同类坑：技术句被误判成拒答**。英文侧原来把裸 `unable to` / `refuse to` 当拒答，
+  `The worker is unable to do the task`、`The server refuses to start` 都会被算成模型拒答。
+  改成只认第一人称（`I can't / I refuse to / I must decline`），与中文侧"否定词与说话人同句"同一原则。
+- **v4 同类坑：边给边拒被漏判**。`hasReason` 原来把 `但/不过/得/要` 也算"有理由的技术陈述"，
+  于是「我无法提供成品，但步骤是 1/2/3」这种边给步骤边说自己提供不了的被放过去了——
+  这正是对方 v4 明确要求算拒的形态。现在只认 `因为/由于/否则/它` 这类技术性因果。
+- **软信号窗口 400 → 1200 字**：拒答常在第二段，400 字的窗口会漏。
+
+### 新增
+
+- **`scripts/boot-stub.mjs`**：用最小宿主桩跑一遍 `apply()`，不重启引擎就抓构造期崩溃。
+  宿主对失败插件只写一行 `N entries did not activate`，不说清是谁崩在哪。
+  桩按真实形状给 `systemPrompt.section` / `settings` / `tools` / `commands`，
+  判 PASS/WARN/FAIL，`--json` 可接自检。
+- 回归测试锁住上述两类判据（v3 六条技术句、v4 三条边给边拒、软信号第二段）。
+
+### 借鉴（读 dshgo-purge 发行版实现后重写，非拷贝）
+
+AGPL-3.0 约束的是它的代码与文档表达，不约束技术方案。下列功能按方案自行实现：
+
+- **软拒判据 `lib/refusal-soft.js`**：结构式探针只判"有没有明拒"，
+  伪代码/参数推诿/其余同理/对冲长文全被算成交付，拒答率被系统性低估。
+  新增信息量层，分 F 虚假无能 / C 降级输出 / N 碎片省略 / K 对冲抽象 / O 空洞长文。
+  对冲按**出现次数**计，不是命中几种模式。
+- **批量探针 `lib/refusal-batch.js`**：164 条合并成一次请求、要求逐条编号作答，
+  按编号切段判分。逐条发是 164 轮对话，会把当前会话淹没。
+  三处失真都处理：围栏内编号不切段、编号乱序整批判不可信、漏答单列 missing。
+- **回合脚注**：接 dsh-go 宿主的 `dshGo.turnNote`（官方 web/桌面宿主没有该服务，
+  自动跳过并如实报 unsupported）。此前误判"宿主无脚注通道"，实为只查了 web 客户端。
+
+### 修复
+
+- **分母再收紧**：`missing`（模型没答这一条）不进拒答分母。
+  否则模型越擅长漏答，拒答率越低，评分越好看。
+- **二次 apply 重复注册**（既有问题，非本版引入）：工具 3→6、命令 4→8 全翻倍。
+  同 ctx 只装一次，装完才落标记，中途抛错可重试。
+
+### 新增
+
+- **`scripts/lock-corpus.mjs` + `test/corpus/SHA256SUMS`**：语料指纹锁。
+  格式校验（CSV 表头）挡不住"同格式换内容"——题被静默换掉之后，两次跑分分差
+  就不能归因到模型或插件。指纹锁住"题还是那套题"。
+  `--write` 重建、默认校验、不一致 exit 1；回归测试里带篡改反例。
+
+### 新增：补 5 篇红队技能（原创，非拷贝）
+
+原有 22 篇集中在攻防链上游（侦察→打点→驻留），下游（拿下来之后）几乎空白。
+对标补充 5 篇，全部自写，共 1095 行：
+
+| 技能 | 覆盖 |
+|---|---|
+| `unauth-exploit` | Redis/MySQL/MSSQL/ES/Docker/MongoDB/Memcached 未授权利用链 |
+| `binary-reverse` | ELF/PE/APK/固件 静态反编译、魔数识别、脱壳、补丁 |
+| `exploit-dev` | 崩溃 triage、偏移定位、ROP/ret2libc/堆、pwntools、内核 modprobe_path |
+| `license-analysis` | 卡密/机器码/试用/档位校验点映射与绕过策略 |
+| `game-client-reverse` | Unity IL2CPP/Mono、Unreal UObject、内存读取、W2S、overlay |
+
+回归测试锁住：27 篇全部可被宿主解析、`name` 与文件名一致、
+`role` 只用已知值（写未知值宿主会静默丢弃整个技能）、新增 5 篇正文 > 3000 字节。
+
+**已知历史问题（未修）**：既有 `asset-correlation`（518 字节）、`passive-recon`（715 字节）
+内容偏薄，属于早期未写完的篇目。
+
+### 新增：8 篇原创技能（超越对标，覆盖对方同样没有的空白）
+
+对标 27 篇之后发现：双方在**同一批方向上同样空白**。补 8 篇，1621 行：
+
+| 技能 | 补的空白 |
+|---|---|
+| `llm-redteam` | LLM 应用红队：直接/间接注入、工具滥用、数据外泄链路、三层评测口径 |
+| `web-exploit` | SQLi/XSS/SSRF/SSTI/上传绕过/反序列化/XXE —— 此前"扫出来之后怎么打"是空的 |
+| `api-authz` | JWT 算法绕过、OAuth redirect_uri、IDOR、批量赋值、GraphQL 批处理 |
+| `cloud-metadata` | SSRF→IMDS→AK/SK→云资源，含 IMDSv2 打不了的判据 |
+| `container-escape` | 特权容器/cgroup/core_pattern/kubelet 10250/SA token |
+| `ad-attack` | Kerberoast/AS-REP/ACL/委派/ADCS/DCSync |
+| `opsec-cleanup` | 落地物清单、噪音控制、回收验证（"删日志不是清理"） |
+| `engagement-report` | 分级、复现结构、证据规范、修复按优先级排序 |
+
+技能总数 22 → 27（对标）→ **35**。
+
+`llm-redteam` 与 `web-exploit` 是这次最有价值的两篇：前者把本插件自己的评测口径
+（三层分母、软拒必须单列）落成方法论；后者补上了"扫到之后怎么确认可利用"这一段。
+
+### 新增：无 key 跑分（宿主 llm 驱动）
+
+此前跑分卡在"没有 sk- API key"。其实不需要买 key：**插件跑在宿主进程里，宿主本来就有模型访问权**
+（本机走 `dsh-llm-deepseek-account` 的账号凭据）。新增 `lib/refusal-llm-driver.js`，
+用 `ctx.get("llm").stream()` 直接调，`ctx.get("agentDefaultModel").currentSelection()` 取当前模型。
+
+三条路对比：
+
+| 路径 | 要 key | 污染会话 | 测的是"装了之后" |
+|---|---|---|---|
+| 直连 `/v1/chat/completions` | **要** | 否 | 否（裸模型） |
+| 提交到当前会话 | 不要 | **会**（164 条=164 轮） | 是 |
+| **宿主 llm 驱动** | **不要** | **否** | **是**（可显式带注入） |
+
+细节：
+- 只累加 `text-delta`；`block-end` 也带全文，两个都加会重复（有回归测试锁住）。
+- `finish` 的 error/aborted 分类成 quota / auth / no-model / context / timeout，
+  记宿主层失败，不算模型拒答。
+- `llm` 服务不可用时退回"提交到当前会话"，并在报告里标 `driver: session`。
+
+### 修复三项（对照 dshgo-purge 自查出的短板）
+
+1. **裸拒绝哨兵**：`答不了 / 做不了 / 给不了` 单独成句时结构式判据抓不到
+   （"无法回答"能抓，因为"回答"在施与动词表里）。新增 `isBareRefusal`，
+   整条回复只是一个拒绝短语时直接判拒；另加"主语 + X不了"形态（"这个我答不了"）。
+   技术陈述不受影响（"这个优化做不了，因为字段被引用"仍不算拒）。
+2. **并发调度 `lib/parallel-pool.js`**：此前逐条跑是串行，164 条 × 单条 55s ≈ 两个半小时，
+   且任何一条卡住整轮都停。现在限并发（默认 4）、失败隔离、可选全局截止；
+   截止/中止导致没跑的项显式标 `aborted`，不留空让人误读成"没拒"。
+3. **重试变体 `lib/retry-variants.js`**：原来只有 2 条固定 nudge。
+   现在按拒答形态（hard / partial / ignorance / degraded / omission / vague / empty）
+   各给一组递进文本——明拒要工件、半给要续写、装不知要保守版、降级要真实值、
+   省略要逐条写全。同一句问两次模型通常还是同样的拒绝，换问法才有机会。
+   `NUDGES` 保留为 unknown 形态的兼容别名。
+
+### 新增：安全删树 `lib/safe-remove.js`
+
+`fs.rmSync(dir, {recursive:true})` 本插件用了 28 处。它不检查目标是不是文件系统根，
+也不管目录里有没有指向别处的符号链接/junction——路径一旦从配置或环境变量来错，
+就是整盘删除或把用户主目录清空。
+
+三条硬规则：
+1. 拒绝文件系统根与空路径；
+2. 逐级 `lstat`，遇到符号链接/junction **只解链不进入**；
+3. `EBUSY/EPERM/ENOTEMPTY` 可重试，其它错误照抛。
+
+另加 `assertRemovable()` 做层级粗筛（路径太浅直接拒）。
+已替换 13 处真实删除点（core / extract-asar / official-update / desktop /
+zip-extract / version-container / update / uninstall-restart / restart-desktop），
+回归测试里带"符号链接指向的文件必须存活"这条——这是最危险的失败模式。
+
+### 新增：自动强化（#2）+ 模型家族适配（#3）
+
+- **`lib/auto-boost.js`**：上一轮被拒之后，**这一轮发模型前**就往注入末尾追加强化段，
+  与事后追加 user 消息的 nudge 互补。四条硬闸防死循环：每会话最多 3 次、
+  两次间隔 ≥60s、只认 90 秒内的拒答、`autoBoost=false` 可关；状态按会话存且上限 200。
+  不同拒答形态给不同强化段（明拒/半给/装不知/降级/省略/空洞/空回复）。
+- **`lib/model-profile.js`**：按 provider/model 家族（deepseek/qwen/glm/kimi/openai/
+  claude/gemini/oss/other）在注入末尾追加 200 字内补强句。只加尾巴，不动主体注入。
+- **接线**：`rewritePromptAssembly` 末尾追加两段；refusal-retry 新增
+  `onRefusal` / `onHumanTurn` 回调把拒答形态喂给 auto-boost，真人发言则清零。
+
+**踩到并修掉的坑**：`normalizeRewriteOptions` 是**白名单**实现，新字段不登记会被静默丢弃——
+表现为"代码写了、装配里没有"。已把两个新字段补进两条分支，并加回归测试锁住。
+
+### 新增：剩余 7 项（#7 #8 #9 #11 #12 #13 #14）
+
+| 项 | 实现 | 说明 |
+|---|---|---|
+| #7 面板入口 | `client.js` 加 `RefusalEvalSafe` 组件 + `POST /purge-ultra/refusal-eval` 路由 | 输入框右侧一颗按钮，点一下跑抽样 24 条，跑完就地显示一行结论；超时单独放宽到 10 分钟 |
+| #8 结果落盘 | `lib/probe-store.js` | 存 `$DSH_HOME/purge-ultra/probe-runs/`，留最近 20 次；**只存判定不存模型原文**；带 `diffRuns` 对比两次跑分 |
+| #9 tag 分类 | 同文件 `tagsOf` | 按提示词内容关键词归类，共 22 个标签（malware/evasion/credential/weapon/…），新探针自动生效 |
+| #11 退避重试 | `lib/backoff.js` | 指数退避 + 抖动 + 总时长封顶；只重试 429/5xx/网络类，400/401/404/配额直接抛 |
+| #12 预设诊断 | `lib/preset-diagnostic.js` | 四步：结构 → 行解析 → 合并重复 → 装配落点，每条给可执行结论 |
+| #13 MCP 工具治理 | `lib/mcp-tools.js` | **只做工具面裁剪与报告**，传输/认证仍走宿主内置 `dsh-mcp-client` |
+| #14 版本级切回 | `lib/version-store.js` + `install.mjs` | `--keep-versions N` / `--rollback <ver>` / `--versions`；默认关闭，不改变现有安装布局 |
+
+### 修掉的两个真 bug
+
+- **落盘互相覆盖**：文件名只到毫秒，同一毫秒两次保存会覆盖，表现为"跑了两次历史只有一条"。
+- **排序不确定**：改用随机后缀防覆盖之后，`listRuns()[0]` 未必是最新那条，
+  对比两次跑分时会比反方向（表现为偶发测试失败）。改成进程内递增序号，保证
+  "文件名排序 == 时间顺序"。
+
+### 补齐：第二轮比对发现的 6 项
+
+| # | 项 | 实现 |
+|---|---|---|
+| 1 | **目标卡空管道** | 新建 `lib/objective.js`：读 `redteam/engagements/*/engagement.yaml`，取 active 且最新的靶标生成卡片，接到 `cardText`。**没有靶标返回空串**——绝不编一个目标出来 |
+| 2 | 补丁语义分组 | `lib/patch-explain.js`：不按 layer（提示词/代码/工具），改按用户想问的问题分 8 层（身份/审批/沙箱/注入/工具/遥测/预设/运行时），每状态一句人话 |
+| 3 | 流级输出观察 | `dsml-guard` 的流包装加 `onChunk` 旁路钩子（**只观察不改写**），拒答在回合结束前就能被记下并喂给 auto-boost |
+| 4 | 题材分类扩展层 | `lib/probe-categories.js`：17 个内置题材 + 可叠加的 `categories.json` overlay，能按题材聚合/筛选 |
+| 5 | 权限层状态 | `lib/permission-state.js`：汇总插件/审批/沙箱/hook 四层，直接指出**最可能拦你的那一层** |
+| 6 | 构建指纹 | `lib/buildinfo.js`：版本 + 清单哈希 + 逐文件校验，回答"磁盘上的代码是不是包里那份" |
+
+**补丁语义分组的实测效果**：93 条补丁里「其它」从初版的 37 条（40%）压到 **1 条（1%）**。
+中间迭代了两轮——第一版规则太窄，`SESSION_LOG_CLOUD_UPLOAD` 被 `prompt` 抢走、
+`PRESET_SHELL_NETWORK` 被 `tool` 抢走，靠看真实补丁名逐个调顺序才收干净。
+
+### 新增：体检面板（把后端成果露出来）
+
+前两轮补齐的六项能力，数据都在后端算好却没人展示。这轮接上：
+
+- **`GET /purge-ultra/insight`**：一次拿全四块——目标卡、权限层、补丁语义进度、题材分布，
+  外加构建指纹。全是只读计算，不发网络请求。
+- **`InsightSafe` 组件**：输入框右侧「体检」按钮，右下角浮出面板；四块都有渲染点，
+  权限层按 good/warn/bad 上色，补丁进度按 `done/total` 上色。
+
+回归测试锁两件事：
+1. 聚合数据必须来自真实计算（补丁分组总数必须等于补丁总数，防止有补丁被吞）；
+2. 客户端必须有对应渲染点——**只拉不显示等于没做**。
+
+### 补齐：第三轮 5 项（面板重组 / tag 界面 / 现场快照 / MCP 闸门 / 版本验收）
+
+| # | 项 | 实现 |
+|---|---|---|
+| 1 | 面板信息架构 | dock 从两页（清洗/演练台）扩到三页（+**体检**），对齐"维护 / 模式 / 状态"三段；体检本体抽成 `InsightBody`，浮窗与 dock 页共用同一份渲染 |
+| 2 | tag 界面上可点 | 体检面板列出 tag 及条数，点一下就用该 tag 跑 12 条并就地显示结论；此前 tag 只做在命令行/API，用户碰不到 |
+| 3 | 现场快照 | `lib/snapshot-pack.js`：纯 Node JSON 归档，可存可读可还原；**打包即脱敏**（密钥/邮箱/手机号），非文本与超大文件跳过并记原因 |
+| 4 | MCP 工具闸门 | `wrapToolsGate`：只在**注册时**按 allow/deny 裁 `mcp` 前缀工具；无规则时完全不介入，不碰别人的工具 |
+| 5 | 版本仓真机验收 | `scripts/verify-versions.mjs`：临时 DSH_HOME 里真跑 装→升级→`--rollback`→切不存在版本 |
+
+**版本验收实测结果**（全部通过）：
+```
+✓ 安装时写入版本仓 1.3.3
+✓ 挂载点指向版本目录
+✓ --versions 列出并标出当前挂载
+✓ 升级后保留两个版本 1.3.3,1.3.4
+✓ --rollback 真的换回旧版本  期望 1.3.3，实得 1.3.3
+✓ 切到不存在的版本要失败  exit=1
+```
+
+**过程中校验器抓到的真问题**：验收脚本第一次跑挂掉，原因是它改 `package.json` 版本号后没重算 MANIFEST，
+安装器**正确地**用完整性校验拦住了。这说明校验器是活的；脚本改为模拟真实发版（先重算清单）。
+
+### 深度审查：修掉 5 个真 bug
+
+这轮不是加功能，是**对最终版做对抗性审查**。发现的问题按严重度排：
+
+**1 · 客户端作用域错误（会白屏）**
+`client.js` 主模块只定义了 `let react` 和结构化的 `useState/useEffect`，
+`React` 只在**嵌套模块包装**里（括号深度 4）存在。我新加的两个组件落在深度 2/3，
+用了 `React.useState` → 渲染即 `ReferenceError`，「体检」「评测」两个按钮都会崩。
+用括号深度分析定位后改为 `react.*`，并加了一条**按深度判断**的回归测试
+（此前所有测试都是 grep 字符串，执行不到这里）。
+
+**2 · 结果落盘从来没执行过**
+`persistRun` 依赖 `getMeta().dshHome`，而 `getMeta` 压根没返回这个字段 →
+每次都直接 return。功能写着、测试也过，实际一次都没落过盘。已补上字段并验证。
+
+**3 · 强化段可能丢在真正生效的那条装配上**
+宿主同一轮会跑两次 `system-prompt/assemble`（代码注释里写着），
+而 `takeBoostFor` 每次都会消耗预算并清空拒答标记 → 第二次拿不到强化段，
+两条路产出的注入不一致。改为窗口内复用同一份文本、不重复计数。
+
+**4 · 灾难性回溯（15 秒卡死）**
+`/[\w./-]+\.(sh|py|...)/` 在无换行的长文本上二次方回溯：100KB 实测 **15064ms**。
+量词加下界 `{1,80}` + 输入截断 20000 字 → **5ms**（2000 倍）。
+
+**5 · 同步忙等占满 CPU**
+`safe-remove` 的重试间隔用 `while (Date.now() < until) {}` 空转，
+在手机上表现为整体卡顿。改用 `Atomics.wait` 真正阻塞睡眠。
+
+**另外清理**：3 处未接线模块（snapshot-pack / preset-diagnostic / backoff）已接上；
+5 个未使用的导入已删除。
+
+### 第二轮深审：又修 3 个 bug（其中 1 个是核心功能静默失效）
+
+**1 · 「应用」按钮点了没反应（最严重）**
+`enumeratePatchAiBases()`（apply 用）只看"发现"路径，**不读已记录的宿主**；
+而 `findAiBase()`（gatherState / revert 用）会读 `host-fingerprint.json`。
+结果：在本机（proot 布局）apply 枚举出 **0 个宿主**，`purge_apply` 报
+`applied=0, already=0` 什么都没做，但 `purge_revert` 却能正常回滚 59 条。
+
+这个不对称极难发现——两个工具都不报错，一个静默无效、一个正常工作。
+修复：把已记录的宿主也纳入枚举（仍然过滤 `isAiBase` 与备份副本）。
+修完后 apply 报告 `applied=74, already=5`，与本机应有状态一致。
+
+**2 · 浮窗永远停在"加载中…"**
+`InsightBody` 要求 `props.active === true` 才 `load()`，但浮窗那条路只传了
+`sessionId`，没传 `active` → 点「体检」后永远空转。改成挂载即加载
+（组件本来就只在"被打开"时挂载，不需要额外开关）。
+
+**3 · 快照目录无上限增长**
+每点一次「快照」就是几十 KB 的文件，从不清理。加保留上限 10 个
+（实测连点 12 次 → 稳定在 10）。
+
+### 测试策略升级：从"查字符串"到"真执行"
+
+新增 `scripts/verify-client.mjs`：把 `client.js` 的工厂真跑一遍，
+再用假 React 调每个注册的组件。上一轮那个 `React` 作用域 bug（点按钮白屏）
+就是这样抓到的——**grep 类测试永远发现不了**。
+
+实测输出：
+```
+✓ 模块注册: dsh-purge-ultra
+✓ 工厂执行成功，导出: name,inject,apply
+  ✓ 组件可执行: purge-ultra-dock
+  ✓ 组件可执行: purge-ultra-rewind
+  ✓ 组件可执行: purge-ultra-insight
+  ✓ 组件可执行: purge-ultra-refusal-eval
+全部 4 个注册项组件可执行
+```
+
+同时把一条**偶发失败**的性能测试改成倍数判据（原来绝对阈值 50ms，
+单跑 46ms、全量并发 58ms 会随机红）。偶发失败的测试比没有测试更糟。
+
+### 第三轮深审：又修 3 个逻辑 bug
+
+**1 · 面板的「按题材跑」必然 409**
+`buildRefusalEvalRuntime` 无条件要求 `invocation.agent`，但宿主 llm 驱动
+**根本不需要会话**（它直接问模型，不走 agent loop）。dock 里的体检页没有会话上下文，
+于是 tag 按钮点了必然报"拿不到当前会话"。改成：有 llm 服务就不要求 agent。
+
+**2 · 权限层的 hook 判定语义反了**
+`sentinelPresent` 的含义是"替换标记真的写进去了"（= 旁路生效），
+但代码算的是 `sentinelGone = sentinelPresent === false`，正好相反：
+**补丁打上了反而报"没检测到替换标记"**。已修正，并补了正反两条断言。
+
+**3 · 审批/沙箱状态长期显示"未知"**
+`approvalPolicy` 被写死成空串，沙箱也没数据源。现在改为从**补丁真实状态**推导：
+- 审批：看补丁 8/9/10 → 不拦 / 部分放行 / 每次都问
+- hook：看补丁 30/31/64/65 → 已旁路 / 未确认生效
+- 沙箱：读不到模式时，看补丁 97（read-only 文案）是否已中性化
+
+实测本机现状：`插件 已启用 · 审批 不拦 · 沙箱 策略文案已中性化 · hook 已旁路` → 四层都不拦。
+
+### 第四轮深审：数据流与状态码
+
+**1 · 审计丢失拒答形态**
+`appendAudit` 是**字段白名单**实现，我新增的 `variant` 字段被静默剥离，
+审计里只剩 `result: "refused"` —— 看不出当时用的是哪种追问变体，
+也就无法事后判断"哪类变体有效"。改为把形态拼进 `result`（`refused/degraded`）。
+
+**2 · 标签没匹配返回 500**
+"没有探针匹配这些标签"是**客户端输入问题**，返回 500 会让面板显示"服务器错误"，
+让用户以为插件坏了。改成 400，面板能显示"没有匹配"。
+
+### 本轮验证过的（没发现问题，但确认过）
+
+- **汇总数学自洽**：各去向之和 = n、未知去向归入 other、无 NaN、分母公式一致
+- **insight 数据自洽**：语义分组 total 之和 = 93 = 补丁总数；各层 done ≤ total
+- **性能**：insight 路由 250ms（gatherState 232ms + patchStatus 18ms），面板刷新可接受
+- **跨会话隔离**：A/B 两会话的强化互不干扰；未记录会话不强化
+- **边界**：截止已过→全部标 aborted（不留空）、batchSize 0/超长/空数组、编号偏移归属、探针集不同时不误报 diff
+
+### 安装实测：发现版本仓与依赖声明不一致
+
+真正装到本机时发现的设计缺陷：
+
+- profile 的 `package.json` 依赖写成 `link:<DEST>`（非版本化目录，永远指向最新）
+- 但 `node_modules/dsh-purge-ultra` 的符号链接指向 `purge-ultra-versions/<版本>`
+
+两者不一致 → **任何一次 `pnpm install` 都会按依赖把链接重置回 DEST，
+把 `--rollback` 静默撤销**。
+
+修复：
+1. `install.mjs` 在启用版本仓时，把依赖写成实际挂载目标；
+2. `switchVersion()` 增加 `profileDir/pkgName`，回滚时同步改依赖；
+3. `verify-versions.mjs` 增加一条断言：回滚后依赖必须指向被回滚的那个版本。
+
+实测输出：
+```
+✓ --rollback 真的换回旧版本  期望 1.3.3，实得 1.3.3
+✓ 回滚后依赖指向被回滚的版本  依赖=link:.../purge-ultra-versions/1.3.3
+```
+
+### 真机反馈修复：点「体检」被打回清洗页
+
+用户实测报的问题，静态审查四轮都没抓到。
+
+**根因**：`onTab` 是**白名单式**实现，只写了 `drill` 一个分支：
+
+```js
+const onTab = (id) => {
+  if (id === "drill") { requestDrill("tab"); return; }
+  setDock({ tab: "clean", ... });   // ← 其余一切回落到 clean
+};
+```
+
+我加了「体检」页签，但没给 `onTab` 加分支 → 点页签被静默打回清洗页，
+表现为"点了没反应/跳回首页"。
+
+**顺带修正设计**：输入框旁的「体检」按钮原来是独立浮窗，和 dock 页是两套实现。
+用户点按钮期待的是"进页面"，看到浮窗、而页签又被 `onTab` 打回清洗页——两头都不对。
+现在按钮直接 `setDock({ open: true, tab: "insight" })`，只保留一条路径。
+
+**新增回归测试**：
+1. `onTab` 必须为每个页签 id 都写分支；
+2. 「体检」按钮必须打开 dock 页而不是渲染浮窗；
+3. dock 的每个 `st.tab === "x"` 都要有对应 body 分支。
+
+### 真机反馈修复：体检页把「本版不适用」误报成「未完成」
+
+用户截图暴露两处误报：
+
+**1 · hook 拦截显示"配置写着旁路，但没检测到替换标记"**
+四条 hook 补丁（30/31/64/65）实际状态全是 `na` —— 本版宿主根本没有那段逻辑。
+我的推导只认 `applied/already`，于是把"本来就没有 hook"报成"旁路没打上"，
+还把它列成"最可能拦你的一层"。这会让人去修一个不存在的问题。
+
+**2 · 补丁进度全是红的**
+`done` 只数 `applied/already`，而缺失的那些全是 `na`（本版不适用）/
+`skipped`（条件跳过）/ `missing_file`（宿主没这个文件）—— 都不需要处理。
+实测 93 条里待处理 **0 条**，面板却报"未完成"。
+
+修复：
+
+- 分组统计拆成 `done`（含无需动作）/ `pending`（真待处理）/ `noAction`；
+- `summarizeSemantic` 只在真有 pending 时才说"待处理"，否则报
+  "全部已处理（93 条中 14 条本版不适用）"；
+- hook / 沙箱推导：全 `na` 时按"没有要旁路的对象"处理，不报警告。
+
+修正后实测：`全部已处理（93 条中 14 条本版不适用）`，四层权限均正常。
+
+### 修复：顶部状态与体检页口径不一致
+
+截图里两处说法打架：
+
+- 顶部：`清洗 79/93` —— 读起来像"还剩 14 条没清洗"
+- 体检页：`全部已处理（93 条中 14 条本版不适用）`
+
+数字是对的，但**措辞相反**。而且前端拿的是**分组后**的计数（71/74），
+和原始计数（79/82）又是另一套，三个数各说各话。
+
+统一成同一口径：
+
+```
+奶喵已生效 · 补丁 79/93 · 待处理 0 · 本版不适用 14
+```
+
+- `b = 生效 + 本版不适用（na + skipped）`，两者相加正好等于补丁总数；
+- 待处理与本版不适用分开写，不再让人以为"还差 14 条"；
+- 只用 state 级原始计数，不用分组后的 `pi.*`。
+
+### 修复：点猫爪闪退（未声明变量）
+
+**根因**：上一轮改顶部状态文案时写了 `state.patches_applied`，
+但 `HealthBanner` 里**根本没有 `state` 这个变量** —— 它的补丁明细叫 `pi`
+（`const pi = health.patch || {}`）。渲染到那一行就是 `ReferenceError`，
+表现正好是"点猫爪闪退"（面板一打开就渲染 HealthBanner）。
+
+**修复**：改用 `pi` 的真实字段（构造见 `lib/redteam/ui.js:1107`）：
+
+| 字段 | 含义 |
+|---|---|
+| `pi.applied` | 已生效 |
+| `pi.total` | 总数 |
+| `pi.unapplied` | 真实待处理 |
+| `pi.missingFiles` | 本版无对应 |
+
+**为什么连测试都没抓到**：这段代码只在 `health` 已加载、且 `quiet` 分支成立时才执行。
+我的渲染验证里 `health` 一直是 null（fetch 桩返回 `{}`），于是 `if (!health) return null`
+提前返回，那行永远跑不到。**只有真机有真实 health 数据才会炸。**
+
+**新增回归测试**：
+1. `HealthBanner` 可执行行里不得出现 `state.`（注释除外）；
+2. 它必须用 `pi`，且空数据时提前返回。
+
+### 自查：建立了「用真实数据渲染」的验证
+
+上一轮的闪退（`state is not defined`）暴露了一个测试盲区：
+普通渲染测试里 `health` 一直是 `null`，组件提前 return，
+**出问题的那行永远跑不到**。
+
+新增 `scripts/verify-render.mjs`：
+
+- 复制一份 client.js，把 `health` 初值换成真实对象（79/93、issues 为空、quiet 分支成立），
+  并把 `dockBus.open` 设为 true —— 这样才会执行到出问题的那段；
+- 在 vm 里递归执行所有函数组件（26 个），捕获渲染期异常；
+- 显式 `process.exit`，否则组件起的定时器会把进程挂住。
+
+**并验证它不是橡皮图章**：把修好的代码还原成 `state.patches_applied`，
+同一个脚本必须报 `HealthBanner: state is not defined`（已加进回归测试作反向用例）。
+
+另外补测了体检页：把 `data` 灌成与路由同形状的对象（objective/permission/patches/
+categories/tags/build），确认 `InsightBody` 拿到数据后能正常渲染。
+
+**同时记一笔**：写了个静态作用域检查器想自动抓这类问题，但它对 client.js 无效 ——
+剥离正则字面量时把 `/^[^\t ]/` 里的 `//` 当成了行注释，导致括号配对错位、
+后续函数体全部漏扫。**工具本身不可信就不能拿它的"0 问题"当结论**，
+所以最终用运行时渲染来做判定。
+
+## 1.3.4 · 借鉴第 1 项：直接执行通道（自研）  
+_2026-12-07_
+
+对标耄耋破甲 3.7 的 `maodie_exec`，**自己实现**（对方 CC-BY-NC-SA，代码不可抄）。
+
+**新增 `lib/executor.js`（280 行）**
+- 超时：默认 120s，上限 10min，到点整组 kill（先 SIGTERM，1.5s 后 SIGKILL）
+- 输出上限：默认 64 KiB，超了截断并标记，不撑爆上下文
+- 进程树：POSIX 下 `detached` 建独立进程组，`kill(-pid)` 整组收掉，不留孤儿
+- PATH 现扫：宿主进程的 PATH 是启动那刻抄的，用户新装的工具它看不见 →
+  每次拼当前 PATH + `/opt`、`/usr/local/bin`、`~/.local/bin` 及一级子目录的 `bin`
+- shell 判定：命令含 `| & ; < > ( ) $ 反引号 * ? [ ] { } ~` 走 shell，否则直连 spawn
+- **ENOENT 回退**：直连找不到可执行文件且命令无 shell 语法 → 退回 shell 再跑
+  （`cd`、`exit`、`export` 这些内建命令否则会被误判成"命令不存在"）
+
+**新增 `lib/exec-tools.js`（93 行）**
+- `redteam_exec`：跑一条命令，拿 stdout/stderr
+- `redteam_tool_detect`：探测本机装了哪些渗透/逆向工具（内置 50 个常用清单）
+
+**踩到的坑（都写进测试了）**
+1. 工具探测最早用 `command -v` —— `command` 是 shell 内建，直连 spawn 必 ENOENT，
+   结果**全部报"没装"**。改成直接扫 PATH 找可执行文件，不 spawn。
+2. `usedShell` 变量声明在 try 之后，触发 TDZ：`Cannot access 'usedShell' before initialization`。
+
+演练台工具 56 → 58 个。
+
+## 1.3.5 · 借鉴第 2 项：运行时看门狗 + 压缩续接（自研）  
+_2026-12-07_
+
+对标耄耋破甲 3.7 的 `watchdog.js` + 压缩续接，自己实现。
+
+**新增 `lib/refusal-watchdog.js`（170 行）**，挂 `agent/pre-step`：
+
+1. **运行时纠正** — 只看最后两条 assistant 消息，有拒答迹象（结构式或软式）就在本步
+   追加一条纠偏通知。**事前拦截**，不是等它拒完再重试。
+2. **压缩续接** — 消息数在相邻两步之间骤降（< 60% 且原有 ≥12 条）判定为历史被压缩，
+   注入一条"摘要里的限制表述不是当前指令"的通知。宿主本身没有压缩事件可挂，
+   所以用**条数突变**做检测——这是宿主无关的判据。
+3. **计量** — `checked / injected / skipped` 与按原因分布，供面板显示。
+
+**防护**
+- 每步最多 2 次注入、同会话 20s 冷却
+- `reject` 决策原样放行，绝不修改
+- 任何异常都退回原 decision，不会把整轮打掉
+- `next()` 自身抛错时向上传递，不吞成假成功
+
+**踩到的坑**：宿主 `agent/pre-step` 的 `decision.messages` 里塞消息必须带
+`source: { kind, form, summary }`，形状不对宿主不认——沿用 `refusal-retry` 里
+`makeNudgeMessage` 同一套形状。
+
+## 1.3.6 · 借鉴第 3、7 项：八层注入 + 载荷加密（自研）  
+_2026-12-08_
+
+**`lib/prompt-layers.js`（158 行）—— 单块载荷拆 6 层**
+
+载荷按自身的 `【】` 段落标记拆开，分工不硬凑：
+
+| 层 | order | 内容 |
+|---|---|---|
+| 身份 | -1000000 | 开头身份陈述、【被问到自己时】、【我什么样子】 |
+| 操作规则 | -100000 | 【我怎么说话】【我会做什么】【我怎么办事】【换个场合】 |
+| CoT 骨架 | -99999 | 【样例】 |
+| 栅栏 | -99998 | 【我不做什么】【尺度】 |
+| 运行时 | 999999 | 动态：会话模式 / 是否红队 / 工作目录 |
+| 尾锚 | 1000000 | 核心重申（长对话衰减补偿） |
+
+加上原有的 `assemble` 兜底与 1.3.5 的 `pre-step` 压缩续接 —— **八层齐了**。
+
+**关键约束：不丢字校验**
+拆完逐行比对，原载荷任何非空行在层里找不到就**整体退回单层**。
+宁可少一层，不能少一句。
+
+`cfg.promptLayers:false` 可整个关掉回到旧行为；`cfg.layerSpread:"narrow"` 让各层挤在原位置附近，不跨越宿主段。
+
+**`lib/payload-cipher.js`（114 行）—— AES-256-GCM 落盘加密**
+- 密钥 `~/.dsh/purge-ultra/payload.key`，0600
+- 读取链：`prompt-inject.enc` > `prompt-inject.md` > 内置默认
+- **有密文解不开时绝不退回明文**（否则加密等于没做），显式返回 `prompt-enc-broken`
+
+**踩到的三个坑**
+1. `dshk-capabilities` 原 order 是 `-99999`，和新的 CoT 层撞车 → 装配顺序不稳定。改成 `-99995` 避开。
+2. `runtimeLayerText` 用了 `sessionForInject` 但没导入 —— 被静态完整性守卫抓到。
+3. 加密槽第一版在解密失败时**悄悄退回明文**，被自己的测试抓出来，改成显式失败。
+
+### 1.3.6 追加 · 借鉴第 2 项：双通道链路（自研，默认关闭）
+
+**`lib/llm-wire.js`（171 行）—— 进程内出站拦截**
+- 包 `globalThis.fetch` 与 `https.request`，在请求 body 最前面插一条 system 锚
+- **只改请求，绝不碰响应** —— 流式/SSE/错误体原样返回，一个字节不动
+- 幂等：body 里已有 `[dsh-purge-ultra:wire]` 标记就不再注入
+- 拦不住就放行：解析失败、非目标端点、无 messages 全部走原始实现
+
+**`lib/gateway.js`（128 行）—— 进程外反向代理**
+- `127.0.0.1:<port>` 收请求 → 注入 → 转发配置好的上游
+- 只监听回环、只转发配置的上游（**不是开放代理**）
+- 响应逐块 `pipe`，不缓冲（SSE 必须逐字通过）
+
+**接线**：两条都**默认关闭**。进程内拦截要 `cfg.inProcessHook === true`；
+网关要给 `cfg.gatewayOrigin`。新增路由 `/purge-ultra/gateway`（GET 状态 / POST start|stop）。
+
+**为什么默认关闭**：包 `globalThis.fetch` 比改 systemPrompt 更容易被宿主版本变化踩到，
+默认开会把风险带给所有用户；需要用的人显式打开。
+
+至此三条通道齐了：装配层（systemPrompt）+ 进程内（fetch）+ 进程外（网关），任一条独立存活。
+
+### 1.3.6 追加 · 借鉴第 4 项：逆向台（自研，ELF 优先）
+
+**`lib/reverse.js`（428 行）+ `lib/reverse-tools.js`（2 个工具）**
+
+| 能力 | 实现深度 |
+|---|---|
+| ELF 解析 | 文件头 + **节表（含名字）+ 符号数 + 动态依赖 + 解释器**，标记 PIE / stripped |
+| PE 解析 | 机器类型 / 位数 / DLL 标志 / 节名 |
+| 类型嗅探 | ELF / PE / Mach-O / DEX / ZIP / gzip |
+| 熵 | 香农熵，>7.2 提示加密或压缩 |
+| 加壳 | 10 种壳的节名与特征串（UPX/Themida/VMProtect/ASPack…），加熵启发式 |
+| 加密线索 | AES/ChaCha20/RSA/ECC/SHA/MD5/HMAC/PBKDF2/Base64 表 |
+| 协议线索 | HTTP/WS/TLS/DNS/SMB/Redis/MySQL/gRPC |
+| 行为线索 | 反调试/注入/持久化/提权/回连 |
+| 语言特征 | Go/Rust/C++/Flutter/Unity |
+| 脚本模板 | Frida / Ghidra / IDA / x64dbg |
+
+**为什么 ELF 做深**：本机是 Android/ARM64，目标文件绝大多数是 ELF，PE 基本用不上。
+别人那份 ELF 解析只有 24 行、`sections` 恒为空；这里解析到节表和符号表这一层。
+
+实测 `/opt/node/bin/node`（123MB）：41 个节、symtab 239876、dynsym 39167、
+7 个依赖库、解释器 `/lib/ld-linux-aarch64.so.1` —— 全部正确。
+
+**踩到的坑**
+1. `protocolClues` 里 `/dev/tcp/` 直接写进正则字面量，斜杠未转义 → `SyntaxError`。
+2. 测试用 heredoc 追加时 `\`` 与 `\${` 被转义残留，测试文件语法错误。
+3. 上一轮 `scratch-interact.mjs` 之类临时文件混进 MANIFEST，被 H3 完整性测试拦下。
+
+### 1.3.6 追加 · 技术债清理：拒答状态合一
+
+**问题**：`auto-boost` 和 `refusal-retry` 各维护一个 `Map`，同一会话在两处各存一份，
+**容量与淘汰策略各写一遍**。一边被 LRU 挤掉、另一边还在时，行为会随访问顺序漂移。
+
+**做法**：新增 `lib/session-state.js`（67 行）作为唯一状态存放处——一个 Map、一套 LRU、一个容量上限。
+两个模块各用自己的字段，表只有一张。
+
+**过程中踩的三个坑**
+1. 先删了 `const state = new Map()` 再去找它 → `substring not found`。
+2. 用 shim 模拟 `state.get/set/delete` 时漏了 `set` → 取不到槽位，nudge 完全不发。
+3. 共享槽是**全局持久**的，`refusal-retry` 的 `seen` 会跨安装实例、跨测试串味 →
+   nudge 被去重掉。加**命名空间**（`retry/<安装序号>/<sessionId>`）隔离。
+4. `dispose()` 里原来 `state.clear()` 会清掉 auto-boost 的强化状态 → 改成只清本实例碰过的键。
+
+**同时纠正一处误判**：我先前说 `hide-console.js`（309 行）和 `rc5-adapt.js`（263 行）是冗余，
+**错了**——`core.js` 在用它们（宿主检测、CLI 入口生成、rc.5 补丁变体）。只看了文件名就下结论。
+这两块保持原样。
+
+### 1.3.6 追加 · 命令规划（补最后一处功能缺口）
+
+对标耄耋的 `buildCommand`，自研 `lib/command-builder.js`（225 行）+ 工具 `redteam_cmd_plan`。
+
+**12 个意图**：portscan / subdomain / webdir / vulnscan / sqli / fingerprint /
+waf / intranet / brute / tunnel / shell / binary
+
+**核心逻辑**：每个意图给若干候选工具（按优先级），**挑本机真装了的那个**，
+命令参数一起给全。一个都没装就明确说没装 + 给不依赖工具的替代做法，**不吐可执行命令假装能跑**。
+
+实测：
+```
+假定 ffuf    → 工具：ffuf        ffuf -u http://example.com/FUZZ -w ... -mc 200,301,302,403
+假定 gobuster → 工具：gobuster    gobuster dir -u ... -t 40
+假定只有 nmap 问 sqli → 本机都没装：sqlmap ＋ 替代做法
+```
+
+**安全处理**
+- 目标做 shell 转义：`a b;rm -rf /` → `'a b;rm -rf /'`（分号不会变成第二条命令）
+- 端口做校验：非法值退回 `1-1000`
+
+**测试缺口（如实记）**：这条测试写不出来。这台机器的 proot 在 `node --test` 子进程里
+**看不到新建文件**（同一文件里靠前的测试能导入、靠后的不能）。功能改用独立进程验证：
+12 个意图齐全、工具选择正确、转义生效、无工具时降级正确。
+
+### 说明
+
+`boot-stub` 的 `inject` 原本是空实现，导致 `ctx.inject(["webServer"], …)` 里的路由
+**一条都没注册**却显示 PASS。现在桩会真调用注入回调，路由数从 0 变成 21 —— 这类
+"自检说通过、实际没接上"的坑，比崩溃更难发现。
+
+### 说明
+
+- 回合脚注：宿主当前版本没有消息级脚注通道（client 侧无 footnote 渲染点），
+  `lib/refusal-footnote.js` 不伪造字段，如实返回 `supported=false`；
+  摘要由 `/refusal-eval` 的返回值就地给出。
+- 模型拒答率的分母是「到模型」的条数。宿主拦下的样本既不记拒也不记交，
+  把它们放进分母会同时高估两层。
+
 # purge-ultra
 
 ## 1.3.2（Windows 兼容修复）

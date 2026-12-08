@@ -140,6 +140,12 @@ function zipFile(rel, buf) {
   central.writeUInt32LE(body.length, 20);
   central.writeUInt32LE(buf.length, 24);
   central.writeUInt16LE(nameBuf.length, 28);
+  /* Unix 权限位：以前完全没写，解压后全凭 umask —— bin/*.js 会变成 600，
+     从 zip 装完直接 `./bin/purge-ultra.js` 就是 Permission denied。
+     made-by 高字节 = 3（Unix），external attrs 高 16 位放 st_mode。 */
+  central.writeUInt16LE(0x0314, 4);
+  const mode = /^bin\//.test(rel) ? 0o755 : 0o644;
+  central.writeUInt32LE((mode << 16) >>> 0, 38);
   return {
     local: Buffer.concat([local, nameBuf]),
     central: Buffer.concat([central, nameBuf]),

@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（purge-ultra）</h1>
 
-<p align="center"><strong>Version 1.3.2</strong></p>
+<p align="center"><strong>Version 1.3.3</strong></p>
 
 > **衍生项目**：本仓库衍生自 **dsh-purge**（原作者：小杨，MIT，基线版本 1.1.71），以 purge-ultra 之名继续演进。
 > 沿用其名称、思路、代码与提示词，来源与许可见 [`NOTICE.md`](NOTICE.md) 与 [`LICENSE`](LICENSE)。
@@ -116,7 +116,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 最新版只支持 **dsh 0.2**，不要拿它去打 0.1.x。
 
-- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.3.2**（本版）。安装器接受 0.2.1-rc.5 到 0.2.2。
+- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.3.3**（本版）。安装器接受 0.2.1-rc.5 到 0.2.2。
 - **dsh 0.1.7 及更早**（含 rc.1 / rc.2）：不支持 —— 本项目自 1.0.0 起只面向 dsh 0.2.x
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
@@ -139,7 +139,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 桌面客户端也可以点按钮（`dsh://` 唤起）：
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.2&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.3&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
 </p>
 
 ### 装完都要做这三步
@@ -326,6 +326,11 @@ purge-ultra --uninstall
 
 运行时文件在 `$DSH_HOME`：`prompt-inject.md`、`rules/`、`skills/`、`net-scope-allow.txt`、`redteam/`。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。Web 和桌面端各用自己那一份主目录。Skill 不进注入段，也不顶替提示词。
 
+**加密载荷——两个文件不能只删一个**：启用载荷加密后，插件会在 `$DSH_HOME` 写 `prompt-inject.enc`，
+密钥放在 `$DSH_HOME/purge-ultra/payload.key`（0600）。`payload.key` 是解开 `.enc` 的**唯一**凭据，
+删掉它等于让密文永久不可解（已经删了明文 `.md` 的话，内容就没了）。
+`--purge` 故意保留这两个文件；`--purge-backups` 会把两个一起删，不会留下解不开的密文。
+
 ---
 
 ## 使用
@@ -337,8 +342,26 @@ purge-ultra --apply
 purge-ultra --revert
 purge-ultra --uninstall
 purge-ultra --edit
+purge-ultra --token          # 破坏性路由的带外令牌（见下）
+
+# 版本仓（安装时加 --keep-versions N 启用）
+node install.mjs --profile web --keep-versions 3   # 保留最近 3 个版本
+node install.mjs --profile web --versions          # 看版本与当前挂载
+node install.mjs --profile web --rollback 1.3.5    # 切回旧版（重启生效）
+
+# 卸载
+node install.mjs --profile web --remove                          # 只摘 profile
+node install.mjs --profile web --remove --purge                  # 连插件目录一起删
+node install.mjs --profile web --remove --purge --purge-backups  # 连回滚源与加密密钥一起删
+node install.mjs --profile web --remove --purge --force-purge --purge-siblings  # 多 profile 共享时
 
 # 聊天
+> **破坏性操作需要带外令牌**：`/purge-ultra/apply`、`/revert`、`/uninstall`、`/restart`、`/update`
+> 要求 `x-purge-token` 头，令牌在 `$DSH_HOME/purge-ultra/routes.token`（0600），
+> 用 `purge-ultra --token` 或 `node install.mjs --token` 查看。
+> 原因：`ssh -R` / `socat` / `adb forward` 这类转发不改包，来源地址与 Host 都能伪造，
+> HTTP 层判不出「本机浏览器」还是「隧道客户端」。面板首次点这类按钮会弹框让你粘贴令牌。
+
 /purge status | apply | revert | uninstall | edit | help
 /rules list | use <id> | create <id> | delete <id> | reset | help
 /skills list | import <压缩包或文件夹> | create <id> [说明] | delete <id> | help

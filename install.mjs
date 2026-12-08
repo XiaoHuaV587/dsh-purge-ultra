@@ -14,6 +14,7 @@
  *   3. 扫 $DSH_HOME/profiles/*，挑 bundles 里含 @deepseek-ai/dsh-base 且最近改过的那个
  *   4. 都没有才回退到 web
  */
+import { installVersion, switchVersion, pruneVersions, renderVersionStatus } from "./lib/version-store.js";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -66,12 +67,53 @@ const argBootstrap = argv.includes("--bootstrap");
 const argNoToolkit = argv.includes("--no-toolkit");
 const argNoPocs = argv.includes("--no-pocs");
 
+/* --token：打印破坏性路由的带外令牌（与 bin/purge-ultra.js --token 同源同文件）。 */
+if (process.argv.slice(2).includes("--token")) {
+  try {
+    /* 必须和 bin/purge-ultra.js 与服务器端 routeTokenOf() 用同一套解析。
+       首选包内 lib/core.js 的 findDshHome（服务器端就是它）；拿不到再退回
+       DSH_HOME → ~/.dsh。以前这里写 `|| HOME`，DSH_HOME 未设时落到
+       $HOME/purge-ultra（少了 .dsh），令牌服务器根本不认，用户粘进去永远 403。 */
+    let home = "";
+    try {
+      /* Windows: C:\... 直接塞进 import() 会抛 ERR_UNSUPPORTED_ESM_URL_SCHEME，
+         异常被下面的 catch 吞掉 → home 退回 ~/.dsh，令牌写进服务端不读的目录，
+         面板的 apply/revert 就永远 403。与 1174 行同一写法。 */
+      const coreMod = await import(pathToFileURL(path.join(HERE, "lib", "core.js")).href);
+      if (typeof coreMod.findDshHome === "function") home = coreMod.findDshHome();
+    } catch { /* 包内 core 不可用就退回手算 */ }
+    if (!home) home = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
+    const dir = path.join(home, "purge-ultra");
+    fs.mkdirSync(dir, { recursive: true });
+    const fp = path.join(dir, "routes.token");
+    let tok = "";
+    try { tok = String(fs.readFileSync(fp, "utf8")).trim(); } catch { /* 还没有 */ }
+    if (!tok || tok.length < 32) {
+      tok = cryptoModule.randomBytes(24).toString("hex");
+      fs.writeFileSync(fp, tok + "\n", { mode: 0o600 });
+    }
+    console.log(tok);
+    console.error("（写入 " + fp + "，权限 0600）");
+    process.exit(0);
+  } catch (e) {
+    console.error("生成令牌失败：" + e.message);
+    process.exit(1);
+  }
+}
+
 /* P1-1：--help 与未知参数以前一律静默忽略——`node install.mjs --help` 会直接开始安装，
    拼错的参数也一样。安装是不可逆动作，先在这里挡住。 */
 const HELP_FLAGS = new Set(["--help", "-h"]);
 const INSTALL_KNOWN_FLAGS = new Set([
   "--help", "-h", "--profile", "--ai-base", "--dry-run", "--remove", "--uninstall",
   "--purge", "--purge-backups", "--force-purge", "--bootstrap", "--no-toolkit", "--no-pocs", "--force", "--strict", "--test-fault",
+  /* 版本仓：--keep-versions N 保留旧版本；--rollback <版本> 切回；--versions 只看状态 */
+  "--keep-versions", "--rollback", "--versions",
+  /* 兄弟 profile 清理开关。之前忘了登记 —— 而 --force-purge 自己打印的
+     修复指引正是这条命令，等于自己指的路自己堵死（exit 2）。 */
+  "--purge-siblings",
+  /* 破坏性路由的带外令牌：面板提示里会用到，必须真存在。 */
+  "--token",
 ]);
 /* 裸 help 只在整个命令就是 `node install.mjs help` 时算帮助；
    混在其它参数里（--profile web help / --ai-base help）按未知参数报错，
@@ -85,13 +127,26 @@ if (argv.some((a) => HELP_FLAGS.has(a)) || (argv.length === 1 && argv[0] === "he
 /* 第 6 轮 B6：--dest 已从名单里摘掉 —— 它既不在已知开关里，也没有任何代码读它，
    留着只会让 `--dest=x` 绕过第一道白名单、再被第二道拒掉，报错指向莫名其妙。
    要装到别处只认 DSH_HOME（findHome）这一条路。 */
-const INSTALL_VALUE_FLAGS = new Set(["--profile", "--ai-base"]);
+const INSTALL_VALUE_FLAGS = new Set(["--profile", "--ai-base", "--keep-versions", "--rollback"]);
 const badEqFlags = argv.filter((a) => a.startsWith("--") && a.includes("=") && !INSTALL_VALUE_FLAGS.has(a.split("=")[0]));
 if (badEqFlags.length > 0) {
   console.error("[ERROR] 这些开关不接受 `=值` 写法：" + badEqFlags.join(" "));
   console.error("  布尔开关只写参数本身，例如：node install.mjs --dry-run");
   process.exit(2);
 }
+/* 版本仓参数（#14）。默认关闭，不影响现有行为。 */
+const KEEP_VERSIONS_ARG = (() => {
+  const i = argv.indexOf("--keep-versions");
+  const raw = i >= 0 ? argv[i + 1] : (argv.find((a) => a.startsWith("--keep-versions=")) || "").split("=")[1];
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+})();
+const ROLLBACK_TO = (() => {
+  const i = argv.indexOf("--rollback");
+  const raw = i >= 0 ? argv[i + 1] : (argv.find((a) => a.startsWith("--rollback=")) || "").split("=")[1];
+  return String(raw || "").trim();
+})();
+
 const unknownFlags = argv.filter((a) => /^-{1,2}[^\s]/.test(a) && !INSTALL_KNOWN_FLAGS.has(a.split("=")[0]));
 if (unknownFlags.length > 0) {
   console.error("[ERROR] 无法识别的参数：" + unknownFlags.join(" "));
@@ -126,6 +181,13 @@ if ((PURGE || PURGE_BACKUPS || FORCE_PURGE) && !REMOVE) {
   process.exit(2);
 }
 /* r7fix5：--force-purge 只在 --purge 分支里被读取，裸着传等于没生效。 */
+/* --purge-backups 只在 PURGE 分支里被读。不带 --purge 时它什么也不做，
+   以前是静默退出 0，用户以为连密钥备份一起删了。 */
+if (PURGE_BACKUPS && !PURGE) {
+  console.error("[ERROR] --purge-backups 只能配合 --remove --purge 使用（单独传它不会删任何东西）");
+  console.error("  例：node install.mjs --remove --purge --purge-backups");
+  process.exit(2);
+}
 if (FORCE_PURGE && !PURGE) {
   console.error("[ERROR] --force-purge 只能配合 --remove --purge 使用");
   console.error("  例：node install.mjs --remove --purge --force-purge");
@@ -161,6 +223,9 @@ function printInstallHelp() {
     "  --bootstrap        装完补齐工具链与知识库",
     "  --no-toolkit       配合 --bootstrap：不装工具链",
     "  --no-pocs          配合 --bootstrap：不拉知识库",
+    "  --keep-versions <n> 保留最近 n 个已装版本（默认不保留；装了才能 --rollback）",
+    "  --rollback <ver>   把挂载点切回版本仓里的某个版本（不重装、不动 profile）",
+    "  --versions         只看版本仓状态",
     "  -h, --help         显示本帮助",
   ].join("\n"));
 }
@@ -593,6 +658,46 @@ function link(src, dst) {
   }
 }
 
+/* 互斥：--remove 要在 616 行之前就拦住，否则 `--remove --rollback X`
+   会在这里 exit 0 —— 用户以为卸载了，其实只回滚了版本，插件还在。
+   反过来也一样：想卸载就别指望同时切版本。 */
+if (REMOVE && (ROLLBACK_TO || argv.includes("--versions"))) {
+  console.error("[ERROR] --remove 与 --rollback/--versions 不能同时用：卸载和切版本是两件事，请分两次执行。");
+  process.exit(2);
+}
+if (REMOVE && KEEP_VERSIONS_ARG > 0 && PURGE) {
+  warn("--purge 时 --keep-versions 不生效：卸载会连同版本仓一起清掉。");
+}
+if (REMOVE && KEEP_VERSIONS_ARG > 0 && !PURGE) {
+  warn("--remove 时 --keep-versions 不生效（卸载不涉及版本仓整理）。");
+}
+
+/* 版本仓：只读状态 / 切回旧版本。两个动作都不重装、不碰 profile 依赖。 */
+if (ROLLBACK_TO || argv.includes("--versions")) {
+  /* 挂载点是 profile 里的软链；版本仓放在插件根目录下（与 DEST 同级）。 */
+  const mountPathForVersions = path.join(PROFILE, "node_modules", PKG);
+  const pluginsDirForVersions = PLUGINS;
+  if (ROLLBACK_TO) {
+    if (DRY) { say("dry-run：将把挂载点切到版本 " + ROLLBACK_TO); process.exit(0); }
+    const r = switchVersion({ pluginsDir: pluginsDirForVersions, mountPath: mountPathForVersions, version: ROLLBACK_TO, profileDir: PROFILE, pkgName: PKG });
+    if (!r.ok) { console.error("[ERROR] 切换失败：" + r.error); process.exit(1); }
+    say("已切回版本 " + ROLLBACK_TO + "（重启 dsh 生效）");
+  }
+  console.log(renderVersionStatus(pluginsDirForVersions, mountPathForVersions));
+  process.exit(0);
+}
+
+/** 把 profile 依赖指向给定目录（原子写）。 */
+function setProfileDependency(pjPath, target) {
+  const raw = fs.readFileSync(pjPath, "utf8");
+  const pj = JSON.parse(raw.replace(/^\uFEFF/, ""));
+  pj.dependencies = pj.dependencies || {};
+  const next = "link:" + path.resolve(target).replace(/\\/g, "/");
+  if (pj.dependencies[PKG] === next) return;
+  pj.dependencies[PKG] = next;
+  writeFileAtomic(pjPath, JSON.stringify(pj, null, 2) + "\n");
+}
+
 if (REMOVE) {
   if (DRY) {
     /* dry-run 只报告将要做什么，绝不改 profile、绝不删文件。 */
@@ -611,7 +716,39 @@ if (REMOVE) {
         warn(`已中止，未改动任何文件。要继续删目录，请先对这些 profile 执行 --remove（--profile <name> --remove），再回来 --purge；或加 --force-purge 强制删。`);
         process.exit(1);
       }
+      /* 以前只警告一句就照删，结果兄弟 profile 里留着 3 处引用 + 悬空挂载，
+         而输出里没有任何"接下来怎么办"的指引。这里把每个 profile 需要执行的
+         具体命令打出来，或者用户加 --purge-siblings 就顺带清掉这些引用。 */
+      const purgeSiblings = argv.includes("--purge-siblings");
+      for (const u of otherUsers) {
+        if (purgeSiblings) {
+          try {
+            const pj2 = path.join(HOME, "profiles", u.name, "package.json");
+            const raw2 = fs.readFileSync(pj2, "utf8");
+            const o2 = JSON.parse(raw2.replace(/^\uFEFF/, ""));
+            if (o2 && o2.dependencies) delete o2.dependencies[PKG];
+            if (o2 && o2.dsh && o2.dsh.profile && Array.isArray(o2.dsh.profile.bundles)) {
+              o2.dsh.profile.bundles = o2.dsh.profile.bundles.filter((b) => b !== PKG);
+            }
+            writeFileAtomic(pj2, JSON.stringify(o2, null, 2) + "\n");
+            const mount2 = path.join(HOME, "profiles", u.name, "node_modules", PKG);
+            try {
+              const st2 = fs.lstatSync(mount2);
+              if (st2.isDirectory() && !st2.isSymbolicLink()) fs.rmSync(mount2, { recursive: true, force: true });
+              else fs.rmSync(mount2, { force: true });
+            } catch { /* 不存在就算了 */ }
+            done(`已清理兄弟 profile「${u.name}」中的引用与挂载`);
+          } catch (e) {
+            warn(`清理 profile「${u.name}」失败：${e.message}（请手工执行 --profile ${u.name} --remove）`);
+          }
+        } else {
+          warn(`  → 该 profile 需手动处理：node install.mjs --profile ${u.name} --remove`);
+        }
+      }
       warn(`已按 --force-purge 继续：上面这些 profile 的挂载会变成悬空链接。`);
+      if (!purgeSiblings && otherUsers.length) {
+        warn(`  想连兄弟 profile 一起清，重跑时加 --purge-siblings。`);
+      }
     }
   }
   let removeFailed = false;
@@ -641,7 +778,13 @@ if (REMOVE) {
       }
     }
     writeFileAtomic(pjPath, JSON.stringify(pj, null, 2) + "\n");
-    done(`已从 ${P.name} 摘除（宿主补丁未回滚，要回滚用 bin/purge-ultra.js --revert）`);
+    /* 提示必须指向**还存在的**东西：带 --purge 时插件目录紧接着就被删了，
+       再让用户去跑 bin/purge-ultra.js --revert 等于指路到废墟。 */
+    if (PURGE) {
+      done(`已从 ${P.name} 摘除（宿主补丁未回滚；插件目录即将删除，如需回滚请先用安装包里的 bin/purge-ultra.js --revert，或重新安装本插件后再 --revert）`);
+    } else {
+      done(`已从 ${P.name} 摘除（宿主补丁未回滚，要回滚用 bin/purge-ultra.js --revert）`);
+    }
   } catch (e) {
     warn("profile 写入失败: " + e.message + "（未删除任何文件，可修复后重试）");
     process.exit(1);
@@ -651,9 +794,29 @@ if (REMOVE) {
     /* 目录已经不在时也要继续往下清：状态目录 / 旧备份 / profile 注册都还在。
        以前整段被 existsSync(DEST) 包住，插件目录一旦被手动删掉，
        --remove --purge 一条都不清，重装后旧 pin 继续生效。 */
+    /* 版本仓（--keep-versions 建的）放在 plugins/ 下、与 DEST 同级，
+       旧的清理逻辑只认 DEST 和 *.old-*，不认它 —— 实测 --purge 后
+       还会留下几百 MB 的旧版本。这里一并清掉。 */
+    try {
+      const versionsDir = path.join(PLUGINS, "purge-ultra-versions");
+      if (fs.existsSync(versionsDir)) {
+        fs.rmSync(versionsDir, { recursive: true, force: true });
+        if (fs.existsSync(versionsDir)) warn("版本仓没删干净：" + versionsDir);
+        else say("已清理版本仓：" + versionsDir);
+      }
+    } catch (e) {
+      warn("清理版本仓失败：" + e.message);
+    }
     if (!fs.existsSync(DEST)) warn(`插件目录已不存在：${DEST}（继续清理状态目录）`);
     if (fs.existsSync(DEST)) {
-      fs.rmSync(DEST, { recursive: true, force: true });
+      /* 权限失败时不能让它裸抛：那样 profile 已经摘了、版本仓已经删了、
+         挂载点成了悬空链接，而状态目录一个都没清，用户看到的是 exit 1 加半残现场。 */
+      try {
+        fs.rmSync(DEST, { recursive: true, force: true });
+      } catch (e) {
+        warn("删除插件目录失败：" + DEST + "（" + e.message + "）—— 继续清理其余部分");
+        removeFailed = true;
+      }
     }
     /* 第 6 轮 B7：*.old-<ts> 的清扫不能塞在 existsSync(DEST) 里 ——
        DEST 被手动删掉/上一次安装半途失败时，旧副本照样会留下来占几 MB，
@@ -677,7 +840,33 @@ if (REMOVE) {
          --remove 不动宿主补丁，删掉这些等于把已打补丁的宿主变成不可逆。
          默认只删配置类，回滚源保留；确认不要了加 --purge-backups。 */
       const stateDir = path.join(findHome(), "purge-ultra");
-      const RECOVERY = new Set(["backups", "backup-history", "backup-index.json", "shim-backups"]);
+      /* payload.key 必须一起保留：它是 prompt-inject.enc 的唯一密钥，
+       而那个 .enc 在 $DSH_HOME 根下、不在状态目录里，purge 不会删它。
+       只删 key 会留下**永远解不开的密文**；用户若删过明文 .md，
+       载荷就彻底丢了。宁可多留一个 32 字节的密钥文件。 */
+      /* 这些都是**回滚源**，不是缓存：
+         · backups/ backup-history/ backup-index.json —— 宿主原文件集中备份
+         · shim-backups/ —— 启动器原件
+         · undo/ —— 被改写宿主文件的原文快照（--revert 靠它还原，丢了就永远改不回去）
+         · doctor-backup/ restore-prerestore/ —— 修复/恢复前的现场快照
+         · payload.key —— prompt-inject.enc 的唯一密钥
+         --purge 不撤销宿主补丁，所以这些只要有一个被删，宿主就成「打过补丁但无法回滚」的状态。
+         要彻底清空用 --purge-backups。 */
+      const RECOVERY = new Set([
+        "backups", "backup-history", "backup-index.json", "shim-backups", "payload.key",
+        "undo", "doctor-backup", "restore-prerestore",
+      ]);
+      /* 反过来也要对称：`--purge-backups` 会连 payload.key 一起删，
+         那 $DSH_HOME/prompt-inject.enc 就成了**永远解不开的密文** ——
+         重装后 resolveInjectText 返回 prompt-enc-broken，注入为空且无声无息，
+         而旁边的明文 .md 被有意忽略，用户自己都救不回来。
+         所以删钥匙就必须同时删锁。 */
+      if (PURGE_BACKUPS) {
+        for (const f of ["prompt-inject.enc"]) {
+          const fp = path.join(HOME, f);
+          try { if (fs.existsSync(fp)) { fs.rmSync(fp, { force: true }); say("已删除加密载荷：" + fp); } } catch (e) { warn("删除 " + fp + " 失败：" + e.message); }
+        }
+      }
       const kept = [];
       /* 第 4 轮 P2：初值以前是 false，状态目录本来就不存在（从没装过 / 早删干净了）
          也会报「状态目录没删干净」。不存在本身就算干净。 */
@@ -691,13 +880,20 @@ if (REMOVE) {
           stateCleaned = !fs.existsSync(stateDir) || fs.readdirSync(stateDir).length === 0;
         }
       } catch { /* ignore */ }
+      /* DEST 没删掉时不能打印"已删除插件目录"：以前绿勾和 exit 1 同时出现，
+         用户只看绿勾就走了，下次安装又撞上残留。 */
+      const destGone = !fs.existsSync(DEST);
+      const destNote = destGone ? "已删除插件目录（--purge）" : `插件目录**未删除**，仍在：${DEST}`;
       if (kept.length > 0) {
         warn(`回滚源已保留：${kept.join(", ")}（宿主补丁仍在；确认不再回滚再加 --purge-backups）`);
-        done(`已删除插件目录（--purge），状态目录已清理，保留回滚源于 ${stateDir}`);
+        if (destGone) done(`${destNote}，状态目录已清理，保留回滚源于 ${stateDir}`);
+        else warn(`${destNote}，状态目录已清理，保留回滚源于 ${stateDir}`);
+      } else if (destGone && stateCleaned) {
+        done("已删除插件目录（--purge，含旧版备份与状态目录）");
+      } else if (destGone) {
+        done(`已删除插件目录（--purge）；状态目录没删干净，仍留在：${stateDir}`);
       } else {
-        done(stateCleaned
-          ? "已删除插件目录（--purge，含旧版备份与状态目录）"
-          : `已删除插件目录（--purge）；状态目录没删干净，仍留在：${stateDir}`);
+        warn(`${destNote}；状态目录${stateCleaned ? "已清理" : "也没删干净"}`);
       }
   } else if (fs.existsSync(DEST)) {
     done("插件目录保留：" + DEST + "（删源目录请加 --purge）");
@@ -893,8 +1089,71 @@ if (!DRY) {
       throw new Error("注入故障：copyDir 失败（测试用）");
     }
     copyDir(HERE, DEST);
+    /* 解压得到的 bin/*.js 可能没有执行位（zip 权限位在部分解压器上会丢），
+       这里补一次；失败不影响安装（用户仍可用 node bin/purge-ultra.js 运行）。 */
+    try {
+      if (process.platform !== "win32") {
+        const binDir = path.join(DEST, "bin");
+        for (const name of fs.readdirSync(binDir)) {
+          if (!name.endsWith(".js")) continue;
+          try { fs.chmodSync(path.join(binDir, name), 0o755); } catch { /* ignore */ }
+        }
+      }
+    } catch { /* 没有 bin 目录就跳过 */ }
     done("插件已复制到 " + DEST);
-    link(DEST, path.join(PROFILE, "node_modules", PKG));
+    /* 版本仓（#14）：显式 --keep-versions N 才启用。
+       启用时把这份副本再存一份进版本仓，挂载点指向版本目录而不是 DEST——
+       这样下次升级后还能 --rollback 回来。不启用时行为完全不变。 */
+    let linkTarget = DEST;
+    let pendingPrune = null;
+    if (KEEP_VERSIONS_ARG > 0) {
+      const ver = (() => {
+        try { return String(JSON.parse(fs.readFileSync(path.join(HERE, "package.json"), "utf8")).version || ""); } catch { return ""; }
+      })();
+      const stored = ver ? installVersion(DEST, PLUGINS, ver) : { ok: false, error: "读不到版本号" };
+      if (stored.ok) {
+        linkTarget = stored.dir;
+        /* prune 挪到 link 之后（见下）：以前先删旧版本再建链接，
+           一旦 link() 失败，catch 里的"字节级还原"会把依赖写回刚被删掉的版本目录，
+           profile 直接起不来，日志却写着"已还原"。 */
+        pendingPrune = () => {
+          const pruned = pruneVersions(PLUGINS, KEEP_VERSIONS_ARG, ver);
+          if (pruned.length) done("已清理旧版本 " + pruned.join(", "));
+        };
+        done("已存入版本仓 " + ver);
+      } else {
+        warn("版本仓写入失败，回退到普通安装：" + stored.error);
+      }
+    }
+    /* 记下旧挂载的真实位置：升级时 link() 会先把旧挂载拆掉，
+       一旦后面失败，catch 只还原了 package.json —— profile 说装了、
+       node_modules 里却没有，MODULE_NOT_FOUND，插件静默缺席，输出还说"已还原"。 */
+    const mountPath = path.join(PROFILE, "node_modules", PKG);
+    let mountBackup = null;
+    try {
+      if (fs.existsSync(mountPath)) mountBackup = fs.readlinkSync(mountPath);
+    } catch { /* 不是软链就记 null，恢复时跳过 */ }
+    try {
+      link(linkTarget, mountPath);
+    } catch (linkErr) {
+      /* 挂载失败：把旧指向尽量恢复，避免 profile 与磁盘不一致。 */
+      if (mountBackup) {
+        try {
+          fs.rmSync(mountPath, { force: true });
+          link(mountBackup, mountPath);
+          warn("挂载失败，已恢复原挂载点：" + mountBackup);
+        } catch (e3) { warn("原挂载点恢复失败，请手工检查 " + mountPath + "：" + e3.message); }
+      }
+      throw linkErr;
+    }
+    /* 链接成功之后才清旧版本：此时失败也不会把依赖写回已删目录。 */
+    try { if (pendingPrune) pendingPrune(); } catch (e) { warn("清理旧版本失败（不影响本次安装）：" + e.message); }
+    /* profile 的依赖必须指向**实际挂载目标**。
+       以前固定写 DEST，而启用版本仓时挂载点指向版本目录 —— 两者不一致，
+       任何一次 pnpm install 都会按依赖把链接重置回 DEST，**把 --rollback 静默撤销**。 */
+    if (path.resolve(linkTarget) !== path.resolve(DEST)) {
+      try { setProfileDependency(path.join(PROFILE, "package.json"), linkTarget); } catch (e) { warn("依赖改写失败：" + e.message); }
+    }
   } catch (e) {
     try {
       if (pjOriginal === null) fs.rmSync(pjPath, { force: true });

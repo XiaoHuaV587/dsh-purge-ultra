@@ -57,7 +57,9 @@ describe("overlay 自检覆盖每个功能点", () => {
     }],
     ["turn 路径投递改成 followup", (d) => {
       const p = path.join(d, "lib/refusal-retry.js");
-      writeFileSync(p, readFileSync(p, "utf8").replace("agent.inject(makeNudgeMessage(attempt));", "agent.followup(makeNudgeMessage(attempt));"));
+      /* 投递语句现在是 agent.inject(msg)（msg 按拒答形态构造）。
+         变异点跟着代码走 —— 改投递方式必须能被检出。 */
+      writeFileSync(p, readFileSync(p, "utf8").replace("agent.inject(msg);", "agent.followup(msg);"));
     }],
     ["MANIFEST 漏登记", (d) => {
       const p = path.join(d, "MANIFEST.json");

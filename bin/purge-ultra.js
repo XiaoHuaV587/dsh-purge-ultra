@@ -7,7 +7,9 @@ import * as update from "../lib/update.js";
 import * as runtimeCheck from "../lib/runtime-check.js";
 import * as auditLog from "../lib/audit-log.js";
 import fs from "node:fs";
+import { randomBytes } from "node:crypto";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const ROOT_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -238,7 +240,63 @@ function shimRevertFailed(status, fp) {
 }
 
 async function main() {
-  const MODE_LIST = ["--apply", "--revert", "--uninstall", "--status", "--edit", "--prompt-dump", "--verify", "--update-from", "--doctor", "--restore", "--audit", "--help"];
+  const MODE_LIST = ["--apply", "--revert", "--uninstall", "--status", "--edit", "--prompt-dump", "--verify", "--update-from", "--doctor", "--restore", "--audit", "--token", "--encrypt", "--decrypt", "--help"];
+  /* --encrypt / --decrypt：载荷加密的**写**入口。
+     以前 encryptPayloadFile 没有任何调用点 —— 加密层只能读密文，没人能生成，
+     等于功能只做了一半（README 却写着"启用后会写 .enc"）。 */
+  if (args.includes("--encrypt") || args.includes("--decrypt")) {
+    try {
+      const home = core.findDshHome() || process.env.DSH_HOME || os.homedir() + "/.dsh";
+      const cp = await import("../lib/payload-cipher.js");
+      const mdPath = path.join(home, "prompt-inject.md");
+      if (args.includes("--encrypt")) {
+        if (!fs.existsSync(mdPath)) { console.error("找不到 " + mdPath + "，先写入载荷再加密"); process.exit(1) }
+        const r = cp.encryptPayloadFile({ home, mdPath });
+        console.log("已加密：" + r.enc + "（" + r.bytes + " 字节，来自 " + r.plainChars + " 字符明文）");
+        console.error("密钥：" + cp.keyPath(home) + "（0600，删了它密文永久解不开）");
+      } else {
+        const st = cp.payloadState({ home, mdPath });
+        const r = cp.readPayload({ home, mdPath });
+        if (r.source !== "enc") { console.error("当前没有可解密的 .enc（来源：" + r.source + "）"); process.exit(1) }
+        console.log(r.text);
+        console.error("（来源：加密载荷，已解密；明文 .md 不受影响）");
+      }
+      process.exit(0);
+    } catch (e) {
+      console.error("载荷加解密失败：" + (e && e.message || e));
+      process.exit(1);
+    }
+  }
+
+  /* --token：打印破坏性路由的带外令牌。
+     为什么需要它：隧道（ssh -R / socat / adb forward）不改包，
+     remoteAddress 恒 127.0.0.1、Host 可伪造，HTTP 层判不出来源，
+     所以写操作改为凭令牌放行，令牌只在**本机文件**里。 */
+  if (args.includes("--token")) {
+    try {
+      /* 必须和服务器端（routeTokenOf）同源：它用的是 core.findDshHome()。
+         未设 DSH_HOME 时 findDshHome 可能返回 dsh 安装目录旁的 .dsh，
+         而不是 ~/.dsh —— 自己手算就会给出服务器不认的令牌。 */
+      let home = "";
+      try { home = core.findDshHome(); } catch { /* 退回手算 */ }
+      if (!home) home = process.env.DSH_HOME || os.homedir() + "/.dsh";
+      const dir = path.join(home, "purge-ultra");
+      fs.mkdirSync(dir, { recursive: true });
+      const fp = path.join(dir, "routes.token");
+      let tok = "";
+      if (fs.existsSync(fp)) tok = String(fs.readFileSync(fp, "utf8")).trim();
+      if (!tok || tok.length < 32) {
+        tok = randomBytes(24).toString("hex");
+        fs.writeFileSync(fp, tok + "\n", { mode: 0o600 });
+      }
+      console.log(tok);
+      console.error("（写入 " + fp + "，权限 0600）");
+      process.exit(0);
+    } catch (e) {
+      console.error("生成令牌失败：" + e.message);
+      process.exit(1);
+    }
+  }
   const foundModes = args.filter((a) => MODE_LIST.includes(a));
   const mode = foundModes[0];
   /* --version / -v：单独给一条，不进 MODE_LIST（它不是"模式"）。
@@ -253,7 +311,9 @@ async function main() {
     return;
   }
   /* --help 优先：即使带着别的 mode 也先显示帮助（帮助是唯一安全的输出）。 */
-  if (mode === "--help" || args.includes("-h")) {
+  /* 帮助优先：`--status --help` 以前落到"一次只能做一件事" exit 2，
+     而 `--status -h` 却能打帮助——两个写法语义应当一致。 */
+  if (args.includes("--help") || args.includes("-h")) {
     console.log(`purge-ultra 用法:
 
 【第一次用，按这个顺序】
@@ -865,7 +925,9 @@ async function main() {
       /* missing_file 是"目标文件不存在"的软状态：上游删了这个文件/换了形态，属于
          本版不适用的正常情况，不该让健康宿主 exit 1（以前把它算进失败里）。
          真正要红的只有 failed / pending / pattern_not_found / read_error。 */
-      const failed = report.filter((r) => ["failed", "pending", "pattern_not_found", "read_error"].includes(r.status));
+      /* partial 是"半套落地"，上面已经逐条打 ✗；退出码也必须算失败，
+         否则脚本化调用看到"全部完成"+exit 0。 */
+      const failed = report.filter((r) => ["failed", "pending", "partial", "pattern_not_found", "read_error"].includes(r.status));
       const softMissing = report.filter((r) => r.status === "missing_file");
       if (softMissing.length) {
         console.log(`  - ${softMissing.length} 条目标文件不存在（missing_file，本版不适用，不计失败）：${softMissing.map((r) => "#" + r.patch_id).join(" ")}`);
@@ -900,9 +962,11 @@ async function main() {
        而下面 revertAllHosts 内部走的是 discover=true。当宿主只能靠自动发现找到时，
        门判 0 → 整段回滚被跳过，却还 exit 0。口径必须与内部一致。 */
     if (state.ai_base || core.enumeratePatchAiBases({ discover: true }).length) {
-      const { reverted, errors } = await core.revertAllHosts({ onlyAiBase: aiBaseArg || undefined });
+      const { reverted, errors, preservedUser = [], skipped = [] } = await core.revertAllHosts({ onlyAiBase: aiBaseArg || undefined });
       revertErrors = errors || [];
-      hostsSeen = reverted.length + errors.length;
+      /* 被保护性跳过的文件（用户改过 / 无备份）也算"碰过宿主"：
+         以前只数 reverted/errors，全部跳过时误报"指定的宿主不在可回滚清单里"。 */
+      hostsSeen = reverted.length + errors.length + preservedUser.length + skipped.length;
       for (const p of reverted) console.log(`  ✓ 已还原 / Reverted ${p}`);
       for (const [p, e] of errors) console.log(`  ⚠ 还原失败 ${p}: ${e}`);
       if (reverted.length === 0) console.log("  - 没有补丁备份可还原 / no patch backup");

@@ -20,6 +20,11 @@ const SHIM = path.join(BASE, "bin");
 fs.mkdirSync(SHIM, { recursive: true });
 const HOME = path.join(BASE, "home");
 fs.mkdirSync(HOME, { recursive: true });
+/* 假宿主：uninstall/revert 必须打在夹具上，绝不能落到本机真实安装（真机上会真的去回滚补丁）。 */
+const FAKE_HOST = path.join(BASE, "host");
+fs.mkdirSync(path.join(FAKE_HOST, "dsh-agent-instructions", "lib"), { recursive: true });
+fs.writeFileSync(path.join(FAKE_HOST, "dsh-agent-instructions", "package.json"), '{"name":"dsh-agent-instructions","version":"0.0.0"}', "utf8");
+fs.writeFileSync(path.join(FAKE_HOST, "dsh-agent-instructions", "lib", "index.js"), "export const x = 1;\n", "utf8");
 process.env.PATH = `${SHIM}${path.delimiter}${process.env.PATH || ""}`;
 process.env.HOME = HOME;
 
@@ -70,7 +75,7 @@ test("shim 回滚失败必须进 partial 并让 ok=false", async () => {
   fs.rmSync(bak, { force: true });
   fs.mkdirSync(bak, { recursive: true });
   try {
-    const t = await withEnv({ DSH_HOME: home, DSH_BASE: undefined }, () => uninst.uninstallPurge({}));
+    const t = await withEnv({ DSH_HOME: home, DSH_BASE: FAKE_HOST }, () => uninst.uninstallPurge({}));
     assert.equal(t.ok, false, "shim 回滚失败必须判失败");
     assert.equal(t.reverted, false, "没回滚成功不能报 reverted=true");
     const hit = t.partial.find((p) => p.step === "revert-shim");
@@ -111,7 +116,7 @@ test("卸载报告把 override 备份失败放进 partial，ok 仍为 true", asy
   fs.writeFileSync(inject, "人格正文", "utf8");
   fs.writeFileSync(path.join(home, "purge-ultra-backups"), "not a dir", "utf8");
   try {
-    const r = await withEnv({ DSH_HOME: home, DSH_BASE: undefined }, () => uninst.uninstallPurge({}));
+    const r = await withEnv({ DSH_HOME: home, DSH_BASE: FAKE_HOST }, () => uninst.uninstallPurge({}));
     assert.equal(r.ok, true, "保守不删是安全行为，不该因此判卸载失败");
     const hit = r.partial.find((p) => p.step === "remove-override");
     assert.ok(hit, "必须让用户知道没删，实际：" + JSON.stringify(r.partial));

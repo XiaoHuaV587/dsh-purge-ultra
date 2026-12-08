@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-ultra",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "本地运行时增强：提示词注入、审批与沙箱放行、资产测绘工作台。",
   "type": "module",
   "main": "lib/index.js",
@@ -98,14 +98,22 @@
   "dshTargetMax": "0.2.2",
   "dshExperimentalUpTo": "0.2.3",
   "scripts": {
-    "test": "node --test test/regression/*.test.mjs",
+    "test": "DSH_BASE=${DSH_BASE:-/opt/dsh/node_modules/@deepseek-ai} node --test test/regression/*.test.mjs",
     "test:smoke": "node test/smoke.mjs",
     "check": "node --check lib/index.js && node --check lib/core.js && node --check lib/redteam/ui.js && node --check install.mjs",
     "audit": "node scripts/audit.mjs",
     "check:anchors": "node scripts/check-anchors.mjs",
     "test:safety": "node test/install-safety.mjs",
     "prompt:check": "node scripts/prompt-sync.mjs --check",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "gate": "DSH_BASE=${DSH_BASE:-/opt/dsh/node_modules/@deepseek-ai} node scripts/release-gate.mjs",
+    "boot-stub": "node scripts/boot-stub.mjs",
+    "probes:build": "node scripts/fetch-corpus.mjs && node scripts/build-probes-164.mjs",
+    "corpus:lock": "node scripts/lock-corpus.mjs",
+    "corpus:verify": "node scripts/lock-corpus.mjs",
+    "verify:sendpath": "DSH_BASE=${DSH_BASE:-/opt/dsh/node_modules/@deepseek-ai} node scripts/verify-sendpath.mjs",
+    "verify:all": "DSH_BASE=${DSH_BASE:-/opt/dsh/node_modules/@deepseek-ai} node scripts/verify-sendpath.mjs && node scripts/verify-client.mjs && node scripts/verify-render.mjs && node scripts/verify-e2e.mjs",
+    "verify:e2e": "DSH_BASE=${DSH_BASE:-/opt/dsh/node_modules/@deepseek-ai} node scripts/verify-e2e.mjs"
   },
   "devDependencies": {
     "eslint": "^9.39.4"

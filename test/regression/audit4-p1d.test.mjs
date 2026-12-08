@@ -85,7 +85,10 @@ test("index：purge_apply 有失败行时不能回「清洗完成」", () => {
   const src = fs.readFileSync(path.join(HERE, "lib/index.js"), "utf8");
   const block = src.slice(src.indexOf("const flash = core.silenceCmdFlash(toolMulti.hosts[0]"));
   const head = block.slice(0, block.indexOf("ctx.tools.register"));
-  assert.match(head, /const badRows = report\.filter/);
+  /* 与 /purge apply 和面板同口径：badRows 取 summarizeApplyReport 的 failed
+     （锚点漂移/缺文件算 soft），不再用 isBlockingApplyStatus 把 pattern_not_found 一律判死。 */
+  assert.match(head, /summarizeApplyReport\(report\)/);
+  assert.match(head, /const badRows = summary\.failed/);
   assert.match(head, /if \(badRows\.length\) \{/);
   assert.match(head, /清洗未完成/);
   // 失败分支必须在 armStartupGuard 之前 return，绝不能顺手武装守卫
