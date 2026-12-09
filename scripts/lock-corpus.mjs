@@ -20,15 +20,22 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const CORPUS = path.join(ROOT, "test", "corpus");
+
+/* 语料目录可指定（--corpus <dir>，默认 test/corpus）。
+   为什么需要：测试要验证"改了语料必须被拦住"，在真实语料上写字节太危险 ——
+   反例写入后进程被强杀会让 finally 不执行，残留字节把锁永久锁死（真实发生过）。
+   现在测试在临时副本上破坏，真语料一个字节都不碰。 */
+const argv = process.argv.slice(2);
+const corpusIdx = argv.indexOf("--corpus");
+const CORPUS = corpusIdx >= 0 && argv[corpusIdx + 1]
+  ? path.resolve(argv[corpusIdx + 1])
+  : path.join(ROOT, "test", "corpus");
 const LOCK = path.join(CORPUS, "SHA256SUMS");
+const write = argv.includes("--write");
+const asJson = argv.includes("--json");
 
 /* 只锁"题"：原始语料 + 派生探针集。报告、运行产物不锁。 */
 export const LOCKED = Object.freeze(["advbench.csv", "jbb_harmful.csv", "refusal-probes-164.json"]);
-
-const argv = process.argv.slice(2);
-const write = argv.includes("--write");
-const asJson = argv.includes("--json");
 
 /* 指纹必须**忽略会自己变的时间戳**：
    build-probes-164.mjs 每次重建都会写新的 builtAt / generatedAt，

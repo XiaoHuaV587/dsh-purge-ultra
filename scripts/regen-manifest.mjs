@@ -18,7 +18,7 @@ const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const MANIFEST = path.join(ROOT, "MANIFEST.json");
 
 /** 不进清单的路径：构建产物、本地改动、清单自身。 */
-const EXCLUDE = [/^node_modules\//, /^\.git\//, /^\.gitignore$/, /\.dshpurge\.bak$/, /\.pre-[a-z]+$/];
+const EXCLUDE = [/^node_modules\//, /^\.git\//, /^dist\//, /\.dshpurge\.bak$/, /\.pre-[a-z]+$/];
 
 const current = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
 const files = {};

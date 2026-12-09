@@ -18,16 +18,16 @@ const EXPECTED_HITS = 3;
 
 function rulesFor(version) {
   return [
-    [/(Version\s+)\d+\.\d+\.\d+/g, (m, p1) => `${p1}${version}`],
-    [/(use \*\*)\d+\.\d+\.\d+(\*\* \(this release\))/g, (m, p1, p2) => `${p1}${version}${p2}`],
-    [/(用 \*\*)\d+\.\d+\.\d+(\*\*（本版）)/g, (m, p1, p2) => `${p1}${version}${p2}`],
-    [/([?&]version=)\d+\.\d+\.\d+/g, (m, p1) => `${p1}${version}`],
+    [/(Version\s+)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g, (m, p1) => `${p1}${version}`],
+    [/(use \*\*)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(\*\* \(this release\))/g, (m, p1, p2) => `${p1}${version}${p2}`],
+    [/(用 \*\*)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(\*\*（本版）)/g, (m, p1, p2) => `${p1}${version}${p2}`],
+    [/([?&]version=)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g, (m, p1) => `${p1}${version}`],
   ];
 }
 
 export function syncReadmeVersion(root, version) {
   const ver = String(version);
-  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(ver)) {
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:-[0-9A-Za-z.-]+)?$/.test(ver)) {
     throw new Error(`版本号格式应为 x.y.z 或 x.y.z-suffix，收到：${ver}`);
   }
 

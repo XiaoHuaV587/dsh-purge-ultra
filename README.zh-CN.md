@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（purge-ultra）</h1>
 
-<p align="center"><strong>Version 1.3.3</strong></p>
+<p align="center"><strong>Version 1.4.0</strong></p>
 
 > **衍生项目**：本仓库衍生自 **dsh-purge**（原作者：小杨，MIT，基线版本 1.1.71），以 purge-ultra 之名继续演进。
 > 沿用其名称、思路、代码与提示词，来源与许可见 [`NOTICE.md`](NOTICE.md) 与 [`LICENSE`](LICENSE)。
@@ -116,7 +116,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 最新版只支持 **dsh 0.2**，不要拿它去打 0.1.x。
 
-- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.3.3**（本版）。安装器接受 0.2.1-rc.5 到 0.2.2。
+- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.4.0**（本版）。安装器接受 0.2.1-rc.5 到 0.2.2。
 - **dsh 0.1.7 及更早**（含 rc.1 / rc.2）：不支持 —— 本项目自 1.0.0 起只面向 dsh 0.2.x
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
@@ -139,7 +139,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 桌面客户端也可以点按钮（`dsh://` 唤起）：
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.3.3&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.4.0&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
 </p>
 
 ### 装完都要做这三步
@@ -470,6 +470,20 @@ node --check client.js
 - 本项目 #99 是 `ASK_USER_WAIT_CAPPED`；社区线没有同编号条目。
 
 两个项目不要按编号混着看。
+
+---
+
+## 知识库与 POC 资料管理
+
+知识库为跨靶标共享资料库。条目除原有标题、CVE、组件、影响版本、来源、标签和验证备注外，还支持：
+
+- 生命周期元数据：`draft`、`current`、`deprecated`、`archived`；该字段只用于资料整理，不会自动执行、禁用或拦截条目。
+- 版本记录：分别保存影响版本范围、已测试版本范围和来源修订标识。
+- 复核记录：保存最近复核时间、复核备注及字段变更历史。
+- 关联引用：可登记漏洞、资产、HTTP 证据、扫描批次或外部参考的编号和说明。
+- 逐次复用历史：除原有复用计数外，保留使用目标、靶标、资产、操作者和备注。
+
+新增工具：`redteam_poc_history`、`redteam_poc_reference_add`、`redteam_poc_reference_list`。既有 `redteam_poc_add`、`redteam_poc_search`、`redteam_poc_update`、`redteam_poc_use` 保持兼容。
 
 ---
 

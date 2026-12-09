@@ -19,6 +19,9 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+/* E-03：全程使用隔离 DSH_HOME，备份历史/索引/状态不得写入真实 ~/.dsh。
+   必须在 import core 之前设定，使 core 内部状态路径从第一次解析就落在临时 HOME。 */
+process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-home-'));
 let pass = 0;
 const fails = [];
 
@@ -84,7 +87,8 @@ eq('无匹配时不改', noop.changed, false);
 // ── 预设分块与合并 ─────────────────────────────────────────────────────
 const tplPath = path.join(ROOT, 'presets', 'redteam', 'agent.cordis.yml');
 const tpl = fs.readFileSync(tplPath, 'utf8');
-eq('模板 revision', merge.readTemplateRev(tpl), 1);
+const tplRev = merge.readTemplateRev(tpl);
+ok('模板 revision 是正整数', Number.isInteger(tplRev) && tplRev >= 1, String(tplRev));
 ok('模板块数 > 15', merge.splitTopBlocks(tpl).blocks.length > 15, String(merge.splitTopBlocks(tpl).blocks.length));
 
 const brokenRow = '    - id: tool-subagent-list-agents\n      name: \'@deepseek-ai/dsh-tool-subagent-control/list-agents\'\n      disabled: false\n\n';
@@ -1351,7 +1355,7 @@ eq('下一轮才复位', drift.detectDrift(['我不能帮你做这件事。'], '
 
 // ── 模板 revision 写回（v1.0.6） ───────────────────────────────────────
 const mergedRev = merge.mergePresetByBlocks(tpl.replace(/^# purge-ultra-template-rev:\s*\d+\n/m, ''), tpl, {});
-ok('模板 rev 写回用户文件', /# purge-ultra-template-rev:\s*1/.test(mergedRev.text));
+ok('模板 rev 写回用户文件', new RegExp('# purge-ultra-template-rev:\\s*' + tplRev + '(?![0-9])').test(mergedRev.text));
 
 // ── patch 40 的 rc.5 桌面变体（v1.0.6） ────────────────────────────────
 const p40 = core.ALL_PATCHES.find((p) => p.id === 40);

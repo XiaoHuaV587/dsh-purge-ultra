@@ -15,6 +15,8 @@ import {
 } from "../../lib/core.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "integ-core-"));
+/* E-03：备份历史/索引/状态必须落在隔离临时 HOME，不得写入真实 ~/.dsh。 */
+process.env.DSH_HOME = root;
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 const mkHome = (tag) => fs.mkdtempSync(path.join(root, tag + "-"));
 

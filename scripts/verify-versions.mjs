@@ -78,8 +78,9 @@ try {
   const pkgPath = path.join(ROOT, "package.json");
   const backupPkg = fs.readFileSync(pkgPath, "utf8");
   const bump = JSON.parse(backupPkg);
-  const parts = String(bump.version).split(".");
-  const newVer = `${parts[0]}.${parts[1]}.${Number(parts[2]) + 1}`;
+  /* 保留预发布版本整体，追加 verify 标记；直接 split('.') 会把 alpha.11 拆成
+     0-alpha 与 11，Number('0-alpha') 得 NaN，导致版本仓集成测试无法模拟升级。 */
+  const newVer = `${bump.version}-verify.1`;
   bump.version = newVer;
   fs.writeFileSync(pkgPath, JSON.stringify(bump, null, 2) + "\n");
   /* 真实发版会重算清单；不重算的话安装器的完整性校验会正确地拦下来

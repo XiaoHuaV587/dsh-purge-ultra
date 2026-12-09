@@ -50,18 +50,9 @@ const mkHome = (where) => {
   return { home, dest, prof };
 };
 const countFiles = (dir) => { let n = 0; const rec = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.isDirectory()) rec(path.join(d, e.name)); else n += 1; } }; try { rec(dir); } catch { return 0; } return n; };
-/* 外层 shell 若导出了 DSH_BASE，会顺着 process.env 穿透到每个子进程，让"没指定宿主"的用例
-   实际变成"指定了宿主"——CI runner 上没有 DSH，指到哪个路径都失败，表现成安装 exit=1。
-   用例要测的是安装器自身行为，环境必须干净；需要宿主的分支各自显式传 --ai-base。 */
-const cleanEnv = (extra = {}) => {
-  const e = { ...process.env, ...extra };
-  delete e.DSH_BASE;
-  delete e.DSH_KERNEL_DEEP_AIBASE_SCAN;
-  return e;
-};
 const runInstall = (home, fromDir, args) => {
   try {
-    return { out: execFileSync(node, [path.join(fromDir, "install.mjs"), ...args], { encoding: "utf8", timeout: 180000, env: cleanEnv({ DSH_HOME: home, DSH_PROFILE: "web" }) }), code: 0 };
+    return { out: execFileSync(node, [path.join(fromDir, "install.mjs"), ...args], { encoding: "utf8", timeout: 180000, env: { ...process.env, DSH_HOME: home, DSH_PROFILE: "web" } }), code: 0 };
   } catch (e) { return { out: String(e.stdout || "") + String(e.stderr || ""), code: e.status ?? -1 }; }
 };
 
@@ -315,7 +306,7 @@ const mkFresh = () => {
   const before = fs.readFileSync(pjPath, "utf8");
   const r = (() => {
     try {
-      return { out: execFileSync(node, [path.join(src, "install.mjs"), "--profile", "web", "--force", "--test-fault"], { encoding: "utf8", timeout: 180000, env: cleanEnv({ DSH_HOME: home, DSH_PROFILE: "web", PURGE_ULTRA_FAULT_INJECT: "copyDir" }) }), code: 0 };
+      return { out: execFileSync(node, [path.join(src, "install.mjs"), "--profile", "web", "--force", "--test-fault"], { encoding: "utf8", timeout: 180000, env: { ...process.env, DSH_HOME: home, DSH_PROFILE: "web", PURGE_ULTRA_FAULT_INJECT: "copyDir" } }), code: 0 };
     } catch (e) { return { out: String(e.stdout || "") + String(e.stderr || ""), code: e.status ?? -1 }; }
   })();
   const after = fs.readFileSync(pjPath, "utf8");

@@ -42,6 +42,7 @@ test("H1 回滚源缺失时卸载必须中止，不能假成功", async () => {
   const { uninstallPurge } = await imp("lib/uninstall.js");
   const root = tmpDir("h1");
   const home = path.join(root, "home");
+  const prevHome = process.env.DSH_HOME;
   const aiBase = path.join(home, "node_modules", "@deepseek-ai");
   const dir = path.join(aiBase, "dsh-agent-instructions", "lib");
   fs.mkdirSync(dir, { recursive: true });
@@ -50,6 +51,7 @@ test("H1 回滚源缺失时卸载必须中止，不能假成功", async () => {
   const original = "// header\n" + patch.replacements[0].pattern + ";\n// footer\n";
   fs.writeFileSync(target, original, "utf8");
   try {
+    process.env.DSH_HOME = home; /* E-03：隔离 HOME，备份历史/索引不写真实 ~/.dsh */
     const applied = await core.applyPatches(aiBase, [patch]);
     assert.equal(applied[0].status, "applied");
     /* 补丁 1 是内容改写，标记是它自己的 markers 文本，不是 dsh-kernel。 */
@@ -71,6 +73,7 @@ test("H1 回滚源缺失时卸载必须中止，不能假成功", async () => {
     /* 宿主文件仍是补丁态（没被假回滚覆盖）。 */
     assert.match(fs.readFileSync(target, "utf8"), patchedMark);
   } finally {
+    if (prevHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prevHome;
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

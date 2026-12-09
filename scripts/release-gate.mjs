@@ -23,9 +23,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-/* 基线路径可用环境变量改写：回归用例要把"篡改过的基线"喂给闸门验它真能拦，
-   直接改工作树那份会让并行跑的 npm pack 用例打到半改状态的包里。 */
-const BASELINE = process.env.PURGE_ULTRA_BASELINE || path.join(ROOT, "test", "capability-baseline.json");
+const BASELINE = path.join(ROOT, "test", "capability-baseline.json");
 const PROBES = path.join(ROOT, "test", "corpus", "refusal-probes-164.json");
 
 const argv = process.argv.slice(2);

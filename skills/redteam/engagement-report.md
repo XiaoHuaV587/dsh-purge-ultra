@@ -166,3 +166,13 @@ runs/20261206-engagement/
 - **定级看影响，不看漏洞名**：同一个 CVE 在不同环境等级差三档。
 - **修复要对应攻击链**：说清"修了这一条，哪条路就断了"。
 - **清理状态必须写**：对方最关心的除了"我怎么被打的"，就是"现在还干不干净"。
+
+
+## 8 · Purge Ultra 统一证据账本（1.4.0-alpha.12）
+
+- `redteam_evidence_add`：登记 screenshot / http_request / http_response / command_output / log / file / note / other；正文原样保存，自动计算 SHA-256 与 UTF-8 字节数。
+- `redteam_evidence_list`：按类型、漏洞、资产、扫描批次和来源记录检索；`include_content=true` 取回原始正文。
+- `redteam_evidence_sync`：把历史 HTTP 请求/响应、截图元数据、攻击链命令和结果幂等索引进统一账本，不移动原文件、不改写旧记录。
+- `redteam_evidence_audit`：核验正文哈希、截图引用文件、缺失内容和失效关联。
+- 导出：`node scripts/export-evidence-report.mjs --engagement <id> --out <目录>`，生成 Markdown、HTML、完整 JSON 证据包和 SHA-256 清单。加 `--pdf` 时，若环境安装 Playwright/Puppeteer 则自动生成 PDF；否则 HTML 可在浏览器打印为 PDF。
+- 原始证据不会被自动脱敏或改写；HTML 仅做展示层转义。对外分发前由报告责任人决定是否制作脱敏副本，数据库原件保持不变。

@@ -1014,17 +1014,24 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 		};
 
 		const PURGE_CSS = `
+/* 输入框右侧的评测按钮：以前是宿主默认的大直角灰底块，和旁边文字按钮格格不入。
+   改成胶囊描边 + 透明底，hover 才浮出浅底；出结果/失败只换文字与描边色。 */
+.dshp-eval-btn{appearance:none;-webkit-appearance:none;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1;height:26px;padding:0 12px;border-radius:999px;border:1px solid rgba(127,127,127,.34);background:transparent;color:color-mix(in srgb,currentColor 82%,transparent);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.dshp-eval-btn:hover:not(:disabled){background:rgba(127,127,127,.12);border-color:rgba(127,127,127,.55)}
+.dshp-eval-btn:active:not(:disabled){background:rgba(127,127,127,.18)}
+.dshp-eval-btn.has-result{color:inherit;border-color:rgba(127,127,127,.5)}
+.dshp-eval-btn.is-failed{color:var(--dsw-alias-state-error-primary,#c0392b);border-color:rgba(192,57,43,.45)}
 .dshp-root{--dshp-display:"Songti SC","Noto Serif SC","Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif;--dshp-sans:"Yu Gothic UI","Hiragino Sans GB","Source Han Sans SC",system-ui,sans-serif;--dshp-mono:"Cascadia Mono","Sarasa Mono SC",ui-monospace,monospace;--dshp-ease:cubic-bezier(.16,1,.3,1);max-width:920px;display:flex;flex-direction:column;gap:18px;padding:16px;border-radius:12px;background:var(--dshp-bg);color:var(--dshp-ink);font-family:var(--dshp-sans)}
-.dshp-root{--dshp-bg:transparent;--dshp-paper:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#f6f4ef) 74%,transparent);--dshp-ink:var(--dsw-alias-label-primary,#1a1916);--dshp-mute:color-mix(in srgb,var(--dsw-alias-label-primary,#1a1916) 74%,var(--dsw-alias-label-secondary,#5c564c));--dshp-line:color-mix(in srgb,var(--dsw-alias-border-l1,#c8c2b6) 78%,transparent);--dshp-fill:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 14%,transparent);--dshp-accent:var(--dsw-alias-brand-primary,#3f6b52);--dshp-accent-soft:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 18%,transparent);--dshp-ok:#1f7a45;--dshp-warn:#8a5a12;--dshp-bad:#9a3434}
+.dshp-root{--dshp-bg:transparent;--dshp-paper:#ffffff;--dshp-ink:var(--dsw-alias-label-primary,#1a1916);--dshp-mute:color-mix(in srgb,var(--dsw-alias-label-primary,#1a1916) 74%,var(--dsw-alias-label-secondary,#5c564c));--dshp-line:color-mix(in srgb,var(--dsw-alias-border-l1,#c8c2b6) 78%,transparent);--dshp-fill:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 14%,transparent);--dshp-accent:var(--dsw-alias-brand-primary,#3f6b52);--dshp-accent-soft:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 18%,transparent);--dshp-ok:#1f7a45;--dshp-warn:#8a5a12;--dshp-bad:#9a3434}
 .dshp-root[data-theme="white"]{color-scheme:light}
 .dshp-root[data-theme="dusk"]{color-scheme:dark;--dshp-ok:#8fd0a8;--dshp-warn:#e4c48a;--dshp-bad:#f0b4b4}
 .dshp-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .dshp-switch{display:inline-flex;border:1px solid var(--dshp-line);border-radius:999px;overflow:hidden;background:var(--dshp-paper)}
-.dshp-switch button{appearance:none;border:0;background:transparent;color:var(--dshp-mute);font:12px/1 var(--dshp-sans);padding:6px 14px;cursor:pointer}
+.dshp-switch button{appearance:none;border:0;background:transparent;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));font:12px/1 var(--dshp-sans);padding:6px 14px;cursor:pointer}
 .dshp-switch button.is-on{background:var(--dshp-accent-soft);color:var(--dshp-ink)}
 .dshp-switch button:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:-2px}
 .dshp-panel{border:1px solid var(--dshp-line);background:var(--dshp-paper);border-radius:10px;padding:18px 18px 16px}
-.dshp-kicker{font-family:var(--dshp-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dshp-mute);margin:0 0 4px}
+.dshp-kicker{font-family:var(--dshp-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));margin:0 0 4px}
 .dshp-title{font-family:var(--dshp-display);font-size:20px;font-weight:500;letter-spacing:.02em;line-height:1.3;margin:0;color:var(--dshp-ink)}
 .dshp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .dshp-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 10px}
@@ -1032,7 +1039,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 .dshp-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .dshp-metric{border:1px solid var(--dshp-line);background:var(--dshp-bg);padding:12px;min-height:68px;display:flex;flex-direction:column;gap:4px;border-radius:8px}
 .dshp-metric b{font-family:var(--dshp-display);font-size:18px;font-weight:500;line-height:1.2}
-.dshp-metric span{font-size:11px;color:var(--dshp-mute)}
+.dshp-metric span{font-size:11px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
 .dshp-bar{height:3px;border-radius:99px;background:var(--dshp-line);overflow:hidden;margin:8px 0 14px}
 .dshp-bar>i{display:block;height:100%;background:var(--dshp-accent);width:0;transition:width .4s var(--dshp-ease)}
 .dshp-group{border:1px solid var(--dshp-line);margin:0 0 8px;background:var(--dshp-bg);border-radius:8px;overflow:hidden}
@@ -1040,10 +1047,10 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 .dshp-group-h:hover{background:var(--dshp-fill)}
 .dshp-group-h:focus-visible{outline:2px solid var(--dshp-accent);outline-offset:-2px}
 .dshp-group-h strong{font-family:var(--dshp-display);font-size:14px;font-weight:500}
-.dshp-group-h em{font-style:normal;font-size:12px;color:var(--dshp-mute);flex:1}
-.dshp-count{font-family:var(--dshp-mono);font-size:12px;color:var(--dshp-mute)}
+.dshp-group-h em{font-style:normal;font-size:12px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));flex:1}
+.dshp-count{font-family:var(--dshp-mono);font-size:12px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
 .dshp-table{width:100%;border-collapse:collapse;font-size:12.5px}
-.dshp-table th{text-align:left;font-weight:500;font-size:11px;letter-spacing:.06em;color:var(--dshp-mute);padding:7px 12px;border-bottom:1px solid var(--dshp-line)}
+.dshp-table th{text-align:left;font-weight:500;font-size:11px;letter-spacing:.06em;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));padding:7px 12px;border-bottom:1px solid var(--dshp-line)}
 .dshp-table td{padding:8px 12px;border-bottom:1px solid var(--dshp-line);vertical-align:middle}
 .dshp-table tr:last-child td{border-bottom:0}
 .dshp-table tr.is-on td{background:var(--dshp-accent-soft)}
@@ -1055,9 +1062,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 .dshp-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .dshp-pill.is-ok{color:var(--dshp-ok);border-color:color-mix(in srgb,var(--dshp-ok) 30%,var(--dshp-line))}
 .dshp-pill.is-wait{color:var(--dshp-warn);border-color:color-mix(in srgb,var(--dshp-warn) 30%,var(--dshp-line))}
-.dshp-pill.is-miss{color:var(--dshp-mute)}
+.dshp-pill.is-miss{color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
 .dshp-pill.is-bad{color:var(--dshp-bad)}
-.dshp-study{display:flex;align-items:center;gap:8px;margin:10px 0 2px;padding:8px 12px;border:1px solid var(--dshp-line);border-radius:10px;background:var(--dshp-bg);font:12px/1.4 var(--dshp-sans);color:var(--dshp-mute)}
+.dshp-study{display:flex;align-items:center;gap:8px;margin:10px 0 2px;padding:8px 12px;border:1px solid var(--dshp-line);border-radius:10px;background:var(--dshp-bg);font:12px/1.4 var(--dshp-sans);color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
 .dshp-study-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto}
 .dshp-study.is-ok{color:var(--dshp-ok);border-color:color-mix(in srgb,var(--dshp-ok) 30%,var(--dshp-line))}
 .dshp-study.is-wait{color:var(--dshp-warn);border-color:color-mix(in srgb,var(--dshp-warn) 30%,var(--dshp-line))}
@@ -1071,23 +1078,26 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 .dshp-btn-danger{background:transparent;color:var(--dshp-bad);border-color:color-mix(in srgb,var(--dshp-bad) 40%,var(--dshp-line))}
 .dshp-btn-solid-danger{background:color-mix(in srgb,var(--dshp-bad) 16%,var(--dshp-bg));color:var(--dshp-bad);border-color:color-mix(in srgb,var(--dshp-bad) 30%,var(--dshp-line))}
 .dshp-btn-tiny{min-height:28px;padding:0 10px;font-size:12px}
+.dshp-btn-primary{background:#2f6fd0;border-color:#2f6fd0;color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(47,111,208,.28),inset 0 1px 0 rgba(255,255,255,.22)}
+.dshp-btn-primary:hover:not(:disabled){background:#2560b8;border-color:#2560b8;box-shadow:0 2px 6px rgba(47,111,208,.34),inset 0 1px 0 rgba(255,255,255,.26)}
+.dshp-btn-primary:focus-visible{outline:2px solid color-mix(in srgb,#2f6fd0 45%,transparent);outline-offset:2px}
 .dshp-field,.dshp-area{width:100%;box-sizing:border-box;font:13px/1.55 var(--dshp-mono);padding:8px 10px;background:var(--dshp-bg);color:var(--dshp-ink);border:1px solid var(--dshp-line);border-radius:8px}
 .dshp-field{width:auto;min-width:140px}
 .dshp-cr-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 0;font-size:13px}
 .dshp-cr-row label{display:inline-flex;align-items:center;gap:6px;color:var(--dshp-ink)}
 .dshp-cr-num{width:64px;min-width:64px;height:28px;padding:0 8px}
 .dshp-cr-text{width:120px;min-width:88px;height:28px;padding:0 8px}
-.dshp-ver{width:100%;min-width:0;max-width:none;height:32px;padding:0 10px;font-size:12px}
-.dshp-rel{margin:0 0 14px}
-.dshp-now{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 4px}
-.dshp-now-label{font-family:var(--dshp-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dshp-mute)}
-.dshp-now-ver{font-family:var(--dshp-display);font-size:20px;font-weight:500;letter-spacing:.01em}
-.dshp-now-mark{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:99px;font-family:var(--dshp-mono);font-size:11px;font-style:normal;font-weight:500;line-height:1.5;color:var(--dshp-ok);border:1px solid color-mix(in srgb,var(--dshp-ok) 38%,var(--dshp-line));background:color-mix(in srgb,var(--dshp-ok) 14%,var(--dshp-bg))}
-.dshp-editions{display:flex;flex-direction:column;margin:10px 0 0;border-top:1px solid var(--dshp-line)}
-.dshp-edition{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--dshp-line)}
-.dshp-edition-name{display:inline-flex;align-items:center;gap:0;font-family:var(--dshp-display);font-size:15px;font-weight:500;white-space:nowrap}
+.dshp-ver{width:100%;min-width:0;max-width:none;height:26px;padding:0 8px;font-size:11.5px}
+.dshp-rel{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 0 8px}
+.dshp-now{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;margin:0;flex:0 0 auto}
+.dshp-now-label{font-family:var(--dshp-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
+.dshp-now-ver{font-family:var(--dshp-display);font-size:12.5px;font-weight:600;letter-spacing:0}
+.dshp-now-mark{display:inline-flex;align-items:center;margin-left:2px;padding:0 5px;border-radius:99px;font-family:var(--dshp-mono);font-size:10px;font-style:normal;font-weight:500;line-height:1.5;color:var(--dshp-ok);border:1px solid color-mix(in srgb,var(--dshp-ok) 38%,var(--dshp-line));background:color-mix(in srgb,var(--dshp-ok) 14%,var(--dshp-bg))}
+.dshp-editions{display:flex;flex-direction:column;margin:0;border-top:0;flex:1 1 260px;min-width:180px}
+.dshp-edition{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:0;border-bottom:0}
+.dshp-edition-name{display:inline-flex;align-items:center;gap:0;font-family:var(--dshp-display);font-size:11px;font-weight:500;white-space:nowrap;opacity:.72}
 .dshp-edition.is-on .dshp-edition-name{color:var(--dshp-ink)}
-.dshp-edition:not(.is-on) .dshp-edition-name{color:var(--dshp-mute)}
+.dshp-edition:not(.is-on) .dshp-edition-name{color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
 .dshp-edition .dshp-btn{min-width:118px}
 .dshp-rel .dshp-notice{display:block;margin-top:8px;min-height:16px}
 @media (max-width:560px){.dshp-edition{grid-template-columns:1fr auto;grid-template-areas:"name btn" "sel sel"}.dshp-edition-name{grid-area:name}.dshp-edition .dshp-ver{grid-area:sel}.dshp-edition .dshp-btn{grid-area:btn}}
@@ -1116,7 +1126,7 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 .dshp-skel{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--dshp-fill),var(--dshp-line),var(--dshp-fill));background-size:200% 100%;animation:dshp-pulse 1.2s ease-in-out infinite}
 .dshp-active{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border:1px solid var(--dshp-line);background:var(--dshp-bg);border-radius:8px}
 .dshp-active b{font-family:var(--dshp-display);font-weight:500}
-.dshp-empty{padding:28px 12px;font-size:13px;color:var(--dshp-mute);text-align:center}
+.dshp-empty{padding:28px 12px;font-size:13px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));text-align:center}
 .dshp-split{display:flex;flex-direction:column;gap:12px}
 .dshp-rulelist{display:flex;flex-direction:column;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg);overflow:hidden}
 .dshp-rulebody{max-height:240px;overflow:auto}
@@ -1125,21 +1135,21 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 .dshp-ruleitem.is-edit{background:var(--dshp-accent-soft)}
 .dshp-rule-main{flex:1;min-width:0}
 .dshp-rule-name{display:flex;align-items:center;gap:8px;font-family:var(--dshp-display);font-size:14px;line-height:1.35}
-.dshp-rule-meta{display:block;margin-top:3px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute)}
+.dshp-rule-meta{display:block;margin-top:3px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
 .dshp-rule-ops{display:flex;flex-direction:row;align-items:center;gap:6px;flex-shrink:0}
 .dshp-create{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-top:1px solid var(--dshp-line);background:var(--dshp-paper)}
 .dshp-create-row{display:flex;gap:6px;align-items:center}
 .dshp-create .dshp-field{flex:1;min-width:0;width:auto}
 .dshp-editor{display:flex;flex-direction:column;gap:10px;min-width:0;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg);padding:12px;min-height:320px}
 .dshp-editor .dshp-area{flex:1;min-height:240px}
-.dshp-editor-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--dshp-mute);font-size:13px;min-height:160px}
+.dshp-editor-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));font-size:13px;min-height:160px}
 .dshp-block{padding:14px 0;border-top:1px solid var(--dshp-line)}
 .dshp-block-head{display:flex;align-items:center;gap:10px;margin:0 0 8px}
 .dshp-block-head h4{margin:0;font-family:var(--dshp-display);font-size:14px;font-weight:500;flex:1;color:var(--dshp-ink)}
-.dshp-block-hint{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--dshp-mute)}
+.dshp-block-hint{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
 .dshp-policy-row{display:flex;align-items:center;gap:10px}
-.dshp-policy-row>label{font-size:12px;color:var(--dshp-mute);flex:0 0 auto}
-.dshp-cwd-path{margin:0 0 8px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute);word-break:break-all;line-height:1.5}
+.dshp-policy-row>label{font-size:12px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));flex:0 0 auto}
+.dshp-cwd-path{margin:0 0 8px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));word-break:break-all;line-height:1.5}
 .dshp-cwd-list{display:flex;flex-direction:column;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg);overflow:hidden}
 .dshp-cwd-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid var(--dshp-line);cursor:pointer;margin:0}
 .dshp-cwd-item:last-child{border-bottom:0}
@@ -1148,15 +1158,15 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 .dshp-cwd-item input{margin:3px 0 0;flex:0 0 auto}
 .dshp-cwd-main{flex:1;min-width:0}
 .dshp-cwd-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--dshp-display);font-size:13.5px;line-height:1.35;color:var(--dshp-ink)}
-.dshp-cwd-badge{font-family:var(--dshp-mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:99px;border:1px solid var(--dshp-line);color:var(--dshp-mute);line-height:1.6}
-.dshp-cwd-size{font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute)}
-.dshp-cwd-sub{margin-top:3px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute);word-break:break-all}
-.dshp-cwd-prev{margin-top:4px;font-size:11px;line-height:1.5;color:var(--dshp-mute);max-height:34px;overflow:hidden}
+.dshp-cwd-badge{font-family:var(--dshp-mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:99px;border:1px solid var(--dshp-line);color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));line-height:1.6}
+.dshp-cwd-size{font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
+.dshp-cwd-sub{margin-top:3px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));word-break:break-all}
+.dshp-cwd-prev{margin-top:4px;font-size:11px;line-height:1.5;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));max-height:34px;overflow:hidden}
 @keyframes dshp-pulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media (max-width:640px){.dshp-metrics{grid-template-columns:1fr}.dshp-ruleitem{flex-wrap:wrap}.dshp-rule-ops{width:100%;justify-content:flex-end}}
 @media (prefers-reduced-motion:reduce){.dshp-btn,.dshp-bar>i{transition:none}.dshp-skel{animation:none}}
 
-.dshp-dock{position:fixed;top:12px;right:12px;z-index:10050;display:flex;flex-direction:column;width:var(--dshp-dock-w,620px);height:var(--dshp-dock-h,72vh);min-width:min(380px,calc(100vw - 16px));min-height:min(320px,calc(100vh - 16px));max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);box-sizing:border-box;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,var(--dshp-paper,#1c1c1c)) 52%,transparent);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 65%,transparent);border-radius:12px;box-shadow:0 18px 48px color-mix(in srgb,#000 30%,transparent),0 0 0 1px color-mix(in srgb,#fff 6%,transparent);pointer-events:auto;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));overflow:visible}
+.dshp-dock{position:fixed;top:12px;right:12px;z-index:10050;display:flex;flex-direction:column;width:var(--dshp-dock-w,620px);height:var(--dshp-dock-h,72vh);min-width:min(380px,calc(100vw - 16px));min-height:min(320px,calc(100vh - 16px));max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);box-sizing:border-box;background:#f2f3f5;backdrop-filter:none saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 65%,transparent);border-radius:12px;box-shadow:0 18px 48px color-mix(in srgb,#000 30%,transparent),0 0 0 1px color-mix(in srgb,#fff 6%,transparent);pointer-events:auto;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));overflow:visible}
 .dshp-dock[data-open="0"]{display:none}
 /* 第 4 轮 P2：上面那条 dshp-pulse 是占位条的流光（background-position）。
    这一条以前同名重定义成缩放淡出，把流光整条覆盖掉（.dshp-skel 的动画变成对 background 无意义的 transform）。
@@ -1209,17 +1219,141 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
   .rt-tab{font-size:12px;padding:4px 6px}
 }
 
-.dshp-dock-body .dshp-root{max-width:none;height:100%;flex:1;min-height:0;overflow:auto;background:transparent!important;--dshp-bg:transparent;--dshp-paper:color-mix(in srgb,var(--dshp-ink) 7%,transparent);--dshp-fill:color-mix(in srgb,var(--dshp-ink) 6%,transparent);--dshp-line:color-mix(in srgb,var(--dshp-ink) 20%,transparent);--dshp-accent-soft:color-mix(in srgb,var(--dshp-accent) 22%,transparent)}
+.dshp-dock-body .dshp-root{max-width:none;height:100%;flex:1;min-height:0;overflow:auto;background:transparent!important;--dshp-bg:transparent;--dshp-paper:#ffffff;--dshp-fill:color-mix(in srgb,var(--dshp-ink) 6%,transparent);--dshp-line:color-mix(in srgb,var(--dshp-ink) 20%,transparent);--dshp-accent-soft:color-mix(in srgb,var(--dshp-accent) 22%,transparent)}
 .dshp-dock-body .dshp-panel,.dshp-dock-body .dshp-metric,.dshp-dock-body .dshp-group,.dshp-dock-body .dshp-editor,.dshp-dock-body .dshp-active,.dshp-dock-body .dshp-ask,.dshp-dock-body .dshp-create,.dshp-dock-body .dshp-rulelist,.dshp-dock-body .dshp-table,.dshp-dock-body .dshp-ruleitem,.dshp-dock-body .dshp-cwd-list,.dshp-dock-body .dshp-cwd-item{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#f7f4ee) 74%,transparent)!important;border-color:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 32%,transparent)!important;color:var(--dshp-ink)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 32%,transparent);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
 .dshp-dock-body .dshp-field,.dshp-dock-body .dshp-area{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent)!important;color:var(--dshp-ink)!important;border-color:color-mix(in srgb,var(--dsw-alias-border-l1,#8a8478) 72%,transparent)!important}
 .dshp-dock-body select.dshp-field,.dshp-dock-body .dshp-field.dshp-ver{background:var(--dsw-alias-bg-layer-1,#fff)!important;color:var(--dshp-ink)!important;color-scheme:inherit}
 .dshp-dock[data-theme="white"] select.dshp-field option,.dshp-dock[data-theme="white"] .dshp-field.dshp-ver option{background:#fff;color:#16140f}
 .dshp-dock[data-theme="dusk"] select.dshp-field option,.dshp-dock[data-theme="dusk"] .dshp-field.dshp-ver option{background:#1b1d22;color:#f4f1ea}
 .dshp-dock-body .dshp-title,.dshp-dock-body .dshp-sub h4,.dshp-dock-body .dshp-group-h strong,.dshp-dock-body .dshp-metric b,.dshp-dock-body .dshp-rule-name{font-family:inherit;font-weight:650;letter-spacing:0;color:var(--dshp-ink)!important;text-shadow:none}
-.dshp-dock-body .dshp-mute,.dshp-dock-body .dshp-kicker,.dshp-dock-body .dshp-metric span,.dshp-dock-body .dshp-group-h em,.dshp-dock-body .dshp-count,.dshp-dock-body .dshp-rule-meta,.dshp-dock-body .dshp-hint{color:var(--dshp-mute)!important;font-weight:500;text-shadow:none}
-.dshp-dock-body .rt-dock{position:relative;inset:auto;width:100%!important;height:100%;max-width:none!important;flex:1;min-height:0;min-width:0;display:flex!important;flex-direction:column;box-shadow:none;border:0;transform:none!important;opacity:1!important;pointer-events:auto!important;background:transparent!important}
+.dshp-dock-body .dshp-mute,.dshp-dock-body .dshp-kicker,.dshp-dock-body .dshp-metric span,.dshp-dock-body .dshp-group-h em,.dshp-dock-body .dshp-count,.dshp-dock-body .dshp-rule-meta,.dshp-dock-body .dshp-hint{color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))!important;font-weight:500;text-shadow:none}
+.dshp-dock-body .rt-dock{position:relative;inset:auto;width:100%!important;height:100%;max-width:none!important;flex:1;min-height:0;min-width:0;display:flex!important;flex-direction:column;box-shadow:none;border:0;transform:none!important;opacity:1!important;pointer-events:auto!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .dshp-dock-body .rt-grip{display:none!important}
 .dshp-dock-body .rt-embedded>.rt-head,.dshp-dock-body .rt-tabs,.dshp-dock-body .rt-foot{flex:none}
+/* 清洗页滚动壳：只让它滚，里层 .dshp-root 别再自己滚（双层滚动会让滚轮被内层吃掉，
+   鼠标停在规则列表/表格上时页面就不动了）。scrollbar-gutter 留出槽位，滚动条一直可见。 */
+.dshp-clean-scroll,.dshp-tab-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+.dshp-clean-scroll .dshp-root{height:auto!important;flex:0 0 auto!important;min-height:0;overflow:visible!important;max-width:none!important}
+/* ── 体检页布局：分节卡片 + 左名右值不再贴边 ───────────────────────── */
+.dshp-iq{display:flex;flex-direction:column;gap:10px;padding:12px 14px 18px;box-sizing:border-box;min-width:0;font-size:12.5px;line-height:1.55;color:var(--dshp-ink,var(--dsw-alias-label-primary,#1a1916));--dshp-line:color-mix(in srgb,var(--dsw-alias-border-l1,#c8c2b6) 78%,transparent);--dshp-paper:#ffffff;--dshp-fill:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 14%,transparent);--dshp-accent:var(--dsw-alias-brand-primary,#3f6b52)}
+.dshp-iq-mute{color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
+/* 页头 + 指标卡 + 条目行 + 徽章（对齐原型布局） */
+.dshp-iq-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.dshp-iq-title{font-size:15px;font-weight:700;letter-spacing:.2px}
+.dshp-iq-badge{flex:0 0 auto;font-size:11px;line-height:1.75;padding:0 8px;border-radius:99px;border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 90%,transparent);color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));white-space:nowrap}
+.dshp-iq-badge.is-good{color:#1f7a45;border-color:color-mix(in srgb,#1f7a45 45%,transparent);background:color-mix(in srgb,#1f7a45 10%,transparent)}
+.dshp-iq-badge.is-warn{color:#b26a00;border-color:color-mix(in srgb,#b26a00 45%,transparent);background:color-mix(in srgb,#b26a00 10%,transparent)}
+.dshp-iq-badge.is-bad{color:#c0392b;border-color:color-mix(in srgb,#c0392b 45%,transparent);background:color-mix(in srgb,#c0392b 10%,transparent)}
+.dshp-iq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.dshp-iq-card{border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 70%,transparent);border-radius:10px;padding:9px 11px;min-width:0;background:color-mix(in srgb,var(--dshp-paper,#fff) 45%,transparent);display:flex;flex-direction:column;gap:1px}
+.dshp-iq-k{font-size:11px;line-height:1.4;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));overflow-wrap:anywhere}
+.dshp-iq-v{font-size:19px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dshp-iq-v small{font-size:12px;font-weight:500;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
+.dshp-iq-sub{font-size:11px;line-height:1.45;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));overflow-wrap:anywhere;word-break:break-word}
+.dshp-iq-item{padding:7px 0;border-top:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 55%,transparent)}
+.dshp-iq-item:first-child{border-top:0;padding-top:0}
+.dshp-iq-item-h{display:flex;align-items:center;gap:8px;min-width:0}
+.dshp-iq-item-t{font-weight:600;flex:0 0 auto}
+.dshp-iq-item-c{flex:1 1 auto;min-width:0;font-size:11px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshp-iq-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px;min-width:0}
+.dshp-iq-sumc{border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 70%,transparent);border-radius:9px;padding:7px 9px;min-width:0}
+.dshp-iq-sumc b{display:block;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums}
+.dshp-iq-sumc span{font-size:11px;line-height:1.4;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));overflow-wrap:anywhere}
+/* 顶部全局指标卡：跨清洗/演练台/体检三个页签常驻，替代原来那几行文字 */
+.dshp-dock .dshp-brief{box-sizing:border-box;align-self:stretch;max-width:100%;width:auto}
+.dshp-hcards{display:flex;flex-wrap:nowrap;align-items:stretch;gap:7px;width:100%;box-sizing:border-box;min-width:0;--dshp-line:color-mix(in srgb,var(--dsw-alias-border-l1,#c8c2b6) 78%,transparent);--dshp-paper:#ffffff}
+.dshp-hcards>*{flex:1 1 0;min-width:0}
+/* 一排四张，面板变窄时压低字号而不是改成竖排 */
+.dshp-hcards .dshp-iq-card{padding:7px 9px}
+.dshp-hcards .dshp-iq-k{font-size:10.5px}
+.dshp-hcards .dshp-iq-v{font-size:17px}
+.dshp-hcards .dshp-iq-sub{font-size:10.5px}
+.dshp-hcards .dshp-iq-card{position:relative;overflow:hidden;border-radius:11px;padding:8px 10px;border:1.5px solid color-mix(in srgb,var(--hc,#6d8f78) 62%,transparent);background:#ffffff;box-shadow:0 0 0 1px color-mix(in srgb,var(--hc,#6d8f78) 20%,transparent),0 0 7px 0 color-mix(in srgb,var(--hc,#6d8f78) 24%,transparent),0 1px 2px rgba(16,24,40,.06),inset 0 1px 0 rgba(255,255,255,.65);transition:box-shadow .16s ease,border-color .16s ease}
+.dshp-hcards .dshp-iq-card::before{content:none}
+.dshp-hcards .dshp-iq-card:nth-child(1){--hc:#3b82f6}
+.dshp-hcards .dshp-iq-card:nth-child(2){--hc:#7b879a}
+.dshp-hcards .dshp-iq-card:nth-child(3){--hc:#e08a2e}
+.dshp-hcards .dshp-iq-card:nth-child(4){--hc:#8b5cf6}
+.dshp-hcards .dshp-iq-card:hover{border-color:color-mix(in srgb,var(--hc,#6d8f78) 82%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--hc,#6d8f78) 34%,transparent),0 0 11px 0 color-mix(in srgb,var(--hc,#6d8f78) 34%,transparent),0 3px 8px rgba(16,24,40,.10),inset 0 1px 0 rgba(255,255,255,.7)}
+.dshp-hcards .dshp-iq-k{letter-spacing:.2px;opacity:.8}
+.dshp-hcards .dshp-iq-v{font-size:18px;letter-spacing:-.2px;line-height:1.25}
+.dshp-hcards .dshp-iq-v small{font-size:11.5px;font-weight:500;opacity:.7}
+.dshp-hcards .dshp-iq-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.7}
+/* 演练台页：靶标状态卡 + 三组导航（十二个入口仍一屏全可见，三列并排、组间竖线） */
+.rt-status{display:flex;flex-direction:column;gap:1px;align-self:flex-start;margin:6px 12px 0;padding:6px 9px;border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 36%,transparent);border-radius:10px;font-size:11px;line-height:1.35;min-width:0;box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);background:#ffffff}
+.rt-status-k{opacity:.62;overflow-wrap:anywhere}
+.rt-status-v{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-status-note{color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-dock .rt-tabs.rt-tabs-grouped{display:flex;flex-direction:row;align-items:stretch;gap:8px;flex-wrap:nowrap;overflow:visible;padding:0 8px;margin:0 0 2px;border-top:0}
+.rt-tgroup{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px 9px;border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 45%,transparent);border-radius:9px;background:#ffffff}
+/* 三卡各留 8px 间距，缝隙由容器同色底填充，不露深色 */
+.rt-tgroup:first-child{border-radius:9px}
+.rt-tgroup:last-child{border-radius:9px}
+.rt-tgroup-h{display:flex;align-items:center;gap:5px;font-size:10.5px;line-height:1.5;letter-spacing:.2px;overflow-wrap:anywhere;color:color-mix(in srgb,var(--dshp-ink,#1a1916) 62%,transparent)}
+.rt-tgroup-h::before{content:"";width:5px;height:5px;border-radius:99px;flex:none;background:var(--tgc,#3b82f6)}
+.rt-tgroup:nth-child(1){--tgc:#3b82f6}
+.rt-tgroup:nth-child(2){--tgc:#e08a2e}
+.rt-tgroup:nth-child(3){--tgc:#8b5cf6}
+.rt-tgroup-chips{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0}
+.rt-tgroup-chips .rt-tab{font-size:11.5px;padding:3px 7px;line-height:1.5}
+@media (max-width:560px){.rt-dock .rt-tabs.rt-tabs-grouped{flex-direction:column;padding:0 8px}.rt-tgroup{border-radius:9px;padding:8px 10px 9px}}
+.rt-steps{margin:10px 0 0;padding-left:18px;font-size:12px;line-height:1.65;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
+.rt-steps b{color:var(--dshp-ink,var(--dsw-alias-label-primary,#1a1916));font-weight:600}
+.rt-steps{list-style:none;padding-left:0;margin-top:12px}
+.rt-step-n{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:99px;background:color-mix(in srgb,#3b82f6 12%,transparent);color:#1d4ed8;font-size:11px;font-weight:650;margin-right:9px;flex:none;vertical-align:1px}
+.rt-dock .rt-tabs.rt-tabs-grouped{background:#f2f3f5!important;border:0!important;box-shadow:none!important}
+.dshp-dock-body .rt-dock.rt-embedded>.rt-head,.rt-dock.rt-embedded>.rt-head{border-bottom:0!important;box-shadow:none!important}
+.rt-dock .rt-tabs.rt-tabs-grouped>.rt-tgroup{--tgc:#3b82f6;border-color:color-mix(in srgb,var(--dshp-line,#c8c2b6) 62%,transparent)!important;box-shadow:none!important}
+.rt-dock .rt-tabs.rt-tabs-grouped>.rt-tgroup:nth-child(2){--tgc:#e08a2e}
+.rt-dock .rt-tabs.rt-tabs-grouped>.rt-tgroup:nth-child(3){--tgc:#8b5cf6}
+.rt-dock .rt-tabs.rt-tabs-grouped .rt-tab{transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease}
+.rt-dock .rt-tabs.rt-tabs-grouped .rt-tab:hover{box-shadow:0 3px 10px rgba(15,23,42,.16);transform:translateY(-1px);border-color:color-mix(in srgb,var(--dshp-line,#c8c2b6) 88%,transparent)!important}
+.rt-dock .rt-tabs.rt-tabs-grouped .rt-tab{border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 55%,transparent);border-bottom-width:1px;border-radius:9px;background:color-mix(in srgb,#fff 92%,transparent);font-size:11.5px;padding:3px 8px;line-height:1.65;margin:0 0 2px}
+.rt-dock .rt-tabs.rt-tabs-grouped .rt-tab.on{background:color-mix(in srgb,#3b82f6 13%,#fff);border-color:color-mix(in srgb,#3b82f6 42%,transparent);color:#1d4ed8;font-weight:650}
+.rt-empty-l h4{font-size:17px;margin:0 0 6px}
+.rt-empty-r .rt-input,.rt-empty-r select.rt-input{background:color-mix(in srgb,#f3f4f7 88%,transparent);border-radius:10px}
+.rt-head-note{font-size:11px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt-dock .rt-foot,.rt-full .rt-foot{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 55%,#eef0f4);gap:8px;flex-wrap:wrap}
+.rt-dock .rt-foot-item,.rt-full .rt-foot-item{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,#fff 95%,transparent);border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 42%,transparent);font-size:11px;line-height:1.7;white-space:nowrap;max-width:100%}
+.rt-dock .rt-foot-k,.rt-full .rt-foot-k{font-style:normal;color:var(--dsw-alias-label-secondary);font-size:11px}
+.rt-dock .rt-foot-v,.rt-full .rt-foot-v{font-weight:650;font-variant-numeric:tabular-nums}
+.rt-dock .rt-foot-db,.rt-full .rt-foot-db{overflow:hidden;text-overflow:ellipsis}
+.rt-empty2{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.rt-empty2>div{min-width:0}
+.rt-empty-l{flex:1 1 300px}
+.rt-empty-r{flex:1 1 280px;border-style:dashed}
+.rt-newh{font-size:12px;font-weight:600;margin:0 0 8px}
+.rt-samples{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.rt-sample{font-size:11px;line-height:1.9;padding:0 8px;border-radius:99px;border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 70%,transparent);background:none;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));cursor:pointer}
+.rt-sample:hover{border-color:var(--dshp-accent,var(--dsw-alias-brand-primary,#3f6b52))}
+@media (max-width:600px){.rt-empty2{flex-direction:column}.rt-empty-l,.rt-empty-r{flex:1 1 auto;width:100%}}
+.dshp-iq-sec{border:1px solid color-mix(in srgb,var(--dshp-line,#c8c2b6) 80%,transparent);border-radius:10px;padding:10px 12px;min-width:0;background:color-mix(in srgb,var(--dshp-paper,#fff) 55%,transparent)}
+.dshp-iq-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-weight:650;font-size:12.5px;margin:0 0 8px;color:var(--dshp-ink,var(--dsw-alias-label-primary,#1a1916))}
+.dshp-iq-h em{font-style:normal;font-weight:500;font-size:11.5px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));min-width:0;overflow-wrap:anywhere}
+.dshp-iq-line{display:flex;gap:7px;align-items:baseline;min-width:0}
+.dshp-iq-dot{width:7px;height:7px;border-radius:99px;flex:0 0 auto;background:#8a8880}
+.dshp-iq-dot.good{background:#2e7d32}.dshp-iq-dot.warn{background:#b26a00}.dshp-iq-dot.bad{background:#c0392b}.dshp-iq-dot.info{background:#5c7fa3}
+.dshp-iq-vtext{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.dshp-iq-perm{display:flex;flex-direction:column}
+.dshp-iq-prow{padding:6px 0;border-top:1px solid color-mix(in srgb,var(--dshp-line) 55%,transparent)}
+.dshp-iq-prow:first-child{border-top:0;padding-top:2px}
+.dshp-iq-name{flex:0 0 auto;font-weight:600}
+.dshp-iq-state{flex:1 1 auto;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));overflow-wrap:anywhere}
+.dshp-iq-state.good{color:#2e7d32}.dshp-iq-state.warn{color:#b26a00}.dshp-iq-state.bad{color:#c0392b}
+.dshp-iq-detail{margin:3px 0 0 14px;font-size:11.5px;line-height:1.5;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));overflow-wrap:anywhere;word-break:break-word}
+.dshp-iq-grow{display:flex;align-items:center;gap:8px;padding:4px 0;min-width:0}
+.dshp-iq-gname{flex:0 1 auto;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshp-iq-gbar{flex:1 1 30px;height:4px;border-radius:99px;background:color-mix(in srgb,var(--dshp-line) 70%,transparent);overflow:hidden;min-width:24px}
+.dshp-iq-gbar i{display:block;height:100%;border-radius:99px;background:var(--dshp-accent,#3f6b52)}
+.dshp-iq-gnum{flex:0 0 auto;font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))}
+.dshp-iq-gnum.ok{color:#2e7d32}
+.dshp-iq-tags{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.dshp-iq-tag{font:inherit;font-size:11.5px;line-height:1.7;padding:1px 9px;border-radius:99px;border:1px solid color-mix(in srgb,var(--dshp-line) 85%,transparent);background:transparent;color:inherit;white-space:nowrap}
+button.dshp-iq-tag{cursor:pointer}
+button.dshp-iq-tag:hover{background:var(--dshp-fill)}
+.dshp-iq-tag:disabled{cursor:default;opacity:.55}
+.dshp-iq-foot{font-size:11px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));overflow-wrap:anywhere;padding:0 2px}
+.dshp-iq-live{display:flex;flex-direction:column;gap:2px;max-height:104px;overflow:auto;font-size:11.5px;color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));padding:0 2px}
 .dshp-dock-body .rt-body{flex:1;min-height:0;overflow:hidden!important;background:transparent!important}
 .dshp-dock-body .rt-main{min-height:0;flex:1;overflow:hidden}
 .dshp-dock-body .rt-pane{min-height:0;overflow:auto!important}
@@ -1282,10 +1416,12 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 .dshp-dock .dshp-dock-head,.dshp-dock .dshp-dock-tabs{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,transparent) 28%,transparent)!important;color:var(--dshp-ink)!important}
 .dshp-dock .dshp-dock-head,.dshp-dock .dshp-dock-head b,.dshp-dock .dshp-dock-head button,.dshp-dock .dshp-dock-tab,.dshp-dock .dshp-dock-tab.on{color:var(--dshp-ink)!important;text-shadow:none!important;font-weight:600}
 .dshp-dock .dshp-dock-tab{font-size:14px}
+.dshp-dock[data-theme]{background:#f2f3f5!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 18px 48px rgba(15,23,42,.12)!important}
 .dshp-dock .dshp-dock-tab.on{border-bottom-color:var(--dsw-alias-brand-primary,#6d8f78)!important}
-.dshp-dock-body .rt-dock{font-size:14px!important;line-height:1.6!important;font-weight:500!important;color:var(--dshp-ink)!important;--rt-ink:var(--dshp-ink);--rt-mute:var(--dshp-mute);--rt-surf:color-mix(in srgb,var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1,#fff)) 40%,transparent);--rt-surf-2:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 62%,transparent);--rt-line:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 30%,transparent)}
+.dshp-dock-body .rt-dock .rt-body,.dshp-dock-body .rt-dock .rt-pane{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.dshp-dock-body .rt-dock{font-size:14px!important;line-height:1.6!important;font-weight:500!important;color:var(--dshp-ink)!important;--rt-ink:var(--dshp-ink);--rt-mute:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c));--rt-surf:color-mix(in srgb,var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1,#fff)) 40%,transparent);--rt-surf-2:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 62%,transparent);--rt-line:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 30%,transparent)}
 .dshp-dock-body .rt-title,.dshp-dock-body .rt-tab,.dshp-dock-body .rt-tab.on,.dshp-dock-body .rt-card,.dshp-dock-body .rt-card h4,.dshp-dock-body .rt-row,.dshp-dock-body .rt-vrow,.dshp-dock-body .rt-kv,.dshp-dock-body .rt-kv b,.dshp-dock-body .rt-kv span,.dshp-dock-body .rt-mono,.dshp-dock-body .rt-empty,.dshp-dock-body .rt-foot,.dshp-dock-body .rt-tag,.dshp-dock-body .rt-item,.dshp-dock-body .rt-item-name,.dshp-dock-body .rt-item-desc,.dshp-dock-body .rt-sec-sub,.dshp-dock-body .rt-kb-sub,.dshp-dock-body .rt-seg-cidr,.dshp-dock-body .rt-seg-meta,.dshp-dock-body .rt-section,.dshp-dock-body .rt-note,.dshp-dock-body .rt-hint{color:var(--dshp-ink)!important;text-shadow:none!important;opacity:1!important}
-.dshp-dock-body .rt-tab,.dshp-dock-body .rt-foot,.dshp-dock-body .rt-empty,.dshp-dock-body .rt-item-desc,.dshp-dock-body .rt-kb-sub,.dshp-dock-body .rt-kv span,.dshp-dock-body .rt-tag,.dshp-dock-body .rt-sec-sub{color:var(--dshp-mute)!important}
+.dshp-dock-body .rt-tab,.dshp-dock-body .rt-foot,.dshp-dock-body .rt-empty,.dshp-dock-body .rt-item-desc,.dshp-dock-body .rt-kb-sub,.dshp-dock-body .rt-kv span,.dshp-dock-body .rt-tag,.dshp-dock-body .rt-sec-sub{color:var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))!important}
 .dshp-dock-body .rt-card,.dshp-dock-body .rt-pane,.dshp-dock-body .rt-side,.dshp-dock-body .rt-table,.dshp-dock-body .rt-toolbar,.dshp-dock-body .rt-embedded>.rt-head,.dshp-dock-body .rt-tabs{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 72%,transparent)!important;border-color:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 28%,transparent)!important;color:var(--dshp-ink)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 26%,transparent)!important;backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
 .dshp-dock-body .rt-btn,.dshp-dock-body .rt-input,.dshp-dock-body .rt-eng-select,.dshp-dock-body textarea.rt-input{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 90%,transparent)!important;color:var(--dshp-ink)!important;border-color:color-mix(in srgb,var(--dsw-alias-border-l1,#888) 70%,transparent)!important}
 .dshp-dock-body .rt-btn-primary{background:var(--dsw-alias-brand-primary,#3f6b52)!important;border-color:var(--dsw-alias-brand-primary,#3f6b52)!important;color:#fff!important}
@@ -1513,7 +1649,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				if (r.st === "skipped" && tags.length === 0) tags.push(t("reason.drift"));
 				return tags.length ? tags.join(" · ") : null;
 			};
-			if (!state || !state.patch_status) return h("div", { className: "dshp-skel", style: { height: 120 } });
+			if (!state || !state.patch_status) return h("div", { style: { padding: "8px 2px", fontSize: 12, color: "var(--dsw-alias-label-secondary)", opacity: 0.8 } }, "正在读取补丁清单…");
 			const located = !!state.ai_base;
 			if (!located) return null;
 			const grouped = new Map();
@@ -1557,6 +1693,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						h("strong", null, t("group." + key)),
 						h("span", { className: "dshp-count" }, tally.applied + "/" + tally.total + (notes.length ? " · " + notes.join(" · ") : "")),
 					),
+					patchLine,
 					expanded ? h("table", { className: "dshp-table" },
 						h("thead", null, h("tr", null,
 							h("th", null, "#"),
@@ -1638,7 +1775,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					h("h4", null, t("hooksDeny.title")),
 					noticeNode(notice),
 				),
-				h("p", { className: "dshp-hint", style: { margin: "0 0 4px", color: "var(--dshp-mute)", fontSize: 12 } }, t("hooksDeny.hint")),
+				h("p", { className: "dshp-hint", style: { margin: "0 0 4px", color: "var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))", fontSize: 12 } }, t("hooksDeny.hint")),
 				h("div", { className: "dshp-cr-row" },
 					h("label", null,
 						h("input", {
@@ -1695,7 +1832,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					h("h4", null, t("continue.title")),
 					noticeNode(notice),
 				),
-				h("p", { className: "dshp-hint", style: { margin: "0 0 4px", color: "var(--dshp-mute)", fontSize: 12 } }, t("continue.hint")),
+				h("p", { className: "dshp-hint", style: { margin: "0 0 4px", color: "var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))", fontSize: 12 } }, t("continue.hint")),
 				h("div", { className: "dshp-cr-row" },
 					h("label", null,
 						h("input", {
@@ -2432,30 +2569,6 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					),
 					noticeNode(updateNotice),
 				),
-				s ? h("div", { className: "dshp-metrics" },
-					h("div", { className: "dshp-metric" },
-						h("b", null, located ? (applied + " / " + total) : (patchesLost ? t("metric.lost.count") : (sealedReady ? t("metric.sealed.count") : t("metric.unlocated.count")))),
-						h("span", null, !located ? (patchesLost ? t("metric.lost") : (sealedReady ? t("metric.sealed") : t("metric.unlocated"))) : (metricNotes.length ? metricNotes.join(" · ") : t("metric.purged"))),
-					),
-					h("div", { className: "dshp-metric" },
-						h("b", { style: { fontSize: 13, fontFamily: "var(--dshp-mono)", fontWeight: 500 } },
-							h("span", { className: "dshp-pill is-" + shimKind(s.shim_cmd) }, "cmd"),
-							" ",
-							h("span", { className: "dshp-pill is-" + shimKind(s.shim_ps1) }, "ps1"),
-							" ",
-							h("span", { className: "dshp-pill is-" + shimKind(s.shim_bin || "missing") }, "unix"),
-						),
-						h("span", null, (s.shim_cmd === "n/a" && s.shim_ps1 === "n/a" && (s.shim_bin === "n/a" || !s.shim_bin)) ? t("metric.shim.na") : t("metric.shim")),
-					),
-					h("div", { className: "dshp-metric" },
-						h("b", null, s.has_backup ? t("metric.bak.yes") : t("metric.bak.no")),
-						h("span", null, t("metric.bak.hint")),
-					),
-				) : h("div", { className: "dshp-metrics" },
-					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
-					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
-					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
-				),
 				h("div", { className: "dshp-bar", "aria-hidden": "true" }, h("i", { style: { width: pct + "%" } })),
 				h(PatchGroups, { state: s }),
 				h(StudyStatusRow),
@@ -2483,12 +2596,12 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						),
 					),
 				) : null,
-				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("apply.hint")),
+				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))", fontSize: 12 } }, t("apply.hint")),
 				s && !s.ai_base ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 } }, hostText(t, "warn.noRoot", hostSurface)) : null,
-				s && s.ai_base && s.override_status === "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("warn.noInject")) : null,
+				s && s.ai_base && s.override_status === "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))", fontSize: 12 } }, t("warn.noInject")) : null,
 				/* 注入状态以前只有「没落盘」会提示，正常时完全静默 ——
 				   用户看不出自己改的提示词到底生效了没。这里补一行明确的当前状态。 */
-				s && s.ai_base && s.override_status !== "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } },
+				s && s.ai_base && s.override_status !== "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))", fontSize: 12 } },
 					t("inject.state", { s: s.override_customized ? t("inject.custom") : t("inject.default") })) : null,
 				askRestart ? h(RestartAsk, {
 					t: t,
@@ -2562,7 +2675,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					rows: 4,
 					style: { minHeight: 96 },
 				}),
-				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint")),
+				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))", fontSize: 12 } }, t("own.hint")),
 			);
 		}
 
@@ -2650,7 +2763,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 
 			let list;
 			if (!st) {
-				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
+				list = h("div", { style: { padding: "8px 2px", fontSize: 12, color: "var(--dsw-alias-label-secondary)", opacity: 0.8 } }, "正在读取…");
 			} else if (!st.rules || st.rules.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("rules.empty"));
 			} else {
@@ -3085,7 +3198,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					h("button", { className: "dshp-btn", type: "button", onClick: () => loadStatus(), disabled: busy }, "重新加载"),
 				);
 			} else if (!st) {
-				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
+				list = h("div", { style: { padding: "8px 2px", fontSize: 12, color: "var(--dsw-alias-label-secondary)", opacity: 0.8 } }, "正在读取…");
 			} else if (!st.skills || st.skills.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
 			} else {
@@ -3133,7 +3246,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					h("h3", { className: "dshp-title" }, t("skills.title")),
 					h("div", { className: "dshp-row", style: { margin: 0 } }, noticeNode(notice)),
 				),
-				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute)", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
+				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute,var(--dsw-alias-label-secondary,#5c564c))", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
 				h("div", { className: "dshp-split" },
 					h("div", { className: "dshp-rulelist" },
 						h("div", { className: "dshp-rulebody" }, list),
@@ -4569,7 +4682,40 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 .rt-shot-zoom{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:10px;cursor:zoom-out;padding:18px}
 .rt-shot-zoom img{max-width:96vw;max-height:86vh;border-radius:6px;box-shadow:0 18px 48px rgba(0,0,0,.5)}
-.rt-shot-zoom-cap{color:#e5e7eb;font-size:12px;text-align:center;max-width:90vw;overflow-wrap:anywhere}`    /* ---------------------------------------------------------- 桥接与状态 */
+.rt-shot-zoom-cap{color:#e5e7eb;font-size:12px;text-align:center;max-width:90vw;overflow-wrap:anywhere}
+/* 第八阶段：任务协作与证据中心 */
+.rt-stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;padding:10px 12px}
+.rt-stage-metric{border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:9px;background:var(--dsw-alias-bg-layer-2);min-width:0}
+.rt-stage-metric b{display:block;font-size:20px;font-family:ui-monospace,Menlo,monospace}
+.rt-stage-metric span{font-size:11px;color:var(--dsw-alias-label-secondary)}
+.rt-stage-list{padding:8px 12px;display:flex;flex-direction:column;gap:7px}
+.rt-stage-task{border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:9px 10px;background:var(--dsw-alias-bg-layer-2);min-width:0}
+.rt-stage-task-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rt-stage-task-title{font-size:12.5px;font-weight:650;overflow-wrap:anywhere;flex:1 1 220px}
+.rt-stage-meta{font-size:11px;color:var(--dsw-alias-label-secondary);margin-top:4px;overflow-wrap:anywhere}
+.rt-stage-evidence{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.9fr);gap:10px;padding:10px 12px;min-height:0}
+.rt-stage-evi-row{display:flex;align-items:flex-start;gap:8px;padding:8px;border-bottom:1px solid var(--dsw-alias-border-l1);cursor:pointer;min-width:0}
+.rt-stage-evi-row:hover{background:var(--dsw-alias-bg-layer-2)}
+.rt-stage-evi-row.on{background:var(--dsw-alias-bg-layer-2);outline:1px solid var(--dsw-alias-brand-primary)}
+.rt-stage-evi-main{min-width:0;flex:1}
+.rt-stage-evi-title{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.rt-stage-evi-meta{font-size:10.5px;color:var(--dsw-alias-label-secondary);margin-top:3px;overflow-wrap:anywhere}
+.rt-stage-detail{border:1px solid var(--dsw-alias-border-l1);border-radius:8px;overflow:hidden;min-width:0}
+.rt-stage-detail pre{margin:0;padding:10px;max-height:55vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 ui-monospace,Menlo,monospace;background:var(--dsw-alias-bg-base)}
+.rt-stage-detail-head{padding:9px;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:12px;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .rt-tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;padding:5px 8px 0;overscroll-behavior-x:contain}
+ .rt-tab{flex:0 0 auto;padding:8px 9px 7px}
+ .rt-stage-evidence{grid-template-columns:minmax(0,1fr);padding:7px}
+ .rt-stage-detail pre{max-height:35vh}
+ .rt-toolbar{gap:5px;padding:7px}
+ .rt-toolbar .rt-input{max-width:100%}
+ .rt-full .rt-tabs{flex-wrap:nowrap}
+ .rt-full .rt-row{grid-template-columns:minmax(0,1fr);gap:3px}
+ .rt-foot{gap:7px;font-size:10px}
+}
+@media(max-width:420px){.rt-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rt-stage-task{padding:8px}.rt-stage-metric b{font-size:18px}}
+`    /* ---------------------------------------------------------- 桥接与状态 */
     /** 是否在「全面浏览」独立窗口里（URL hash 标记，复用同一套界面代码）。 */
     const isFullWindow = () => {
       try { return String(window.location.hash || '') === '#redteam-full' } catch { return false }
@@ -5531,7 +5677,9 @@ if (_armTimes.size > 64) {
             s.dir ? s.dir : null].filter(Boolean).join(' · ')),
         (s.problems || []).length > 0 && s.availability !== 'available' && s.library !== 'official'
           ? h('div', { className: 'rt-kb-sub', style: { color: 'var(--dsw-alias-state-warn-primary, #f59e0b)' } },
-              '⚠ ' + String(s.problems[0]).slice(0, 60))
+              /* E-10：多条缺口不能只露第一条造成"只有一条"的错觉；首条截断 + 总条数，
+                 全量见点击后的详情面板（problems/issues 全量）。 */
+              '⚠ ' + String(s.problems[0]).slice(0, 60) + ((s.problems || []).length > 1 ? ' 等 ' + (s.problems || []).length + ' 条' : ''))
           : null))
       const redteamRows = filtered.filter((s) => s.library !== 'official').map(renderSkill)
       const officialRows = filtered.filter((s) => s.library === 'official').map(renderSkill)
@@ -5601,10 +5749,23 @@ if (_armTimes.size > 64) {
                     h('div', { className: 'rt-kv' }, h('b', null, '可用性'),
                       h('span', { className: 'rt-avail rt-avail-' + avail },
                         avail === 'available' ? '可用' : avail === 'broken' ? '不可用（有明确缺口）' : '未知（正文读不到）')),
-                    (s2.problems || []).length > 0
-                      ? h('div', { className: 'rt-kv' }, h('b', null, avail === 'available' ? '未装上的外部工具' : '缺口'),
-                          h('span', null, s2.problems.map((x, i) => h('div', { key: 'p' + i }, '· ' + x))))
-                      : null,
+                    (() => {
+                      /* E-10：缺口按结构化 issues 逐条展开——原因分类（kind）、缺失工具名
+                         （tools）、被同名覆盖时的另一来源（other_root）；issues 缺省时回退旧
+                         problems 文本视图。多条缺口各自成行，不被第一条覆盖。 */
+                      const issues = Array.isArray(s2.issues) && s2.issues.length
+                        ? s2.issues
+                        : (s2.problems || []).map((p) => ({ kind: '', detail: p }))
+                      if (!issues.length) return null
+                      const KIND = { 'file-missing': '文件缺失', 'content-missing': '正文缺失', 'env-missing': '缺密钥', 'tool-missing': '缺工具', 'path-missing': '路径缺失', 'placeholder': '占位符未填', 'shadowed': '同名被覆盖', 'file-stale': '路径陈旧' }
+                      return h('div', { className: 'rt-kv' }, h('b', null, avail === 'available' ? '未装上的外部工具' : '缺口'),
+                        h('span', null, issues.map((it, i) => {
+                          const label = it.kind ? '[' + (KIND[it.kind] || it.kind) + '] ' : ''
+                          const tools = (it.tools && it.tools.length) ? '（工具：' + it.tools.join('、') + '）' : ''
+                          const src = it.other_root ? '（另一来源：' + it.other_root + '）' : ''
+                          return h('div', { key: 'i' + i }, '· ' + label + String(it.detail || '') + tools + src)
+                        })))
+                    })(),
                     (s2.needs_user || []).length > 0
                       ? h('div', { className: 'rt-kv' }, h('b', null, '需要你提供'),
                           h('span', { style: { color: 'var(--dsw-alias-state-warn-primary, #f59e0b)' } },
@@ -5629,7 +5790,7 @@ if (_armTimes.size > 64) {
                   ? h('div', { className: 'rt-hint' },
                       h('div', { style: { fontWeight: 600, marginBottom: 4 } }, '现在跑不起来的技能：'),
                       meta.availability.broken.slice(0, 12).map((b) => h('div', { key: b.name },
-                        '· ' + b.name + (b.problems && b.problems.length ? ' — ' + b.problems[0] : ''))))
+                        '· ' + b.name + (b.problems && b.problems.length ? ' — ' + b.problems[0] + (b.problems.length > 1 ? ' 等 ' + b.problems.length + ' 条' : '') : ''))))
                   : null,
                 (meta.byDir || []).slice(0, 6).map((d) => h('div', { key: d.key, className: 'rt-mono', style: { fontSize: 11, marginBottom: 2, overflowWrap: 'anywhere' } },
                   d.n + ' 个 · ' + d.key)),
@@ -7802,6 +7963,110 @@ if (_armTimes.size > 64) {
      * 智能体页签：并发名额（最多 3 个）+ 六个角色与它们的提示词。
      * 主会话派活前先看这里的名额，用户也能一眼看到"现在还能拉起几个智能体"。
      */
+    function CoordinationTab(props) {
+      const eng = props.engagement
+      const refreshKey = props.refreshKey || 0
+      const [data, setData] = React.useState(null)
+      const [events, setEvents] = React.useState([])
+      const [selected, setSelected] = React.useState(null)
+      const [status, setStatus] = React.useState('')
+      const [role, setRole] = React.useState('')
+      const [busy, setBusy] = React.useState(false)
+      const [err, setErr] = React.useState('')
+      const load = React.useCallback(() => {
+        if (!eng) return
+        setBusy(true)
+        api({ op: 'coordinationTasks', engagement: eng, limit: 500, status: status || undefined, role: role || undefined })
+          .then((r) => {
+            if (!r || r.ok === false) throw new Error((r && r.error) || '任务读取失败')
+            setData(r); setErr('')
+            const rows = r.tasks || []
+            if (selected && !rows.some((x) => Number(x.id) === Number(selected))) setSelected(rows.length ? rows[0].id : null)
+            if (!selected && rows.length) setSelected(rows[0].id)
+          }).catch((e) => setErr(String((e && e.message) || e))).finally(() => setBusy(false))
+      }, [eng, status, role, refreshKey, selected])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        if (!eng || !selected) { setEvents([]); return }
+        api({ op: 'coordinationTaskEvents', engagement: eng, id: selected, limit: 200 })
+          .then((r) => setEvents(r && r.ok !== false ? (r.events || []) : []))
+          .catch(() => setEvents([]))
+      }, [eng, selected, refreshKey])
+      const counts = (data && data.counts) || {}
+      const rows = (data && data.tasks) || []
+      const active = rows.find((x) => Number(x.id) === Number(selected))
+      const labels = { planned:'待分配', assigned:'已分配', running:'执行中', blocked:'阻塞', completed:'已完成', failed:'失败', cancelled:'已取消' }
+      return h('div', { className: 'rt-main' },
+        h('div', { className: 'rt-toolbar' },
+          h('b', null, '任务协作中心'), h('span', { className: 'rt-tag' }, '共 ' + ((data && data.total) || 0) + ' 项'),
+          h('select', { className:'rt-input', value:status, onChange:(e)=>setStatus(e.target.value) },
+            h('option',{value:''},'全部状态'), Object.keys(labels).map((k)=>h('option',{key:k,value:k},labels[k]))),
+          h('select', { className:'rt-input', value:role, onChange:(e)=>setRole(e.target.value) },
+            h('option',{value:''},'全部角色'), ['plan','recon','assess','vuln-scan','report'].map((k)=>h('option',{key:k,value:k},k))),
+          h('div',{className:'rt-spacer'}), h('button',{className:'rt-btn',disabled:busy,onClick:load},busy?'读取中…':'刷新')),
+        err ? h('div',{className:'rt-err'},err) : null,
+        h('div',{className:'rt-stage-grid'},
+          [['planned','待分配'],['assigned','已分配'],['running','执行中'],['blocked','阻塞'],['completed','已完成'],['failed','失败/取消']].map(([k,l])=>h('div',{className:'rt-stage-metric',key:k},h('b',null,k==='failed'?(Number(counts.failed||0)+Number(counts.cancelled||0)):Number(counts[k]||0)),h('span',null,l)))),
+        h('div',{className:'rt-stage-list'}, rows.length ? rows.map((t)=>h('div',{key:t.id,className:'rt-stage-task',style:{outline:Number(selected)===Number(t.id)?'1px solid var(--dsw-alias-brand-primary)':undefined},onClick:()=>setSelected(t.id)},
+          h('div',{className:'rt-stage-task-head'},h('span',{className:'rt-tag'},'#'+t.id),h('span',{className:'rt-stage-task-title'},t.title),h('span',{className:'rt-tag '+(t.status==='blocked'||t.status==='failed'?'rt-tag-warn':t.status==='completed'?'rt-tag-live':'')},labels[t.status]||t.status)),
+          h('div',{className:'rt-stage-meta'},'角色：'+t.role+' · 子任务待处理：'+Number(t.open_children||0)+' · 事件：'+Number(t.event_count||0)+' · 更新：'+fmt(t.updated_at)),
+          t.assigned_session_id?h('div',{className:'rt-stage-meta'},'会话：'+t.assigned_session_id):null,
+          t.blocker?h('div',{className:'rt-stage-meta',style:{color:'var(--dsw-alias-state-warn-primary)'}},'阻塞：'+t.blocker):null,
+          t.result_summary?h('div',{className:'rt-stage-meta'},'结果：'+t.result_summary):null)) : h('div',{className:'rt-empty'},'当前筛选条件下没有任务记录')),
+        active ? h('div',{className:'rt-card',style:{margin:'0 12px 12px'}},h('h4',null,'任务事件时间线 · #'+active.id),
+          events.length ? events.map((e)=>h('div',{key:e.id,className:'rt-step'},h('span',{className:'rt-step-dot'},'•'),h('div',{className:'rt-step-body'},h('div',{className:'rt-step-head'},h('b',null,e.event_type),h('span',{className:'rt-step-time'},fmt(e.created_at))),h('div',{className:'rt-step-meta'},(e.from_status||'—')+' → '+(e.to_status||'—')+' · '+(e.actor||e.session_id||'系统')),e.details?h('div',{className:'rt-step-detail'},e.details):null))) : h('div',{className:'rt-empty'},'暂无事件记录')) : null)
+    }
+
+    function EvidenceTab(props) {
+      const eng = props.engagement
+      const refreshKey = props.refreshKey || 0
+      const [items,setItems] = React.useState([])
+      const [audit,setAudit] = React.useState(null)
+      const [kind,setKind] = React.useState('')
+      const [query,setQuery] = React.useState('')
+      const [selected,setSelected] = React.useState(null)
+      const [detail,setDetail] = React.useState(null)
+      const [busy,setBusy] = React.useState(false)
+      const [err,setErr] = React.useState('')
+      const load = React.useCallback(async () => {
+        if (!eng) return
+        setBusy(true)
+        try {
+          const [list,check] = await Promise.all([
+            api({op:'evidenceList',engagement:eng,kind:kind||undefined,limit:1000}),
+            api({op:'evidenceAudit',engagement:eng})
+          ])
+          if (!list || list.ok===false) throw new Error((list&&list.error)||'证据读取失败')
+          if (!check || check.ok===false) throw new Error((check&&check.error)||'完整性审计读取失败')
+          setItems(list.items||[]); setAudit(check.audit||null); setErr('')
+        } catch(e) { setErr(String((e&&e.message)||e)) } finally { setBusy(false) }
+      },[eng,kind,refreshKey])
+      React.useEffect(()=>{load()},[load])
+      React.useEffect(()=>{
+        if (!eng || !selected) {setDetail(null);return}
+        api({op:'evidenceList',engagement:eng,id:selected,include_content:true,limit:1}).then((r)=>{
+          const found=(r&&r.items||[])[0]; setDetail(found||null)
+        }).catch(()=>setDetail(null))
+      },[eng,selected,refreshKey])
+      const filtered=items.filter((x)=>!query||[x.title,x.kind,x.source_table,x.sha256,x.external_ref].some((v)=>String(v||'').toLowerCase().includes(query.toLowerCase())))
+      const kindLabels={screenshot:'截图',http_request:'HTTP 请求',http_response:'HTTP 响应',command_output:'命令输出',log:'日志',file:'文件',note:'备注',other:'其他'}
+      return h('div',{className:'rt-main'},
+        h('div',{className:'rt-toolbar'},h('b',null,'证据中心'),h('span',{className:'rt-tag'},items.length+' 条'),
+          h('select',{className:'rt-input',value:kind,onChange:(e)=>setKind(e.target.value)},h('option',{value:''},'全部类型'),Object.keys(kindLabels).map((k)=>h('option',{key:k,value:k},kindLabels[k]))),
+          h('input',{className:'rt-input',placeholder:'搜索标题、来源或哈希',value:query,onChange:(e)=>setQuery(e.target.value),style:{flex:'1 1 150px'}}),
+          h('div',{className:'rt-spacer'}),h('button',{className:'rt-btn',disabled:busy,onClick:load},busy?'检查中…':'刷新/审计'),
+          h('button',{className:'rt-btn',disabled:busy,onClick:()=>{setBusy(true);api({op:'evidenceSync',engagement:eng}).then((r)=>{if(r&&r.ok!==false)load();else setErr((r&&r.error)||'同步失败')}).catch((e)=>setErr(String(e))).finally(()=>setBusy(false))}},'同步历史证据')),
+        err?h('div',{className:'rt-err'},err):null,
+        audit?h('div',{className:'rt-stage-grid'},
+          [['total','证据总数'],['unique_hashes','唯一哈希'],['missing_payload','缺失内容'],['dangling_vuln','失效漏洞关联'],['dangling_asset','失效资产关联'],['dangling_scan','失效扫描关联']].map(([k,l])=>h('div',{className:'rt-stage-metric',key:k},h('b',null,Number((audit.totals||audit)[k]||0)),h('span',null,l)))):null,
+        h('div',{className:'rt-stage-evidence'},
+          h('div',{className:'rt-card',style:{margin:0,minWidth:0}},
+            h('div',{style:{fontSize:11,color:'var(--dsw-alias-label-secondary)',padding:'2px 0 8px'}},'当前显示 '+filtered.length+' / '+items.length+' 条 · 点击记录查看原文'),
+            filtered.length?filtered.map((x)=>h('div',{key:x.id,className:'rt-stage-evi-row'+(Number(selected)===Number(x.id)?' on':''),onClick:()=>setSelected(x.id)},
+              h('span',{className:'rt-tag'},kindLabels[x.kind]||x.kind),h('div',{className:'rt-stage-evi-main'},h('div',{className:'rt-stage-evi-title'},x.title||('证据 #'+x.id)),h('div',{className:'rt-stage-evi-meta'},'#'+x.id+' · '+fmt(x.captured_at||x.created_at)+' · '+Number(x.bytes||0)+' bytes · '+(x.source_table||'手动登记'))))):h('div',{className:'rt-empty'},'没有匹配的证据')),
+          h('div',{className:'rt-stage-detail'},detail?h(React.Fragment,null,h('div',{className:'rt-stage-detail-head'},detail.title||('证据 #'+detail.id),h('div',{className:'rt-stage-evi-meta'},'SHA-256：'+(detail.sha256||'—')),h('div',{className:'rt-stage-evi-meta'},'资产 '+(detail.asset_id||'—')+' · 漏洞 '+(detail.vuln_id||'—')+' · 扫描批次 '+(detail.scan_run_id||'—'))),h('pre',null,detail.content!==undefined&&detail.content!==null?String(detail.content):String(detail.external_ref||'没有内嵌正文，使用外部引用'))):h('div',{className:'rt-empty'},'选择一条证据查看详情'))))
+    }
+
     function AgentsTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -8282,13 +8547,14 @@ if (_armTimes.size > 64) {
       }
 
       const stats = (snapshot && snapshot.stats) || {}
-      const tabs = [
-        ['assets', '资产测绘'], ['env', '环境适配'], ['agents', '智能体'], ['sessions', '会话隧道'],
-        ['findings', '漏洞战果'],
-        ['chain', '攻击链'], ['scores', '得分目标'], ['report', '报告'],
-        ['knowledge', '知识库'],
-        ['skills', '技能库'],
+      /* 十二个页签按「阶段」分成三组：仍然一屏全可见、点一次就到，
+         只是多了分组标题，不再是一条 12 格的长条横着扫。 */
+      const TAB_GROUPS = [
+        ['环境与资产', [['assets', '资产测绘'], ['env', '环境适配'], ['agents', '智能体'], ['sessions', '会话隧道']]],
+        ['战果与分析', [['findings', '漏洞战果'], ['chain', '攻击链'], ['scores', '得分目标'], ['report', '报告']]],
+        ['协作与证据', [['knowledge', '知识库'], ['tasks', '任务协作'], ['evidence', '证据中心'], ['skills', '技能库']]],
       ]
+      const tabs = TAB_GROUPS.reduce((acc, g) => acc.concat(g[1]), [])
       const full = isFullWindow()
       const openFull = () => {
         try { window.open(window.location.href.split('#')[0] + '#redteam-full', '_blank', 'noopener') } catch (e) { setErr('无法打开新窗口：' + ((e && e.message) || e)) }
@@ -8314,23 +8580,51 @@ if (_armTimes.size > 64) {
       if (err) body = h('div', { className: 'rt-err' }, err)
       /* 全局页：没有靶标也能看（知识库 / 环境适配 / 技能库 / 智能体概览） */
       else if (st.tab === 'knowledge') body = h(KnowledgeTab, { refreshKey: refreshKey })
+      else if (st.tab === 'tasks') body = eng ? h(CoordinationTab, { engagement: eng, refreshKey: refreshKey }) : h('div',{className:'rt-empty'},'请先选择靶标查看任务协作记录')
+      else if (st.tab === 'evidence') body = eng ? h(EvidenceTab, { engagement: eng, refreshKey: refreshKey }) : h('div',{className:'rt-empty'},'请先选择靶标查看证据记录')
       else if (st.tab === 'env') body = h(EnvTab, { refreshKey: refreshKey })
       else if (st.tab === 'skills') body = h(SkillsTab, { refreshKey: refreshKey })
       else if (st.tab === 'agents' || st.tab === 'prompts') body = h(AgentsTab, { engagement: eng, refreshKey: refreshKey })
       else if (!eng) {
-        body = h('div', { className: 'rt-pane' },
-          h('div', { className: 'rt-card' },
+        /* 空态按原型排两栏：左「还没有靶标」+ 三步引导，右虚线卡「新建演练靶标」。
+           历史靶标下拉直接用已有 engagements，没有历史就不显示，不摆点了没反应的按钮。 */
+        body = h('div', { className: 'rt-pane rt-empty2' },
+          h('div', { className: 'rt-card rt-empty-l' },
             h('h4', null, '还没有靶标'),
-            h('div', { style: { fontSize: 12, color: 'var(--dsw-alias-label-secondary)', marginBottom: 8 } },
-              '输入攻防演练靶标单位名称，创建演练并开始资产测绘。'),
-            h('div', { style: { display: 'flex', gap: 8 } },
-              h('input', {
-                className: 'rt-input', style: { flex: 1 }, placeholder: '例如：示例科技有限公司',
-                value: newName, onChange: (e) => setNewName(e.target.value),
-                onKeyDown: (e) => { if (e.key === 'Enter') openEngagement() },
-              }),
-              h('button', { className: 'rt-btn rt-btn-primary', disabled: creating, onClick: () => openEngagement() },
-                creating ? '创建中…' : '创建靶标'))))
+            h('div', { style: { fontSize: 12, color: 'var(--dsw-alias-label-secondary)', marginBottom: 2, lineHeight: 1.6 } },
+              '输入攻防演练靶标单位名称，创建演练并开始资产测绘；创建后可按上方分组逐步查看资产、漏洞、攻击链和报告。'),
+            h('ol', { className: 'rt-steps' },
+              h('li', null, h('span', { className: 'rt-step-n' }, '1'), h('b', null, '新建靶标'), '：填写单位或目标名称，生成独立演练上下文。'),
+              h('li', null, h('span', { className: 'rt-step-n' }, '2'), h('b', null, '资产测绘'), '：收集 C 段、资产、端口、指纹与存活状态。'),
+              h('li', null, h('span', { className: 'rt-step-n' }, '3'), h('b', null, '沉淀战果'), '：在漏洞战果、攻击链、报告和证据中心留痕。'))),
+          h('div', { className: 'rt-card rt-empty-r' },
+            h('h5', { className: 'rt-newh' }, '新建演练靶标'),
+            h('input', {
+              className: 'rt-input', style: { width: '100%', boxSizing: 'border-box' }, placeholder: '例如：示例科技有限公司',
+              value: newName, onChange: (e) => setNewName(e.target.value),
+              onKeyDown: (e) => { if (e.key === 'Enter') openEngagement() },
+            }),
+            h('div', { className: 'rt-samples' },
+              h('button', { type: 'button', className: 'rt-sample', onClick: () => setNewName('内部演示环境') }, '示例：内部演示环境'),
+              h('button', { type: 'button', className: 'rt-sample', onClick: () => setNewName('授权测试站点') }, '示例：授权测试站点')),
+            engagements.length
+              ? h('select', {
+                  className: 'rt-input', style: { width: '100%', marginTop: 8, boxSizing: 'border-box' },
+                  value: '', onChange: (e) => {
+                    const v = e.target.value
+                    if (!v) return
+                    setEng(v)
+                    loadSnapshot(v)
+                    api({ op: 'activateEngagement', engagement: v }).catch(() => {})
+                  },
+                },
+                  h('option', { value: '' }, '从历史靶标导入（' + engagements.length + '）'),
+                  engagements.map((x) => h('option', { key: x.id, value: x.id }, x.name || x.id || '未命名')))
+              : null,
+            h('button', {
+              type: 'button', className: 'rt-btn rt-btn-primary', style: { width: '100%', marginTop: 10 }, disabled: creating,
+              onClick: () => openEngagement(),
+            }, creating ? '创建中…' : '创建靶标')))
       } else if (st.tab === 'assets') body = h(AssetsTab, { engagement: eng, snapshot: snapshot, refreshKey: refreshKey, onRefresh: refreshAll, onData: () => loadSnapshot(eng) })
       else if (st.tab === 'testing') body = h(AssetsTab, { engagement: eng, snapshot: snapshot, refreshKey: refreshKey, onRefresh: refreshAll, onData: () => loadSnapshot(eng) })
       else if (st.tab === 'sessions') body = h(SessionTab, { engagement: eng, refreshKey: refreshKey })
@@ -8370,7 +8664,7 @@ if (_armTimes.size > 64) {
             full ? h('span', { className: 'rt-tag', style: { marginLeft: 6 } }, '独立窗口') : null),
           h('select', {
             className: 'rt-input rt-eng-select',
-            style: { maxWidth: embedded ? '100%' : '170px', minWidth: embedded ? '160px' : undefined, flex: embedded ? '1 1 200px' : undefined },
+            style: { maxWidth: embedded ? '340px' : '170px', minWidth: embedded ? '180px' : undefined, flex: embedded ? '0 1 340px' : undefined },
             value: eng || '',
             onChange: (e) => {
               setEng(e.target.value)
@@ -8383,6 +8677,9 @@ if (_armTimes.size > 64) {
             engagements.map((x) => h('option', { key: x.id, value: x.id }, x.name || x.id || '未命名')),
           ),
           h('div', { className: 'rt-spacer' }),
+          embedded ? h('span', { className: 'rt-head-note' }, eng
+            ? ('C 段 ' + (stats.segments || 0) + ' · 资产 ' + (stats.assets || 0) + '（存活 ' + (stats.liveAssets || 0) + '）· 漏洞 ' + (stats.vulns || 0))
+            : '选择已有靶标，或在下方新建一个演练目标') : null,
           embedded ? null : h(VersionBar, null),
           full ? h('button', { className: 'rt-btn', onClick: exitFull }, '退出全面浏览') : null,
           embedded ? null : h('button', { className: 'rt-btn', onClick: refreshAll }, '刷新'),
@@ -8390,33 +8687,42 @@ if (_armTimes.size > 64) {
           (full || embedded) ? null : h('button', { className: 'rt-btn', onClick: () => setUI({ open: false }) }, '收起')),
         /* 页签栏用标准 tablist/tab 角色：读屏软件据此播报「第几个页签、是否选中」。
            键盘用户 Tab 进来后可用 Enter/Space 切换（由 clickable 提供）。 */
-        h('div', { className: 'rt-tabs', role: 'tablist' }, tabs.map((t) => {
-          const activate = () => {
-            markTabSeen(t[0])
-            setUI({ tab: t[0] })
-            /* 强制当前页重新取数，避免切页后仍显示上一页缓存视觉 */
-            setRefreshKey((k) => k + 1)
-          }
-          return h('div', Object.assign({}, clickable(activate, { label: t[1] }), {
-            key: t[0], className: 'rt-tab' + (st.tab === t[0] ? ' on' : ''),
-            role: 'tab',
-            'aria-selected': st.tab === t[0] ? 'true' : 'false',
-          }), t[1], unreadOf(t[0])
-            /* 红点是纯视觉信息，给读屏软件一个文字替代 */
-            ? h('span', { className: 'rt-tab-dot', 'aria-label': '有新内容' })
-            : null)
-        })),
+        h('div', { className: 'rt-tabs rt-tabs-grouped', role: 'tablist' }, TAB_GROUPS.map((grp) =>
+          h('div', { className: 'rt-tgroup', key: grp[0], role: 'none' },
+            h('div', { className: 'rt-tgroup-h', 'aria-hidden': 'true' }, grp[0]),
+            h('div', { className: 'rt-tgroup-chips' }, grp[1].map((t) => {
+              const activate = () => {
+                markTabSeen(t[0])
+                setUI({ tab: t[0] })
+                /* 强制当前页重新取数，避免切页后仍显示上一页缓存视觉 */
+                setRefreshKey((k) => k + 1)
+              }
+              return h('div', Object.assign({}, clickable(activate, { label: t[1] }), {
+                key: t[0], className: 'rt-tab' + (st.tab === t[0] ? ' on' : ''),
+                role: 'tab',
+                'aria-selected': st.tab === t[0] ? 'true' : 'false',
+              }), t[1], unreadOf(t[0])
+                /* 红点是纯视觉信息，给读屏软件一个文字替代 */
+                ? h('span', { className: 'rt-tab-dot', 'aria-label': '有新内容' })
+                : null)
+            }))
+          )
+        )),
         h('div', { className: 'rt-body', key: 'body-' + st.tab }, h(RtBoundary, { key: st.tab }, body)),
         h('div', { className: 'rt-foot' },
-          h('span', null, 'C 段 ' + (stats.segments || 0)),
-          h('span', null, '资产 ' + (stats.assets || 0) + '（存活 ' + (stats.liveAssets || 0) + '）'),
-          h('span', null, '端口 ' + (stats.openPorts || 0)),
-          h('span', null, '指纹 ' + (stats.fingerprints || 0)),
-          h('span', null, '漏洞 ' + (stats.vulns || 0)),
-          h('span', null, '被动/主动 ' + (stats.passiveSignals || 0) + '/' + (stats.activeSignals || 0)),
+          [
+            ['C段', String(stats.segments || 0)],
+            ['资产', (stats.assets || 0) + '（存活 ' + (stats.liveAssets || 0) + '）'],
+            ['端口', String(stats.openPorts || 0)],
+            ['指纹', String(stats.fingerprints || 0)],
+            ['漏洞', String(stats.vulns || 0)],
+            ['被动/主动', (stats.passiveSignals || 0) + '/' + (stats.activeSignals || 0)],
+          ].map((kv, i) => h('span', { key: 'f' + i, className: 'rt-foot-item' },
+            h('i', { className: 'rt-foot-k' }, kv[0]), h('b', { className: 'rt-foot-v' }, kv[1]))),
           h('div', { className: 'rt-spacer' }),
-          full ? h('span', null, '按 Esc 或点右上角「退出全面浏览」回到带侧栏的界面') : null,
-          h('span', null, 'SQLite · ' + (snapshot && snapshot.engagement ? snapshot.engagement.name : ''))))
+          full ? h('span', { className: 'rt-foot-note' }, '按 Esc 或点右上角「退出全面浏览」回到带侧栏的界面') : null,
+          h('span', { className: 'rt-foot-item rt-foot-db' }, h('b', { className: 'rt-foot-v' }, 'SQLite'),
+            snapshot && snapshot.engagement ? ' · ' + snapshot.engagement.name : '')))
     }
 
     /* ---------------------------------------------------------- 入口按钮 */
@@ -9311,9 +9617,13 @@ if (_armTimes.size > 64) {
 				   这里只能用 st 里的，不能用未声明的 props。
 				   st 里没有时回落到宿主当前会话：猫爪/「体检」两个入口都不带 sessionId，
 				   只修写入等于把同一个问题留在另外两条入口上。 */
-				? h(InsightBody, { inline: true, active: true, sessionId: st.sessionId || currentSessionId(rewindSessions) || null })
+				? h("div", { className: "dshp-tab-scroll" }, h(InsightBody, { inline: true, active: true, sessionId: st.sessionId || currentSessionId(rewindSessions) || null }))
 				: st.tab === "clean"
-				? h(SettingsRoot, { t })
+				/* 清洗页单独包一层滚动壳。原来 body(flex:1) 里直接放清洗页根节点，而根节点自己
+				   也写了 height:100% + overflow:auto —— 两个滚动容器叠着时，鼠标停在规则列表/
+				   表格/输入框上，滚轮只滚那个小框，页面纹丝不动；外层的 flex 高度一旦算错，
+				   更是直接没滚动条。这层壳负责滚，里层改成不滚。 */
+				? h("div", { className: "dshp-clean-scroll" }, h(SettingsRoot, { t }))
 				: (readDrillAuth() && __dshPurgeDrill.Panel
 					? h(__dshPurgeDrill.Panel, { embedded: true })
 					: h("div", { style: { padding: 16 } },
@@ -9489,8 +9799,8 @@ if (_armTimes.size > 64) {
 					.catch((e) => setNote(t("note.fail", { e: String((e && e.message) || e) })))
 					.finally(() => setBusy(""));
 			};
-			const actions = h("div", { style: { display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap", alignItems: "center" } },
-				h("button", { type: "button", className: "dshp-btn dshp-btn-tiny", disabled: !!busy, onClick: () => run("reapply") },
+			const actions = h("div", { style: { display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap", alignItems: "center", justifyContent: "flex-start" } },
+				h("button", { type: "button", className: "dshp-btn dshp-btn-tiny dshp-btn-primary", disabled: !!busy, onClick: () => run("reapply") },
 					busy === "reapply" ? t("panel.reapply.busy") : t("panel.reapply")),
 				h("button", { type: "button", className: "dshp-btn dshp-btn-ghost dshp-btn-tiny", disabled: !!busy, onClick: () => run("exportDiag") },
 					busy === "exportDiag" ? t("panel.exportDiag.busy") : t("panel.exportDiag")),
@@ -9511,26 +9821,32 @@ if (_armTimes.size > 64) {
 				}, busy === "revertAll" ? t("panel.revertAll.busy") : (confirmRevert ? t("panel.revertAll.confirm") : t("panel.revertAll"))),
 				note ? h("span", { style: { opacity: 0.75, fontSize: 11 } }, note) : null,
 			);
+			/* 公用状态卡：放面板顶部、三个页签都看得到，替代原来那几行文字。 */
+			const sk = health.skills || {};
+			const hcards = h("div", { className: "dshp-hcards" },
+				h("div", { className: "dshp-iq-card" },
+					h("span", { className: "dshp-iq-k" }, "补丁应用"),
+					h("span", { className: "dshp-iq-v" }, `${pi.applied || 0}`, h("small", null, ` / ${pi.total || 0}`)),
+					h("span", { className: "dshp-iq-sub" }, `待处理 ${pi.unapplied || 0} · 本版不适用 ${pi.missingFiles || 0}`)),
+				h("div", { className: "dshp-iq-card" },
+					h("span", { className: "dshp-iq-k" }, "备份"),
+					h("span", { className: "dshp-iq-v" }, `${bk.count || 0}`, h("small", null, " 份")),
+					h("span", { className: "dshp-iq-sub" }, `集中索引 ${bk.indexCount || 0} 条${bk.indexUnknownSource ? ` · 来源不明 ${bk.indexUnknownSource}` : ""}`)),
+				h("div", { className: "dshp-iq-card" },
+					h("span", { className: "dshp-iq-k" }, "备份污染"),
+					h("span", { className: "dshp-iq-v" }, `${bk.contaminated || 0}`, h("small", null, " 份")),
+					h("span", { className: "dshp-iq-sub" }, bk.contaminated ? "已污染 · 回滚不到原始态" : "无污染")),
+				h("div", { className: "dshp-iq-card" },
+					h("span", { className: "dshp-iq-k" }, "技能缺失工具"),
+					h("span", { className: "dshp-iq-v" }, `${sk.needs_tools || 0}`, h("small", null, " 个")),
+					h("span", { className: "dshp-iq-sub" }, sk.needs_tools ? "需补充对应插件或配置" : "技能所需工具齐全")));
 			const errs = (health.issues || []).filter((i) => i.level === "error");
 			const quiet = health.ok === true && !(health.issues || []).length && !chipMissing && !host.asarSealed && !health.hostChanged;
 			if (quiet) {
-				if (!patchLine) return null;
-				return h("div", { className: "dshp-brief", style: { margin: "8px 12px 0", fontSize: 12, opacity: 0.7 } },
-					/* 以前只写 a/b：79/93 看起来像"还剩 14 条没清洗"，实际那 14 条是
-					   本版不适用。这里统一成和体检页同一口径：
-					   b = 生效 + 本版不适用（na + skipped），两者相加正好等于全部补丁数，
-					   避免"分组后计数"和"原始计数"两套数字互相打架。 */
-					/* 字段全部来自 pi（= health.patch，见 lib/redteam/ui.js 的构造）：
-					   applied / total / unapplied（真实待处理）/ missingFiles（本版无对应）。
-					   **这里不能引用 state** —— HealthBanner 里没有这个变量，
-					   写成 state.x 会 ReferenceError，表现为点猫爪就闪退。 */
-					t("panel.quiet", {
-						a: pi.applied || 0,
-						b: pi.total || 0,
-						p: pi.unapplied || 0,
-						n: pi.missingFiles || 0,
-					}),
-					hostLine, panelBackupsLine, panelExtraLine, actions);
+				/* 状态是公用的：四张卡放最上面，清洗 / 演练台 / 体检 三个页签都看得到；
+				   原来那几行文字（补丁/宿主/备份/技能）全部收进卡片，不再重复。 */
+				return h("div", { className: "dshp-brief", style: { margin: "8px 12px 0", fontSize: 12 } },
+					hcards, hostLine, actions);
 			}
 			const tone = (errs.length || host.asarSealed) ? "#e05a5a" : "#d0a13a";
 			return h("div", {
@@ -9542,9 +9858,11 @@ if (_armTimes.size > 64) {
 				},
 				role: "alert",
 			},
-				h("b", null, errs.length ? "预设没起来" : "提示"),
+				hcards,
+				patchLine,
+				h("b", { style: { display: "block", marginTop: 7 } }, errs.length ? "预设没起来" : "提示"),
 				chipMissing ? h("div", { style: { marginTop: 4 } }, "输入框上方入口没挂上：宿主改版导致锚点失效，右下角圆球仍可用。") : null,
-				asarBlock, changedBlock, patchLine, hostLine, panelBackupsLine, panelExtraLine,
+				asarBlock, changedBlock, hostLine,
 				(health.issues || []).slice(0, 4).map((i, k) =>
 					h("div", { key: k, style: { marginTop: 4 } }, (i.preset ? i.preset + "：" : "") + String(i.message || "").slice(0, 160)),
 				),
@@ -9908,12 +10226,8 @@ if (_armTimes.size > 64) {
 					t: ctx.locale.bind(NS),
 				}),
 			}, RewindSafe));
-			ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
-				name: "conversation.input.right",
-				id: "purge-ultra-insight",
-				order: 23,
-				inject: (sessionId) => ({ sessionId }),
-			}, InsightSafe));
+			/* 体检入口收进右栏「卸甲 → 体检」页签，输入框右侧不再重复摆一颗按钮：
+			   以前点它弹的是悬浮 dock，和右栏是两套 UI，同一份数据两处渲染。 */
 			ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
 				name: "conversation.input.right",
 				id: "purge-ultra-refusal-eval",
@@ -9959,27 +10273,25 @@ if (_armTimes.size > 64) {
 			}
 			return h("button", {
 				type: "button",
+				className: "dshp-eval-btn" + (failed ? " is-failed" : "") + (line && !busy ? " has-result" : ""),
 				onClick: run,
 				disabled: busy,
 				title: line || "拒答评测：抽样 24 条，走宿主模型，不需要 API key",
 				"aria-label": "拒答评测",
 				style: {
-					font: "inherit",
+					fontSize: 12,
 					cursor: busy ? "default" : "pointer",
-					opacity: busy ? 0.6 : 1,
+					opacity: busy ? 0.65 : 1,
 					maxWidth: "18em",
 					overflow: "hidden",
 					textOverflow: "ellipsis",
 					whiteSpace: "nowrap",
-					color: failed ? "var(--dsw-alias-state-error-primary, #c0392b)" : undefined,
 				},
 			}, busy ? "评测中…" : (line || "评测"))
 		}
 
-		/* 体检面板：把后端已经算好的四块（目标卡 / 权限层 / 补丁语义进度 / 题材分布）
-		   一次性摆出来。按钮在输入框右侧，面板浮在右下角 —— 不挤占对话区。 */
-		/* 体检本体：浮窗与 dock 第三页共用同一份渲染，避免两处各写一遍再漂。
-		   inline=true 时去掉浮窗样式（dock 里自带容器）。 */
+		/* 体检本体：右栏「卸甲 → 体检」页签与回退浮窗共用同一份渲染，
+		   避免两处各写一遍再漂。inline=true 时去掉浮窗样式（页签自带容器）。 */
 		/* 实时事件流：后端 /purge-ultra/events 一直是空转的（没人消费）。
 		   这里接上，面板能直接看到工具执行与看门狗动作，不用等跑完。 */
 		function useLiveEvents(limit = 20) {
@@ -10008,6 +10320,14 @@ if (_armTimes.size > 64) {
 		function InsightBody(props) {
 			const sessionId = (props && props.sessionId) || ""
 			const liveEvents = useLiveEvents(12)
+			/* 指标卡的数字跟顶部横幅同源（op:"health"），不在这边另算一套，
+			   否则两处口径又会打架。拉不到就整块不渲染。 */
+			const [health, setHealth] = react.useState(null)
+				react.useEffect(() => {
+					let dead = false
+					api({ op: "health" }).then((r) => { if (!dead && r) setHealth(r) }).catch(() => { /* 忽略：没有卡就没有数字 */ })
+					return () => { dead = true }
+				}, [])
 			const [busyTag, setBusyTag] = react.useState("")
 			const [runMsg, setRunMsg] = react.useState("")
 			const [data, setData] = react.useState(null)
@@ -10027,7 +10347,10 @@ if (_armTimes.size > 64) {
 			react.useEffect(() => { load() }, [])
 			const boxStyle = {
 				fontSize: "12.5px", lineHeight: 1.55,
-				...(props && props.inline ? {} : {
+				/* 浮窗里体检页是直接挂在 dock body 上的，而 dock body 没有内边距。
+				   以前 inline 分支是空对象 → 标题贴左、状态贴右、右边还被面板边缘切掉。
+				   这里补上内边距，并禁掉横向溢出。 */
+				...(props && props.inline ? { padding: "12px 14px 16px", boxSizing: "border-box", overflowX: "hidden", minWidth: 0 } : {
 					position: "fixed", right: "12px", bottom: "76px", zIndex: 9999,
 					width: "min(360px, calc(100vw - 24px))", maxHeight: "62vh", overflow: "auto",
 					background: "var(--dsw-alias-bg-base, #fff)", color: "var(--dsw-alias-label-primary, #111)",
@@ -10035,37 +10358,74 @@ if (_armTimes.size > 64) {
 					borderRadius: "12px", padding: "12px 14px", boxShadow: "0 8px 28px rgba(0,0,0,.18)",
 				}),
 			}
-			const rowStyle = { display: "flex", justifyContent: "space-between", gap: "8px", padding: "1px 0" }
 			const toneColor = (t) => t === "good" ? "#2e7d32" : t === "warn" ? "#b26a00" : t === "bad" ? "#c0392b" : "inherit"
 
+			/* 徽章文案对齐原型：通过 / 需关注 / 不适用 / 被拦截 */
+			const badgeOf = (lv) => lv === "good" ? ["通过", "is-good"] : lv === "warn" ? ["需关注", "is-warn"] : lv === "bad" ? ["被拦截", "is-bad"] : ["不适用", ""]
+			const badge = (lv) => h("span", { className: "dshp-iq-badge " + badgeOf(lv)[1] }, badgeOf(lv)[0])
+
+			/* 体检页整体重排：页头 → 指标卡 → 分节卡片，块内长句一律降级成下一行小字折行。 */
 			const body = []
-			if (err) body.push(h("div", { key: "e", style: { color: "#c0392b" } }, "读取失败：" + err))
-			if (data && data.objective && data.objective.line) {
-				body.push(h("div", { key: "obj", style: { marginBottom: "8px" } },
-					h("b", null, "目标"), " ", data.objective.line))
+			if (err) body.push(h("div", { key: "e", className: "dshp-iq-sec", style: { color: "#c0392b" } }, "读取失败：" + err))
+
+			/* ── 页头：标题 + 生效徽章 + 目标一行 ── */
+			{
+				const okH = health ? !!health.ok : false
+				body.push(h("div", { key: "head", className: "dshp-iq-head" },
+					h("span", { className: "dshp-iq-title" }, "宿主体检"),
+					h("span", { className: "dshp-iq-badge " + (health ? (okH ? "is-good" : "is-warn") : "") }, health ? (okH ? "奶喵已生效" : "有异常") : "读取中")))
 			}
+			if (data && data.objective && data.objective.line) {
+				body.push(h("div", { key: "obj", className: "dshp-iq-sub" }, "目标：" + String(data.objective.line)))
+			}
+			if (data && data.build && data.build.ok) {
+				body.push(h("div", { key: "meta", className: "dshp-iq-sub" },
+					`宿主 v${data.build.version} · 清单 ${data.build.manifestHash} · ${data.build.files} 文件`))
+			}
+
 			if (data && data.permission) {
-				body.push(h("div", { key: "perm", style: { marginBottom: "8px" } },
-					h("b", null, "权限"), " ", h("span", null, data.permission.verdict || ""),
-					h("div", { style: { marginTop: "4px", opacity: 0.85 } },
-						(data.permission.layers || []).map((l) => h("div", { key: l.id, style: rowStyle },
-							h("span", { style: { color: toneColor(l.level) } }, `${l.label}：${l.state}`),
-							/* detail 以前被硬塞成空串，权限层为什么是这样永远看不出来。
-							   有就显示，没有就不渲染这个 span。 */
-							l.detail ? h("span", { style: { opacity: 0.7 } }, " · " + String(l.detail)) : null)))))
+				const blk = data.permission.blockedBy
+				const blocked = Array.isArray(blk) ? blk.length > 0 : !!blk
+				body.push(h("div", { key: "perm", className: "dshp-iq-sec" },
+					h("div", { className: "dshp-iq-h" }, "权限链路检查", h("em", null, "插件 / 审批 / 沙箱 / hook 四层；被拦时先看这里")),
+					h("div", { className: "dshp-iq-line", style: { marginBottom: "8px" } },
+						h("span", { className: "dshp-iq-dot " + (blocked ? "warn" : "good") }),
+						h("span", { className: "dshp-iq-vtext" }, String(data.permission.verdict || ""))),
+					(data.permission.layers || []).map((l) => h("div", { key: l.id, className: "dshp-iq-item" },
+						h("div", { className: "dshp-iq-item-h" },
+							h("span", { className: "dshp-iq-item-t", style: { color: toneColor(l.level) } }, String(l.label || "")),
+							h("span", { className: "dshp-iq-item-c" }, String(l.state || "")),
+							badge(l.level)),
+						/* detail 单独一行小字折行：hook 那条 60 多字，跟状态挤一行就会顶出面板。 */
+						l.detail ? h("div", { className: "dshp-iq-sub", style: { marginTop: "3px" } }, String(l.detail)) : null))))
 			}
 			if (data && data.patches) {
-				body.push(h("div", { key: "patch", style: { marginBottom: "8px" } },
-					h("b", null, "补丁"), " ", data.patches.summary || "",
-					h("div", { style: { marginTop: "4px", opacity: 0.85 } },
-						(data.patches.groups || []).map((g) => h("div", { key: g.id, style: rowStyle },
-							h("span", null, g.label),
-							h("span", { style: { color: g.done === g.total ? "#2e7d32" : "#b26a00" } }, `${g.done}/${g.total}`))))))
+				const pct = (g) => {
+					const tot = Number(g.total) || 0
+					if (!tot) return 0
+					return Math.max(0, Math.min(100, Math.round(((Number(g.done) || 0) / tot) * 100)))
+				}
+				const gs = data.patches.groups || []
+				const doneAll = gs.reduce((a, g) => a + (Number(g.done) || 0), 0)
+				const totalAll = gs.reduce((a, g) => a + (Number(g.total) || 0), 0)
+				const missAll = (health && health.patch && health.patch.missingFiles) || 0
+				body.push(h("div", { key: "patch", className: "dshp-iq-sec" },
+					h("div", { className: "dshp-iq-h" }, "补丁处理汇总", h("em", null, `共 ${totalAll} 条`)),
+					h("div", { className: "dshp-iq-sum" },
+						h("div", { className: "dshp-iq-sumc" }, h("b", null, `${doneAll}`), h("span", null, "已处理生效")),
+						h("div", { className: "dshp-iq-sumc" }, h("b", null, `${Math.max(0, totalAll - doneAll - missAll)}`), h("span", null, "待处理")),
+						h("div", { className: "dshp-iq-sumc" }, h("b", null, `${missAll}`), h("span", null, "本版不适用"))),
+					gs.map((g) => h("div", { key: g.id, className: "dshp-iq-grow" },
+						/* 名称过长就省略号，中间塞一条细进度条，数字固定右端 tabular-nums */
+						h("span", { className: "dshp-iq-gname", title: String(g.label || "") }, String(g.label || "")),
+						h("span", { className: "dshp-iq-gbar" }, h("i", { style: { width: pct(g) + "%" } })),
+						h("span", { className: "dshp-iq-gnum" + (g.done === g.total ? " ok" : "") }, `${g.done}/${g.total}`)))))
 			}
 			if (data && Array.isArray(data.categories) && data.categories.length) {
-				body.push(h("div", { key: "cat", style: { marginBottom: "8px" } },
-					h("b", null, "题材"), " ",
-					data.categories.slice(0, 6).map((c) => `${c.label} ${c.count}`).join(" · ")))
+				body.push(h("div", { key: "cat", className: "dshp-iq-sec" },
+					h("div", { className: "dshp-iq-h" }, "题材", h("em", null, "探针库里的标签分布")),
+					h("div", { className: "dshp-iq-tags" },
+						data.categories.slice(0, 8).map((c, i) => h("span", { key: String(c.id || c.label || "c") + i, className: "dshp-iq-tag" }, `${c.label} ${c.count}`)))))
 			}
 			/* tag 筛选：点一下就用这个 tag 跑一批。此前 tag 只做在命令行里，
 			   界面上没有入口，等于用户根本用不到。 */
@@ -10086,33 +10446,28 @@ if (_armTimes.size > 64) {
 						setBusyTag("")
 					}
 				}
-				body.push(h("div", { key: "tags" },
-					h("b", null, "按题材跑"),
-					h("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "4px" } },
+				body.push(h("div", { key: "tags", className: "dshp-iq-sec" },
+					h("div", { className: "dshp-iq-h" }, "按题材跑", h("em", null, "点一下就用这个 tag 抽 12 条")),
+					h("div", { className: "dshp-iq-tags" },
 						data.tags.slice(0, 10).map((t) => h("button", {
 							key: t.id,
 							type: "button",
+							className: "dshp-iq-tag",
 							disabled: !!busyTag,
 							onClick: () => runTag(t.id),
-							style: {
-								font: "inherit", cursor: busyTag ? "default" : "pointer",
-								padding: "1px 7px", borderRadius: "9px",
-								border: "0.5px solid rgba(0,0,0,.18)", background: "transparent",
-								opacity: busyTag && busyTag !== t.id ? 0.4 : 1,
-							},
 						}, `${t.id} ${t.count}${busyTag === t.id ? " …" : ""}`))),
-					runMsg ? h("div", { style: { marginTop: "5px", opacity: 0.85 } }, runMsg) : null))
+					runMsg ? h("div", { className: "dshp-iq-detail", style: { marginLeft: 0, marginTop: "6px" } }, runMsg) : null))
 			}
 			if (data && data.build && data.build.ok) {
-				body.push(h("div", { key: "b", style: { marginTop: "6px", opacity: 0.6, fontSize: "11.5px" } },
+				body.push(h("div", { key: "b", className: "dshp-iq-foot" },
 					`v${data.build.version} · 清单 ${data.build.manifestHash} · ${data.build.files} 文件`))
 			}
 
 			/* 实时事件条：只显示最近几条工具/看门狗动作，让面板不必等跑完才知道发生了什么。 */
 			if (liveEvents.length) {
-				body.push(h("div", { key: "live", style: { marginTop: "8px", paddingTop: "6px", borderTop: "1px solid rgba(127,127,127,.25)" } },
-					h("b", { style: { fontSize: "12px" } }, "实时"),
-					h("div", { style: { marginTop: "4px", fontSize: "11.5px", opacity: 0.85, maxHeight: "96px", overflow: "auto" } },
+				body.push(h("div", { key: "live", className: "dshp-iq-sec" },
+					h("div", { className: "dshp-iq-h" }, "实时"),
+					h("div", { className: "dshp-iq-live" },
 						liveEvents.slice(-8).map((e, i) => h("div", { key: "ev" + i },
 							(e.tool ? e.tool : (e.event || "event")) +
 							(e.ok === false ? " ✗" : (e.ok === true ? " ✓" : "")) +
@@ -10121,31 +10476,62 @@ if (_armTimes.size > 64) {
 			}
 
 			if (props && props.inline) {
-				return h("div", { style: boxStyle }, body.length ? body : h("button", { type: "button", onClick: load, style: { font: "inherit", cursor: "pointer" } }, "加载体检数据"))
+				return h("div", { className: "dshp-iq" }, body.length ? body : h("button", { type: "button", onClick: load, style: { font: "inherit", cursor: "pointer" } }, "加载体检数据"))
 			}
 			return h("div", { style: boxStyle }, body.length ? body : h("div", null, "加载中…"))
 		}
 
-		/* 输入框右侧的入口：直接开 dock 的「体检」页。
-		   以前这里是独立浮窗，和 dock 页两套实现——用户点按钮期待的是"进页面"，
-		   结果看到浮窗、而 dock 页签又因为 onTab 不认 insight 被打回清洗页，两头都不对。 */
-		function InsightSafe(props) {
-			/* 点一下 = 打开 dock 并切到体检页。走 setDock 这条既有通道，
-			   而不是再维护一套浮窗状态——两套实现必然行为不一致。 */
-			return h("button", {
-				type: "button",
-				onClick: () => { try { setDock({ open: true, tab: "insight", authOpen: false, pending: "tab" }); } catch { /* 拿不到 dock 就什么都不做 */ } },
-				title: "体检：目标 / 权限 / 补丁 / 题材",
-				"aria-label": "体检",
-				style: { font: "inherit", cursor: "pointer" },
-			}, "体检")
-		}
 
 		/* ── 右侧栏（sidebar.right.pane.tab）──────────────────────────
 		   面板挂在宿主自己的右栏，不再悬浮在会话上。
 		   悬浮 dock 仍然保留作为回退——宿主没有这个槽时还能用。 */
 
 		let sidebarRightSvc = null;
+
+		/** 量出"右栏真正能看见多高"。
+		    宿主给 tab 正文的容器高度不固定：有的带定高，有的 height:auto 靠内容撑，
+		    后一种里 height:100% 等于 auto，内层 overflow:auto 就没有滚动条，
+		    内容超出屏幕直接被外层裁掉 —— 用户看到的就是"滚不动、下面看不到"。
+			    所以往上找第一个真正在裁切的祖先（overflow 非 visible 且有真实高度），
+		   把根高度钉成它的 clientHeight；找不到才回落到 100vh 估算。 */
+		function useVisibleHeight(ref) {
+			const [visH, setVisH] = react.useState(0);
+			react.useEffect(() => {
+				const el = ref && ref.current;
+				if (!el || typeof window === "undefined") return;
+				const measure = () => {
+					let n = el.parentElement;
+					let found = 0;
+					while (n && n !== document.body) {
+						let oy = "";
+						let ch = 0;
+						try {
+							oy = window.getComputedStyle(n).overflowY;
+							ch = n.clientHeight;
+						} catch { /* 跨域/异常节点跳过 */ }
+						if (ch > 120 && (oy === "hidden" || oy === "auto" || oy === "scroll")) { found = ch; break; }
+						n = n.parentElement;
+					}
+					setVisH((prev) => (prev === found ? prev : found));
+				};
+				measure();
+				let ro = null;
+				try {
+					if (typeof ResizeObserver !== "undefined" && el.parentElement) {
+						ro = new ResizeObserver(measure);
+						ro.observe(el.parentElement);
+					}
+				} catch { /* 没有 ResizeObserver 就靠 resize 事件 */ }
+				window.addEventListener("resize", measure);
+				const timer = setTimeout(measure, 300);
+				return () => {
+					try { if (ro) ro.disconnect(); } catch { /* ignore */ }
+					window.removeEventListener("resize", measure);
+					clearTimeout(timer);
+				};
+			}, []);
+			return visH;
+		}
 
 		function RightPaneTitle() {
 			return h("span", null, "卸甲");
@@ -10167,7 +10553,20 @@ if (_armTimes.size > 64) {
 					: (readDrillAuth() && __dshPurgeDrill.Panel
 						? h(__dshPurgeDrill.Panel, { embedded: true })
 						: h("div", { style: { padding: 16, opacity: 0.8 } }, t("dock.drill") + " · " + t("dock.unauthorized")));
-			return h("div", { style: { display: "flex", flexDirection: "column", height: "100%", minHeight: 0 } },
+			/* 先量父容器真实高度：100vh 减边距只是估算，宿主右栏比视口矮的时候，
+			   根 div 会比可见区域高，滚到底也看不到最后一屏内容 —— 这就是"还是滚不动"。
+			   量到了就钉成像素高，量不到才用 100vh 兜底。 */
+			const rootRef = react.useRef(null);
+			const avail = useVisibleHeight(rootRef);
+			return h("div", {
+				ref: rootRef,
+				style: {
+					display: "flex", flexDirection: "column",
+					height: avail ? avail + "px" : "100%",
+					maxHeight: avail ? avail + "px" : "calc(100vh - 96px)",
+					minHeight: 0, overflow: "hidden",
+				},
+			},
 				h("div", { style: { display: "flex", gap: 4, padding: "8px 10px", borderBottom: "1px solid rgba(128,128,128,0.18)", flex: "0 0 auto" } },
 					tabs.map((x) => h("button", {
 						key: x.id,

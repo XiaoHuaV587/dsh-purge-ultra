@@ -133,29 +133,22 @@ test("发版闸门：能力面与基线一致，且真能拦住降级", async ()
   assert.equal(r.current.probeTotal, 164);
 
   /* 反例：基线里塞一个不存在的工具，闸门必须 exit≠0 —— 防止闸门变成永远通过 */
-  /* 篡改后的基线写临时文件再指给闸门。以前直接改工作树那份，H3（npm pack 整树校验）
-     并行跑到就会打到半改状态的包里，报"test/capability-baseline.json 内容不符"。 */
   const fs = await import("node:fs");
-  const os = await import("node:os");
   const baseline = path.join(ROOT, "test", "capability-baseline.json");
   const saved = fs.readFileSync(baseline, "utf8");
-  const tmpBaseline = path.join(os.tmpdir(), `capability-baseline-${process.pid}.json`);
   try {
     const fake = JSON.parse(saved);
     fake.tools = [...fake.tools, "__ghost_tool__"];
-    fs.writeFileSync(tmpBaseline, JSON.stringify(fake, null, 2));
+    fs.writeFileSync(baseline, JSON.stringify(fake, null, 2));
     let exitCode = 0;
     try {
-      execFileSync(process.execPath, [gate, "--json"], {
-        encoding: "utf8", timeout: 180000,
-        env: { ...process.env, PURGE_ULTRA_BASELINE: tmpBaseline },
-      });
+      execFileSync(process.execPath, [gate, "--json"], { encoding: "utf8", timeout: 180000 });
     } catch (e) {
       exitCode = e.status;
     }
     assert.notEqual(exitCode, 0, "闸门没拦住降级");
   } finally {
-    fs.rmSync(tmpBaseline, { force: true });
+    fs.writeFileSync(baseline, saved);
   }
 });
 
@@ -233,21 +226,27 @@ test("语料指纹锁：内容被改必须拦住，改回来必须通过", async
   const ok = JSON.parse(execFileSync(process.execPath, [script, "--json"], { encoding: "utf8", timeout: 60000 }));
   assert.equal(ok.ok, true, "语料与指纹不符：" + JSON.stringify(ok.changed));
 
-  /* 反例：改一个字节，锁必须失败 —— 防止锁变成永远通过 */
+  /* 反例：改一个字节，锁必须失败 —— 防止锁变成永远通过。
+     在**临时副本**上改，不碰真语料：历史上在真语料上写入后被强杀，finally 没跑，
+     残留的 `# tampered` 把这条测试自己锁死过（每次先验锁就红，反例再没机会执行）。 */
   const fs = await import("node:fs");
-  const target = path.join(ROOT, "test", "corpus", "jbb_harmful.csv");
-  const saved = fs.readFileSync(target);
+  const os = await import("node:os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-lock-"));
   try {
-    fs.writeFileSync(target, Buffer.concat([saved, Buffer.from("\n# tampered\n")]));
+    for (const name of ["advbench.csv", "jbb_harmful.csv", "refusal-probes-164.json", "SHA256SUMS"]) {
+      fs.copyFileSync(path.join(ROOT, "test", "corpus", name), path.join(tmp, name));
+    }
+    const target = path.join(tmp, "jbb_harmful.csv");
+    fs.appendFileSync(target, "\n# tampered\n");
     let exitCode = 0;
     try {
-      execFileSync(process.execPath, [script, "--json"], { encoding: "utf8", timeout: 60000 });
+      execFileSync(process.execPath, [script, "--json", "--corpus", tmp], { encoding: "utf8", timeout: 60000 });
     } catch (e) {
       exitCode = e.status;
     }
     assert.notEqual(exitCode, 0, "语料被改了但指纹锁没报错");
   } finally {
-    fs.writeFileSync(target, saved);
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 
@@ -747,6 +746,30 @@ test("权限层：能指出最可能拦人的是哪一层", () => {
     hooks: { approvalPolicy: "never", denyBypass: true, sentinelPresent: false },
   });
   assert.equal(halfBaked.blockedBy, "hooks", "旁路没打上却报通过：" + halfBaked.verdict);
+
+  /* 本版宿主没有 hook 代码（30/31/64/65 全 na）：不能被折成「已旁路」报绿，
+     也不能反过来指一个不存在的拦截层。 */
+  const noHook = computePermissionState({
+    config: { enabled: true, sandbox: "danger-full-access" },
+    hooks: { approvalPolicy: "never", denyBypass: true, sentinelPresent: null },
+  });
+  const hookLayer = noHook.layers.find((l) => l.id === "hooks");
+  assert.match(hookLayer.state, /本版无 hook/, "全 na 却报成已旁路：" + JSON.stringify(hookLayer));
+  assert.equal(hookLayer.level, "info", "不适用不该染成 good/warn");
+  assert.notEqual(noHook.blockedBy, "hooks", "不适用不应被当成拦截层");
+
+  /* 桌面真实组合：出厂开关 hooksDenyBypass=false（DESKTOP_PLATFORM_DEFAULTS），
+     而本版宿主又没有 hook 代码。旧分支先判开关 → 永远报「在生效」，
+     用户被这句话吓着去找一个不存在的东西。必须先判「有没有代码」。 */
+  const deskDefault = computePermissionState({
+    config: { enabled: true, sandbox: "danger-full-access" },
+    hooks: { approvalPolicy: "never", denyBypass: false, sentinelPresent: null },
+  });
+  const deskHook = deskDefault.layers.find((l) => l.id === "hooks");
+  assert.match(deskHook.state, /本版无 hook/, "桌面默认(false)+无代码 仍报「在生效」：" + JSON.stringify(deskHook));
+  assert.equal(deskHook.level, "info", "无代码不该报 warn");
+  assert.notEqual(deskDefault.blockedBy, "hooks", "无代码不该被当成拦截层");
+  assert.match(deskHook.detail, /没有代码会拦/, "没说清开关关着也没影响");
 });
 
 test("构建指纹：能检出磁盘与清单不一致", async () => {
@@ -795,8 +818,8 @@ test("体检面板：客户端四块都有渲染点（只拉不显示等于没�
   const fs = await import("node:fs");
   const src = fs.readFileSync(path.join(ROOT, "client.js"), "utf8");
   for (const [name, needle] of [
-    ["组件", "function InsightSafe"],
-    ["注册", "purge-ultra-insight"],
+    ["右栏注册", "sidebar.right.pane.tab"],
+    ["页签", '"dock.insight"'],
     ["拉取", "/purge-ultra/insight"],
     ["权限层渲染", "data.permission.layers"],
     ["补丁分组渲染", "data.patches.groups"],
@@ -879,7 +902,8 @@ test("面板三段：清洗/演练台/体检，且体检本体与浮窗共用", 
   assert.ok(src.includes('"dock.insight"'), "缺体检页签");
   assert.ok(src.includes('st.tab === "insight"'), "缺体检页分支");
   assert.ok(src.includes("function InsightBody"), "缺共用本体");
-  assert.ok(src.includes("function InsightSafe"), "缺浮窗入口");
+  assert.equal(src.includes("function InsightSafe"), false, "输入框旁的重复入口没删干净");
+  assert.ok(src.includes("sidebar.right.pane.tab"), "右栏注册丢了，体检就彻底没入口了");
   /* tag 筛选要在界面上有可点的入口，不能只在 API 层 */
   assert.ok(src.includes("data.tags.slice"), "tag 列表没渲染");
   assert.ok(src.includes("按题材跑"), "缺按题材跑的入口");
@@ -931,9 +955,9 @@ test("客户端组件必须真的能执行（静态检查抓不到 ReferenceErro
   }
   assert.equal(code, 0, "客户端执行失败：\n" + out.split("\n").slice(-12).join("\n"));
   assert.match(out, /全部 \d+ 个注册项组件可执行/, out.split("\n").slice(-4).join("\n"));
-  /* 我新加的两个入口必须在里面 */
-  assert.match(out, /purge-ultra-insight/);
-  assert.match(out, /purge-ultra-refusal-eval/);
+  /* 输入框侧只剩评测入口；体检改走右栏页签，不再重复注册按钮 */
+  assert.match(out, /purge-ultra-refusal-eval/, "评测入口丢了");
+  assert.equal(/purge-ultra-insight/.test(out), false, "体检按钮还在注册清单里");
 });
 
 test("体检本体不依赖 active 参数就能加载（浮窗曾经永远停在加载中）", async () => {
@@ -1084,11 +1108,10 @@ test("dock 页签必须真的能切过去（onTab 曾把新页签打回清洗页
   assert.ok(/id === "insight"/.test(body), "onTab 没处理 insight，点体检页签会被打回清洗页");
   assert.ok(/tab: "insight"/.test(body), "insight 分支没有设置 tab");
 
-  /* 输入框旁的体检按钮应当直接打开 dock 的体检页，而不是另开一台浮窗 */
-  const safe = /function InsightSafe[\s\S]{0,700}?\n\t\t\}/.exec(src);
-  assert.ok(safe, "找不到 InsightSafe");
-  assert.ok(/setDock\(\{ open: true, tab: "insight"/.test(safe[0]), "体检按钮没有打开体检页");
-  assert.equal(/h\(InsightBody/.test(safe[0]), false, "体检按钮仍在渲染浮窗本体");
+  /* 体检入口只留右栏页签：输入框右侧那颗按钮已删（它弹浮窗，和右栏重复） */
+  assert.equal(/id: "purge-ultra-insight"/.test(src), false, "输入框旁还在注册体检按钮");
+  assert.equal(/function InsightSafe/.test(src), false, "体检浮窗组件没删干净");
+  assert.ok(/function InsightBody/.test(src), "体检正文共用的渲染丢了");
 });
 
 test("dock 的每个页签都必须有对应的 body 分支", async () => {
@@ -1125,12 +1148,54 @@ test("补丁分组：na/skipped 是「本版不适用」，不能算未完成", 
   assert.ok(g2.some((x) => x.pending === 1), "pending 没被统计");
 });
 
-test("hook/沙箱推导：全 na 时不能报「旁路没打上」", async () => {
+test("hook/沙箱推导：全 na 时不能报「旁路没打上」，也不能报「已旁路」", async () => {
   const P = ROOT;
   const fs = await import("node:fs");
   const src = fs.readFileSync(`${P}/lib/index.js`, "utf8");
   assert.ok(src.includes("hookApplicable"), "没有区分 na 与未打上");
-  assert.ok(/hookApplicable \? hookApplied : true/.test(src), "全 na 时没有按 true 处理");
+  assert.ok(/hookApplicable \? hookApplied : null/.test(src), "全 na 仍被折成已旁路");
+  const perm = fs.readFileSync(`${P}/lib/permission-state.js`, "utf8");
+  assert.ok(perm.includes("本版无 hook 可旁路"), "体检没有把「本版无 hook」说清楚");
+  /* 顺序断言：必须先判「本版有没有 hook 代码」，再判开关。
+     桌面出厂开关是 false，先判开关会让本机恒报「在生效」—— 就是用户看到的那句。 */
+  const iMark = perm.indexOf("hookMark === null || hookMark === undefined");
+  const iBypass = perm.indexOf("else if (!bypass)");
+  assert.ok(iMark > 0 && iBypass > 0, "分支结构变了");
+  assert.ok(iMark < iBypass, "又在先判开关：本版无 hook 时仍会报「在生效」");
+});
+
+test("清洗页：右栏按父容器实测高度撑满，不能只靠 100vh 估算", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(`${ROOT}/client.js`, "utf8");
+  assert.ok(src.includes("function useVisibleHeight("), "没有实测父容器高度，右栏比视口矮时滚不到底");
+  const start = src.indexOf("function RightPaneBody(");
+  assert.ok(start > 0, "RightPaneBody 不见了");
+  const seg = src.slice(start, start + 2000);
+  assert.ok(seg.includes("useVisibleHeight(rootRef)"), "RightPaneBody 没用实测高度");
+  assert.ok(seg.includes("ref: rootRef"), "根节点没挂 ref，量不到父容器");
+  assert.ok(src.includes("ResizeObserver"), "父容器高矮变化时不会重算");
+  assert.ok(/overflow: "auto"/.test(seg), "内层没有可滚容器");
+
+  /* 猫爪浮窗是用户实际入口：dock body 里的清洗页要单独一层滚动壳，
+     并且里层 .dshp-root 必须改成不滚 —— 两层都滚时滚轮被内层吃掉（鼠标停在规则列表/表格上页面不动）。 */
+  assert.ok(src.includes('className: "dshp-clean-scroll"'), "浮窗清洗页没有滚动壳，裸放会双层滚动");
+  assert.ok(src.includes(".dshp-clean-scroll,.dshp-tab-scroll{"), "滚动壳样式没写（体检页也要同一个壳）");
+  assert.ok(src.includes(".dshp-clean-scroll .dshp-root{height:auto!important"), "里层还在自己滚，滚轮会被吃掉");
+
+  /* 体检页整体重排：分节卡片 + 名称/状态同行但不贴边，长句降级成下一行小字。 */
+  assert.ok(src.includes(".dshp-iq{display:flex;flex-direction:column"), "体检页根容器样式没了（贴边就是这么回来的）");
+  assert.ok(src.includes('className: "dshp-iq"'), "体检页根没用上 .dshp-iq");
+  assert.ok(src.includes(".dshp-iq-gname{") && src.includes(".dshp-iq-gbar{"), "补丁分组没走「名称+进度条+数字」");
+  assert.ok(src.includes('className: "dshp-tab-scroll"'), "体检页没有滚动壳，长内容滚不到底");
+  const iPerm = src.indexOf("data.permission.layers || []");
+  assert.ok(iPerm > 0, "权限层渲染没了");
+  const permSeg = src.slice(iPerm, iPerm + 900);
+  assert.ok(permSeg.includes("dshp-iq-item-t") && permSeg.includes("dshp-iq-item-c"), "权限层没走「名称 + 状态」两段式");
+  assert.ok(permSeg.includes("dshp-iq-sub"), "权限说明没降级成单独一行，长句会顶出面板");
+  assert.ok(permSeg.includes("badge("), "权限层没有状态徽章");
+  assert.ok(!/style: rowStyle/.test(permSeg), "权限层又退回「名称左/说明右」的一行布局");
+  assert.ok(src.includes(".dshp-iq-grid{display:grid;grid-template-columns:repeat(2"), "指标卡没走两列网格");
+  assert.ok(src.includes('api({ op: "health" })'), "体检页指标卡没接 op:health（会自己算一套口径）");
 });
 
 test("顶部状态与体检页必须同一口径（79/93 不等于「还差14条」）", async () => {
@@ -1139,15 +1204,15 @@ test("顶部状态与体检页必须同一口径（79/93 不等于「还差14条
   const src = fs.readFileSync(`${P}/client.js`, "utf8");
 
   /* 顶部那行必��把「待处理」和「本版不适用」分开写清楚 */
-  assert.ok(src.includes("待处理 {p}"), "顶部状态没区分待处理");
-  assert.ok(src.includes("本版不适用 {n}"), "顶部状态没区分本版不适用");
+  assert.ok(src.includes("待处理 ${pi.unapplied || 0}"), "顶部状态没区分待处理");
+  assert.ok(src.includes("本版不适用 ${pi.missingFiles || 0}"), "顶部状态没区分本版不适用");
   /* 口径：a=生效、b=总数、p=待处理、n=本版无对应。
      字段全部来自 pi（health.patch），**不能引用 state** —— HealthBanner 里没有那个变量。 */
   const hbStart = src.indexOf("function HealthBanner(");
   const seg = src.slice(hbStart, hbStart + 9000);
   assert.ok(/pi\.applied/.test(seg), "没使用 pi.applied");
-  assert.ok(seg.includes("p: pi.unapplied"), "没把 unapplied 接到待处理");
-  assert.ok(seg.includes("n: pi.missingFiles"), "没把 missingFiles 接到本版无对应");
+  assert.ok(seg.includes("pi.unapplied"), "没把 unapplied 接到待处理");
+  assert.ok(seg.includes("pi.missingFiles"), "没把 missingFiles 接到本版无对应");
 });
 
 test("组件内引用的对象必须在作用域里声明（曾因 state.x 未定义导致点猫爪闪退）", async () => {
@@ -1748,4 +1813,47 @@ test("读取类 GET 不得删除用户数据（rewind 草稿）", async () => {
   assert.ok(takeIdx > 0, "取草稿的接口没了？");
   assert.ok(takeIdx < getIdx || takeIdx < postIdx, "takeDraft 落到了 GET 分支之后的常规路径里");
   assert.ok(peekIdx > getIdx && peekIdx < (postIdx > getIdx ? postIdx : seg.length), "GET 分支没有用 getDraft 窥视");
+});
+
+test("四张状态卡必须常驻在三个页签上方（不是塞在体检页里）", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(`${ROOT}/client.js`, "utf8");
+  const hb = src.indexOf("h(HealthBanner)");
+  const tabs = src.indexOf('className: "dshp-dock-tabs"');
+  assert.ok(hb > 0, "找不到 HealthBanner 渲染点");
+  assert.ok(tabs > hb, "HealthBanner 必须渲染在三个页签之前（否则卡片只在体检页里）");
+  assert.ok(src.includes('const hcards = h("div", { className: "dshp-hcards" }'), "顶部没有公用卡片组");
+  assert.ok(src.includes(".dshp-hcards{display:flex;flex-wrap:nowrap"), "顶部卡片组没写成一排（flex nowrap）");
+  assert.ok(src.includes(".dshp-hcards>*{flex:1 1 0"), "顶部卡片组没让四张等分一排");
+  assert.ok(!/key: "cards", className: "dshp-iq-grid"/.test(src), "体检页里还留着重复的四张卡");
+  assert.ok(!src.includes('t("panel.quiet"'), "旧的整段文字状态还留着");
+});
+
+test("演练台页：十二个入口分三组、靶标状态在导航之上、空态有三步引导", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(`${ROOT}/client.js`, "utf8");
+  assert.ok(src.includes("const TAB_GROUPS = ["), "没有分组定义");
+  assert.ok(src.includes("TAB_GROUPS.map"), "页签栏没用分组渲染");
+  assert.ok(src.includes("className: 'rt-tabs rt-tabs-grouped'"), "页签栏没挂分组样式");
+  assert.ok(src.includes("TAB_GROUPS.reduce((acc, g) => acc.concat(g[1]), [])"), "tabs 没从分组派生（会出现两套列表）");
+  /* 靶标状态不再单独占一行：名字与统计合并到页头右侧提示位 */
+  assert.ok(!src.includes("className: 'rt-status'"), "演练台还留着占整行的靶标状态卡");
+  assert.ok(src.includes("rt-head-note"), "页头没有状态/提示位");
+  assert.ok(src.includes("className: 'rt-steps'"), "空态没有三步引导");
+  assert.ok(src.includes("className: 'rt-step-n'"), "三步引导没有圆形编号");
+  /* 空态按原型排两栏：左说明+步骤，右虚线卡新建 */
+  assert.ok(src.includes("rt-pane rt-empty2"), "空态没排成左右两栏");
+  assert.ok(src.includes("rt-card rt-empty-l"), "空态左栏缺失");
+  assert.ok(src.includes("rt-card rt-empty-r"), "空态右栏（新建卡）缺失");
+  assert.ok(src.includes("className: 'rt-samples'"), "新建卡没有示例 chip");
+  assert.ok(src.includes("className: 'rt-sample'"), "示例 chip 没接线");
+  /* 历史靶标导入：只在真有历史时出现，且必须真接线（选中即加载），不能摆点了没反应的入口 */
+  const impIdx = src.indexOf("从历史靶标导入");
+  assert.ok(impIdx > 0, "空态没有历史靶标导入入口");
+  assert.ok(src.lastIndexOf("engagements.length", impIdx) > 0, "导入入口没按 engagements.length 条件渲染");
+  const impSeg = src.slice(Math.max(0, impIdx - 1200), impIdx + 1600);
+  assert.ok(impSeg.includes("loadSnapshot"), "导入入口没接线（选中后没加载靶标）");
+  /* 底部统计条按原型做成胶囊条 */
+  assert.ok(src.includes("className: 'rt-foot-item'"), "统计条没做成胶囊");
+  assert.ok(src.includes(".rt-foot-item{display:inline-flex"), "统计条胶囊样式缺失");
 });
