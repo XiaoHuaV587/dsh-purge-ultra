@@ -125,4 +125,19 @@ describe("静态完整性守卫", () => {
     const callSites = src.match(/(?<!function )scheduleStartupSelfcheck\(/g) || [];
     assert.equal(callSites.length, 1, `期望 1 个调度点，实际 ${callSites.length}`);
   });
+
+  test("回归用例不许用「素材不存在就 return」冒充通过", () => {
+    /* R9-4 的教训：`if (!fs.existsSync(zip)) return;` 会让一条 test 一个断言都不执行，
+       而 node:test 照样把它计成 pass。发布包里没有 dist/，于是那两条 ZIP 用例
+       从来没真跑过，报告里却是绿的。素材缺失要么 t.skip 显式跳过，要么直接 fail。 */
+    const bad = [];
+    for (const rel of listCode("test/regression")) {
+      if (!rel.endsWith(".test.mjs")) continue;
+      const src = read(rel);
+      const code = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+      const re = /if\s*\(\s*!?\s*(?:fs\.)?existsSync\b[\s\S]{0,120}?\)\s*(?:\{\s*)?return\s*[;}]/g;
+      if (re.test(code)) bad.push(rel);
+    }
+    assert.deepEqual(bad, [], "改用 skip 显式跳过，或让素材缺失直接失败，不要假通过");
+  });
 });

@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { RedteamStore, migrateCredentialSecrets } from "../../lib/redteam/store-core.js";
-import { encryptSecret, decryptSecret } from "../../lib/redteam/cred-crypto.js";
+import { encryptSecret, decryptSecret, resetKeyCache, hardenKeyFile } from "../../lib/redteam/cred-crypto.js";
 
 /* P0-B 回归：凭据落库必须是密文，读取必须透明还原明文。
    这组用例直接读 .db 文件字节——只看 API 返回是发现不了明文的。 */
@@ -98,5 +99,87 @@ describe("凭据静态加密（P0-B）", () => {
     const second = migrateCredentialSecrets(db, dbPath);
     assert.equal(second.migrated, 0, "第二次不应再有明文可迁移");
     st.close();
+  });
+});
+
+describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
+  test("密钥不可用：返回 failed+原因，明文保持原样，原因里不含口令值", () => {
+    const st = run("mfail");
+    const id = st.openEngagement("mfail", ["10.0.0.0/8"]).id;
+    const db = st.db(id);
+    const dbPath = st.dbPathOf(id);
+    const secret = "MustNotLeak-7731";
+    db.prepare("INSERT INTO credential(host, username, secret_type, secret_value) VALUES(?,?,?,?)")
+      .run("10.4.4.4", "u1", "password", secret);
+    st.close();
+
+    const keyDir = path.join(tmp, "key-is-a-dir");
+    fs.mkdirSync(keyDir, { recursive: true });
+    const savedKey = process.env.PURGE_CRED_KEY_FILE;
+    process.env.PURGE_CRED_KEY_FILE = keyDir; /* 读密钥 = 读目录 → EISDIR */
+    resetKeyCache();
+    try {
+      const st2 = run("mfail");
+      const db2 = st2.db(id);
+      const res = migrateCredentialSecrets(db2, dbPath);
+      assert.equal(res.failed, true, "密钥不可用必须报 failed");
+      assert.ok(res.reason && res.reason.length > 0, "必须带具体原因");
+      assert.equal(String(res.reason).includes(secret), false, "原因里不能出现口令值");
+      assert.equal(res.migrated, 0, "没有可靠备份/密钥时不许做破坏性迁移");
+      const row = db2.prepare("SELECT secret_value, secret_enc FROM credential WHERE host='10.4.4.4'").get();
+      assert.equal(row.secret_value, secret, "迁移失败时明文保持原样，不能丢数据");
+      assert.equal(row.secret_enc, null);
+      st2.close();
+    } finally {
+      if (savedKey === undefined) delete process.env.PURGE_CRED_KEY_FILE;
+      else process.env.PURGE_CRED_KEY_FILE = savedKey;
+      resetKeyCache();
+    }
+  });
+
+  test("状态能被界面读到：migration.failed 与行级 secret_plain", () => {
+    const st = run("mview");
+    const id = st.openEngagement("mview", ["10.0.0.0/8"]).id;
+    const db = st.db(id);
+    db.prepare("INSERT INTO credential(host, username, secret_type, secret_value) VALUES(?,?,?,?)")
+      .run("10.5.5.5", "u2", "password", "ViewMe-1122");
+    st.close();
+
+    const keyDir = path.join(tmp, "key-is-a-dir2");
+    fs.mkdirSync(keyDir, { recursive: true });
+    const savedKey = process.env.PURGE_CRED_KEY_FILE;
+    process.env.PURGE_CRED_KEY_FILE = keyDir;
+    resetKeyCache();
+    try {
+      const st2 = run("mview");
+      const rows = st2.listCredentials(id);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].secret_plain, true, "明文行必须被打标，界面才能标成「未加密」");
+      const mig = st2.credentialMigrationOf(id);
+      assert.equal(mig.failed, true);
+      assert.ok(String(mig.reason || "").length > 0);
+      st2.close();
+    } finally {
+      if (savedKey === undefined) delete process.env.PURGE_CRED_KEY_FILE;
+      else process.env.PURGE_CRED_KEY_FILE = savedKey;
+      resetKeyCache();
+    }
+  });
+
+  test("Windows 上密钥文件的 ACL 不能留下继承来的宽泛 ACE", (t) => {
+    if (process.platform !== "win32") {
+      t.skip("非 Windows：POSIX 下 0600 本身有效，这条不适用");
+      return;
+    }
+    const fp = path.join(tmp, "acl-key", "credential.key");
+    fs.mkdirSync(path.dirname(fp), { recursive: true });
+    fs.writeFileSync(fp, "0".repeat(64) + "\n");
+    const r = hardenKeyFile(fp);
+    assert.equal(r.ok, true, "icacls 收紧失败：" + (r.reason || ""));
+    const out = execFileSync("icacls", [fp], { encoding: "utf8", windowsHide: true });
+    assert.equal(/Authenticated Users/i.test(out), false, "不能残留 Authenticated Users");
+    assert.equal(/\bUsers:(I)/i.test(out), false, "不能残留继承来的 BUILTIN\\Users");
+    assert.equal(/CodexSandboxUsers/i.test(out), false, "不能残留沙箱用户组");
+    assert.match(out, /\(F\)/, "应当只留当前账户的完全控制");
   });
 });

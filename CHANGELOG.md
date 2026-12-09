@@ -1,3 +1,13 @@
+## 未发布（R9-2：第二轮独立复核 R-01 / R-02 / R-04 收口）
+
+- R-01 管理路由令牌 fail-open：令牌文件不可得时原来退到「回环 socket + 无代理头 + 回环 Host」放行，而这三条在 `ssh -R` / `socat` 隧道下形同虚设（`remoteAddress` 恒为 127.0.0.1、Host 可伪造、无代理头）→ 改为 fail-closed，一律 403；`routeTokenFallbackAllowed()` 降级成诊断值 `loopbackish`，不再参与放行。CLI 走 `bin/purge-ultra.js` 直接 import core、前端全仓无 `x-purge-token` 调用，改动无功能回归。
+- R-02 凭据加密迁移失败被吞：`migrateCredentialSecrets()` 失败时只 `return { migrated: 0 }`，`listCredentials` 照旧把明文列当明文返回，面板看不出来 → 现在返回 `{ migrated, failed, reason }`（reason 只含错误文本、不含口令），打开档案时记入 `credentialMigration`，`credentials` 接口回带 `migration`，明文行加 `secret_plain`；面板新增迁移状态条（失败红字说明「仍是明文」、成功绿字报条数）、每行「明文存盘」标记、解密失败单独提示。前端源头 `lib/redteam/client.js` 与产物 `client.js` 已同步。
+- R-02b Windows 密钥文件 ACL：`mode: 0o600` 在 Windows 是空操作，实测密钥继承 `CodexSandboxUsers:(RX)`，D 盘默认 ACL 还带 `Authenticated Users:(M)` → 新增 `hardenKeyFile()`，用 `icacls <key> /inheritance:r /grant:r *<SID>:(F)` 只留当前账户。必须用 SID：中文账户名传参会被按本地代码页解释，icacls 直接报「找不到账户」。收紧失败只记原因、不阻断凭据读写。
+- R-04 测试假通过：`r8-security-fixes.test.mjs` D 组两条用 `if (!fs.existsSync(zip)) return;`，而 `git ls-files dist` 为空 —— CI 与发布包里这两条一个断言都不跑，却被 node:test 计成 pass（实测把本地 dist 包改名后仍是 10 tests / 10 pass）→ 改为现场构造 STORE 格式 zip（手写 local header + 中央目录 + EOCD）真跑「解压前判超限」与「预检不误杀」，真实包在场时用显式 skip 并注明原因。补两条静态守卫：回归用例不许「existsSync 就 return」，`t.skip` 后面必须紧跟 `return`。
+- 本地体检统计分列：`scripts/test-local.mjs` 改用 TAP 汇总，分别报 `项 / 通过 / 失败 / 跳过 / 未执行`，并逐条列出跳过项与原因，不再让「没跑」混进「通过」。
+- R-03 / R-05 判定为不必修，只留记录：`extractZipArchive`（外部 tar/unzip/Expand-Archive 路径）在 `lib` / `bin` 里没有任何生产调用者，生产走 `extractZipBuffer` / `extractTgzFile`；`gateway.guardReason()` 已有代理头 + `Sec-Fetch-Site` + `Origin` 三道守卫，缺的只是「别把可选令牌说成身份认证」的措辞。
+- 破甲能力零改动：`lib/patches` 补丁数据、apply/revert、锚点、rollup、审批放行、沙箱策略与提示词注入一处未改；发版闸门复跑仍是工具 4 / 命令 5 / 探针 164，与基线一致。
+- 验收：Node 22 本地两段 1016 项 / 1015 通过 / 0 失败 / 1 跳过（跳过项为本机不允许创建目录符号链接）；自检 21/21、冒烟、发版闸门、发信路径验证全部通过；包内 Node 24 复跑同口径。
 ## 未发布（R9：本地体检提速 + Node 22 / Windows 脚本兼容）
 
 - 本地体检拆两段：`npm test` 改走 `scripts/test-local.mjs`（87 个回归文件并发，`refusal-eval.test.mjs` 单独跑），1010 项 0 失败；`npm run test:serial` 保留全串行给 CI，`.github/workflows/ci.yml` 两个 job 改走它。断言、用例、阈值一个字未改，只是换跑法。
