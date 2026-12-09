@@ -4,6 +4,7 @@
 - 修复客户端源头与产物不同步：`lib/redteam/client.js` 补齐第八阶段样式段与任务/证据面板代码，`node scripts/build-client.mjs --check` 重新变绿。重建后的 `client.js` 字节与定稿版一致（SHA-256 前 16 位 `6FC5FFA9367AF06A`），界面无变化。
 - 补齐 lint 验收：ESLint 9 按 `no-undef` 口径扫全仓，0 error、1 warning（测试文件里一条多余的 `eslint-disable` 指令），CI 的 `npx eslint .` 步骤可通过。
 - 补齐 Node 24 验收：在 Node v24.24.0 下实跑自检 21/21、冒烟、安装安全 58/58、全模块导入 113/113、回归 994 项（993 通过、0 失败、1 跳过）。`engines.node >= 24.9` 的声明首次在 24.x 上实测。
+- 修复 CI 的 Windows job：`npm test` 原脚本用 POSIX 前缀赋值 `DSH_BASE=... node ...`，Windows 由 cmd.exe 执行时会被当成命令名报错，整步直接 exit 1，一条测试都没跑。新增 `scripts/run-with-base.mjs` 在 node 内设好环境变量再 spawn，`test` / `gate` / `verify:*` 统一走它，cmd / bash / pwsh 行为一致；CI 两个 job 转绿。
 - 已知未验：干净机器上的真实安装链路（下载包 → 安装器 → 点应用 → 宿主重启 → 界面出现）。这一段只能由实机安装暴露，与 1.4.0-alpha.14 的结论相同。
 
 ## 1.4.0-alpha.14（第九阶段：全面测试与发布验收）
