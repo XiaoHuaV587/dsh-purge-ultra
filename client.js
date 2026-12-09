@@ -1672,17 +1672,6 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				if (tally.missing) notes.push(t("metric.missingShort", { n: tally.missing }));
 				if (tally.skipped) notes.push(t("metric.skipShort", { n: tally.skipped }));
 				const expanded = !!open[key];
-				/* 第 4 轮 P2：这里原来写的是 h.patch —— h 是 createElement，h.patch 恒 undefined，
-				   pInfo 永远是 {}，「清洗进度 a/b」整行永远不渲染。数据源是 state 的 patch_detail。 */
-				const pInfo = detailOf(state);
-			const patchLine = (typeof pInfo.total === "number" && pInfo.total > 0)
-				? h("div", { style: { marginTop: 4, opacity: 0.85 } },
-					(!pInfo.host && pInfo.sealed)
-						? t("panel.cleanSealed", { b: pInfo.total })
-						: pInfo.missingFiles
-							? t("panel.cleanMissing", { a: pInfo.applied || 0, b: pInfo.total, n: pInfo.missingFiles })
-							: t("panel.clean", { a: pInfo.applied || 0, b: pInfo.total }))
-				: null;
 			return h("div", { key: key, className: "dshp-group" },
 					h("button", {
 						type: "button",
@@ -1693,7 +1682,6 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						h("strong", null, t("group." + key)),
 						h("span", { className: "dshp-count" }, tally.applied + "/" + tally.total + (notes.length ? " · " + notes.join(" · ") : "")),
 					),
-					patchLine,
 					expanded ? h("table", { className: "dshp-table" },
 						h("thead", null, h("tr", null,
 							h("th", null, "#"),

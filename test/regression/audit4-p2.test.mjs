@@ -62,10 +62,14 @@ test("P2 onlyBad / 未落地统计：already 与 applied 同权", () => {
   assert.ok(has(text, 'r.st !== "applied" && r.st !== "already"'), "只排 applied 会把已是最新的算成未落地");
 });
 
-test("P2 PatchGroups：清洗进度行取 state.patch_detail，不再用 h.patch", () => {
+test("P2 PatchGroups：分组只显示本组 tally，不再重复全局清洗进度行", () => {
   const text = src("client.js");
-  assert.ok(has(text, "const pInfo = detailOf(state);"), "pInfo 必须来自状态数据");
+  /* 旧行为：分组里塞了一行取自全局 detailOf(state) 的清洗进度，每个栏目都重复同一个
+     全局 80/93，看着像该栏目自己的进度。本轮收口删掉这行——全局进度只由顶部健康条/
+     补丁卡片承担；本组进度仍由分组头部 tally.applied/tally.total 显示。 */
+  assert.ok(!has(text, "const pInfo = detailOf(state);"), "分组内不再取全局 pInfo 渲染清洗行");
   assert.ok(!has(text, "const pInfo = h.patch || {};"), "h.patch 恒 undefined，必须删掉");
+  assert.ok(has(text, 'tally.applied + "/" + tally.total'), "分组头部仍显示本组 tally 计数");
 });
 
 /** 截取从 anchor 开始的一段源码，用于只在某个函数体内做顺序断言 */

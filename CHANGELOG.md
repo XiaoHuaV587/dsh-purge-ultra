@@ -5,6 +5,7 @@
 - SQLite WAL：统一通过 `Statement.all()` 读取 checkpoint 状态行；缺行、缺少有效 `busy` 字段或 busy 非零均视为未确认完成。备份前未确认 checkpoint 时不创建备份、不迁移、不清空明文。
 - SQLite 资源释放：数据库初始化阶段发生异常时立即关闭尚未登记到句柄缓存的连接；凭据回归测试在全局清理前统一关闭所有测试 store，避免断言提前失败导致 Windows 临时数据库 EBUSY。
 - 回归新增 WAL checkpoint 无状态行用例；Windows ACL 用例不再调用 `Get-Acl`，直接校验原生 API 返回的受保护状态、三条 ACE 数量及精确 SID 集合；保留显式 Everyone ACE 注入测试。
+- 清洗面板分组口径修正：提示词/代码/工具/兼容各栏目底部原先重复显示同一行全局清洗进度（取自 `state.patch_detail` 的 80/93），容易被看成该栏目自己的进度；已删除这行重复展示，本组进度只看分组头部 tally，全局进度仍由顶部「补丁应用」卡片与健康条承担。
 - 版本仍为 1.4.0；未改补丁/破甲链路、RedTeam 授权提示、CIDR、工具/技能/Subagent 调度及执行策略。
 - Windows 实机复核（本机 Node 22.23.2，隔离 DSH_HOME）：修复 PowerShell 5.1 数值字面量溢出——`[uint32]0x80000005` 会先被解析为 Int32 负数 `-2147483643`，强转 UInt32 抛 `OverflowException`，导致 `SetNamedSecurityInfo` 第一步即失败、密钥被禁用；改为十进制常量 `[uint32]2147483653`（等价 OWNER|DACL|PROTECTED_DACL 标志位）。修复后凭据专项 12 项全过（Windows ACL 用例真跑并回读通过），全量 1019 项 / 1017 通过 / 0 失败 / 2 跳过 / 0 未执行，闸门工具 4 · 命令 5 · 探针 164 与基线一致，smoke、MANIFEST、客户端产物同步均通过。
 - 待后续实机验收：真实 DSH 内 apply→重启→面板状态目视；`unavailable`（环境不可用）与 `unsafe`（权限不达标）目前均禁用密钥、仅错误分类与文案不同；是否允许 `unavailable` 降级为告警继续运行，需在真实宿主验收安全边界后再定，本轮不擅自放宽。
