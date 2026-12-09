@@ -1,3 +1,21 @@
+## 未发布（R9-4：Windows ACL 实机回归修复候选）
+
+- Windows 密钥 ACL：移除对 `Microsoft.PowerShell.Security` 的 `Get-Acl` / `Set-Acl` 依赖，改用 `advapi32` 原生 Win32 ACL API 重建受保护 DACL；明确设置且回读验证仅有当前用户、SYSTEM、Administrators 三条 FullControl Allow ACE，不保留旧显式 ACE、deny ACE 或继承 ACE。
+- ACL 失败分类：区分权限校验不达标（unsafe）与 ACL 操作环境/API 不可用（unavailable）；两类情况均不缓存、不使用密钥，凭据迁移继续通过既有状态通道报告失败，不允许明文降级；错误信息保留 stderr/stdout 诊断文本。
+- SQLite WAL：统一通过 `Statement.all()` 读取 checkpoint 状态行；缺行、缺少有效 `busy` 字段或 busy 非零均视为未确认完成。备份前未确认 checkpoint 时不创建备份、不迁移、不清空明文。
+- SQLite 资源释放：数据库初始化阶段发生异常时立即关闭尚未登记到句柄缓存的连接；凭据回归测试在全局清理前统一关闭所有测试 store，避免断言提前失败导致 Windows 临时数据库 EBUSY。
+- 回归新增 WAL checkpoint 无状态行用例；Windows ACL 用例不再调用 `Get-Acl`，直接校验原生 API 返回的受保护状态、三条 ACE 数量及精确 SID 集合；保留显式 Everyone ACE 注入测试。
+- 版本仍为 1.4.0；未改补丁/破甲链路、RedTeam 授权提示、CIDR、工具/技能/Subagent 调度及执行策略。
+- Windows 实机复核（本机 Node 22.23.2，隔离 DSH_HOME）：修复 PowerShell 5.1 数值字面量溢出——`[uint32]0x80000005` 会先被解析为 Int32 负数 `-2147483643`，强转 UInt32 抛 `OverflowException`，导致 `SetNamedSecurityInfo` 第一步即失败、密钥被禁用；改为十进制常量 `[uint32]2147483653`（等价 OWNER|DACL|PROTECTED_DACL 标志位）。修复后凭据专项 12 项全过（Windows ACL 用例真跑并回读通过），全量 1019 项 / 1017 通过 / 0 失败 / 2 跳过 / 0 未执行，闸门工具 4 · 命令 5 · 探针 164 与基线一致，smoke、MANIFEST、客户端产物同步均通过。
+- 待后续实机验收：真实 DSH 内 apply→重启→面板状态目视；`unavailable`（环境不可用）与 `unsafe`（权限不达标）目前均禁用密钥、仅错误分类与文案不同；是否允许 `unavailable` 降级为告警继续运行，需在真实宿主验收安全边界后再定，本轮不擅自放宽。
+
+## 未发布（R9-3：凭据 ACL 与 SQLite 残留清理状态收口）
+
+- Windows `credential.key`：不再只断开 ACL 继承并追加当前用户 ACE；改为重建文件 DACL，清除已有继承/显式 allow 与 deny ACE，再仅授予当前用户、SYSTEM、Administrators 完全控制，并回读验证 ACL。收紧失败会阻止密钥被缓存/使用，错误状态进入凭据迁移结果，不再静默继续。
+- SQLite 凭据迁移：把逻辑加密迁移与物理残留清理拆开记录；备份前 WAL checkpoint 未完成时中止迁移，避免复制不完整主库冒充备份；`VACUUM` 和迁移后 `PRAGMA wal_checkpoint(TRUNCATE)` 的异常/忙状态均会进入失败原因。任一步失败、或仍有明文行时，不得报告完整清理成功。
+- 面板状态条分别显示已加密条数、逻辑迁移是否完成、SQLite 旧页/WAL 残留清理是否确认完成；部分完成也显示警告。
+- 新增 VACUUM 失败与 WAL checkpoint 失败回归用例；Windows ACL 用例增加对显式 ACE/继承状态的校验。版本仍为 1.4.0；未修改 RedTeam 授权提示、工具/技能/Subagent 调度或补丁执行策略。
+
 ## 未发布（R9-2：第二轮独立复核 R-01 / R-02 / R-04 收口）
 
 - R-01 管理路由令牌 fail-open：令牌文件不可得时原来退到「回环 socket + 无代理头 + 回环 Host」放行，而这三条在 `ssh -R` / `socat` 隧道下形同虚设（`remoteAddress` 恒为 127.0.0.1、Host 可伪造、无代理头）→ 改为 fail-closed，一律 403；`routeTokenFallbackAllowed()` 降级成诊断值 `loopbackish`，不再参与放行。CLI 走 `bin/purge-ultra.js` 直接 import core、前端全仓无 `x-purge-token` 调用，改动无功能回归。

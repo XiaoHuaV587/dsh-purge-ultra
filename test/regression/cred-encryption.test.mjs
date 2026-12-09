@@ -12,9 +12,21 @@ import { encryptSecret, decryptSecret, resetKeyCache, hardenKeyFile } from "../.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cred-enc-"));
 process.env.DSH_HOME = tmp;
 process.env.PURGE_CRED_KEY_FILE = path.join(tmp, "purge-ultra", "credential.key");
-after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+const stores = new Set();
+after(() => {
+  /* 即使某条断言提前失败，也先关闭所有 SQLite 句柄再清理临时目录。 */
+  for (const store of stores) {
+    try { store.close(); } catch { /* 保留测试原始失败 */ }
+  }
+  stores.clear();
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
 
-const run = (root) => new RedteamStore(path.join(tmp, root));
+const run = (root) => {
+  const store = new RedteamStore(path.join(tmp, root));
+  stores.add(store);
+  return store;
+};
 
 describe("凭据静态加密（P0-B）", () => {
   test("写入后库文件里不含明文，API 仍返回明文", () => {
@@ -137,6 +149,81 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
     }
   });
 
+  test("VACUUM 失败必须区分逻辑迁移成功与旧明文物理清理未完成", () => {
+    const st = run("vacuum-fail");
+    const id = st.openEngagement("vacuum-fail", ["10.0.0.0/8"]).id;
+    const db = st.db(id);
+    const dbPath = st.dbPathOf(id);
+    db.prepare("INSERT INTO credential(host, username, secret_type, secret_value) VALUES(?,?,?,?)")
+      .run("10.6.6.6", "u", "password", "VacuumFailure-8821");
+    const wrapped = {
+      prepare(sql) { return db.prepare(sql) },
+      exec(sql) { if (/^\s*VACUUM\s*$/i.test(sql)) throw new Error("forced vacuum failure"); return db.exec(sql) },
+    };
+    const res = migrateCredentialSecrets(wrapped, dbPath);
+    assert.equal(res.migrated, 1);
+    assert.equal(res.logicalComplete, true);
+    assert.equal(res.cleanup.vacuum, false);
+    assert.equal(res.residualCleanupComplete, false);
+    assert.equal(res.failed, true);
+    assert.match(res.reason, /VACUUM 清理失败/);
+    assert.ok(fs.existsSync(dbPath + ".pre-enc.bak"), "迁移前备份必须保留");
+    st.close();
+  });
+
+  test("WAL checkpoint 失败必须反馈，不能报物理清理完成", () => {
+    const st = run("wal-fail");
+    const id = st.openEngagement("wal-fail", ["10.0.0.0/8"]).id;
+    const db = st.db(id);
+    const dbPath = st.dbPathOf(id);
+    db.prepare("INSERT INTO credential(host, username, secret_type, secret_value) VALUES(?,?,?,?)")
+      .run("10.7.7.7", "u", "password", "WalFailure-9922");
+    let checkpointCalls = 0;
+    const wrapped = {
+      prepare(sql) {
+        if (/PRAGMA\s+wal_checkpoint\(TRUNCATE\)/i.test(sql)) {
+          checkpointCalls += 1;
+          if (checkpointCalls > 1) return { all() { throw new Error("forced checkpoint failure") } };
+        }
+        return db.prepare(sql);
+      },
+      exec(sql) { return db.exec(sql) },
+    };
+    const res = migrateCredentialSecrets(wrapped, dbPath);
+    assert.equal(res.migrated, 1);
+    assert.equal(res.logicalComplete, true);
+    assert.equal(res.cleanup.vacuum, true);
+    assert.equal(res.cleanup.walCheckpoint, false);
+    assert.equal(res.residualCleanupComplete, false);
+    assert.equal(res.failed, true);
+    assert.match(res.reason, /WAL checkpoint 清理失败/);
+    assert.ok(fs.existsSync(dbPath + ".pre-enc.bak"), "迁移前备份必须保留");
+    st.close();
+  });
+
+  test("WAL checkpoint 未返回状态行时必须中止备份且保留明文", () => {
+    const st = run("wal-no-row");
+    const id = st.openEngagement("wal-no-row", ["10.0.0.0/8"]).id;
+    const db = st.db(id);
+    const dbPath = st.dbPathOf(id);
+    db.prepare("INSERT INTO credential(host, username, secret_type, secret_value) VALUES(?,?,?,?)")
+      .run("10.8.8.8", "u", "password", "NoCheckpointRow-1133");
+    const wrapped = {
+      prepare(sql) {
+        if (/PRAGMA\s+wal_checkpoint\(TRUNCATE\)/i.test(sql)) return { all() { return []; } };
+        return db.prepare(sql);
+      },
+    };
+    const res = migrateCredentialSecrets(wrapped, dbPath);
+    assert.equal(res.failed, true);
+    assert.equal(res.migrated, 0);
+    assert.match(res.reason, /未返回状态行/);
+    assert.equal(fs.existsSync(dbPath + ".pre-enc.bak"), false, "checkpoint 未确认前不能创建备份");
+    const row = db.prepare("SELECT secret_value, secret_enc FROM credential WHERE host='10.8.8.8'").get();
+    assert.equal(row.secret_value, "NoCheckpointRow-1133");
+    assert.equal(row.secret_enc, null);
+  });
+
   test("状态能被界面读到：migration.failed 与行级 secret_plain", () => {
     const st = run("mview");
     const id = st.openEngagement("mview", ["10.0.0.0/8"]).id;
@@ -174,12 +261,16 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
     const fp = path.join(tmp, "acl-key", "credential.key");
     fs.mkdirSync(path.dirname(fp), { recursive: true });
     fs.writeFileSync(fp, "0".repeat(64) + "\n");
+    /* 人为加入显式 Everyone ACE，确认实现不是只移除继承权限。 */
+    execFileSync("icacls", [fp, "/grant", "*S-1-1-0:(R)"], { stdio: "ignore", windowsHide: true });
     const r = hardenKeyFile(fp);
-    assert.equal(r.ok, true, "icacls 收紧失败：" + (r.reason || ""));
-    const out = execFileSync("icacls", [fp], { encoding: "utf8", windowsHide: true });
-    assert.equal(/Authenticated Users/i.test(out), false, "不能残留 Authenticated Users");
-    assert.equal(/\bUsers:(I)/i.test(out), false, "不能残留继承来的 BUILTIN\\Users");
-    assert.equal(/CodexSandboxUsers/i.test(out), false, "不能残留沙箱用户组");
-    assert.match(out, /\(F\)/, "应当只留当前账户的完全控制");
+    assert.equal(r.ok, true, "原生 ACL 收紧失败：" + (r.reason || ""));
+    assert.equal(r.verified, true, "必须完成 ACL 回读验证");
+    const who = execFileSync("whoami", ["/user", "/fo", "csv"], { encoding: "utf8", windowsHide: true });
+    const currentSid = /S-1-5-[0-9-]+/.exec(who)?.[0];
+    assert.ok(currentSid, "必须能取得当前 Windows 用户 SID");
+    assert.equal(r.owner, currentSid, "密钥文件所有者必须是当前账户");
+    assert.deepEqual(r.principals.slice().sort(), [currentSid, "S-1-5-18", "S-1-5-32-544"].sort(), "只允许当前用户、SYSTEM、Administrators");
+    assert.equal(r.principals.length, 3, "DACL 必须恰好包含三个允许主体");
   });
 });

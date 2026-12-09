@@ -6090,15 +6090,15 @@ if (_armTimes.size > 64) {
           h('option', { value: 'false-positive' }, '误报'),
           h('option', { value: 'fixed' }, '已修复')))
 
-      /* 迁移状态条：失败必须红字直说「还是明文」，成功就说清已加密多少条 */
+      /* 迁移状态条：逻辑加密与 SQLite 旧明文物理清理分开报告，不能混成一个「成功」。 */
       const credMigBar = !credMig
         ? null
         : credMig.failed
           ? h('div', { style: { margin: '6px 10px 0', padding: '6px 8px', borderRadius: 6, fontSize: 12, lineHeight: 1.5, background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' } },
-              '凭据加密迁移失败（本次迁移 ' + (credMig.migrated || 0) + ' 条）：' + (credMig.reason || '未知原因') + ' —— 下面标「明文存盘」的条目仍以明文写在库里，请先修好密钥目录/权限再重启面板重试。')
+              '凭据迁移未全部完成：已加密 ' + (credMig.migrated || 0) + ' 条；逻辑迁移' + (credMig.logicalComplete ? '已完成' : '未完成，仍可能有明文行') + '；SQLite 旧明文清理' + (credMig.residualCleanupComplete ? '已完成' : '未确认完成（旧页/WAL 可能仍有残留）') + '。' + (credMig.reason || '请检查密钥权限与数据库清理状态；不要把本次结果视为完整清理成功。'))
           : credMig.migrated
             ? h('div', { style: { margin: '6px 10px 0', padding: '6px 8px', borderRadius: 6, fontSize: 12, background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0' } },
-                '已把 ' + credMig.migrated + ' 条凭据改为加密存储（AES-256-GCM；密钥 credential.key 在 ~/.dsh/purge-ultra，Windows 上已用 icacls 只留当前账户）')
+                '已把 ' + credMig.migrated + ' 条凭据改为加密存储（AES-256-GCM）；SQLite VACUUM 与 WAL checkpoint 均已完成。')
             : null
 
       const credSection = h('div', null,
