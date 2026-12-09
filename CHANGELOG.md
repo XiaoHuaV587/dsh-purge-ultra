@@ -1,3 +1,23 @@
+## 未发布（R9：本地体检提速 + Node 22 / Windows 脚本兼容）
+
+- 本地体检拆两段：`npm test` 改走 `scripts/test-local.mjs`（87 个回归文件并发，`refusal-eval.test.mjs` 单独跑），1010 项 0 失败；`npm run test:serial` 保留全串行给 CI，`.github/workflows/ci.yml` 两个 job 改走它。断言、用例、阈值一个字未改，只是换跑法。
+- Node 22 + Windows 下版本仓保存不可用：`lib/version-store.js`、`lib/version-container.js` 共 3 处 `fs.cpSync` 稳定抛 `EIO, Access is denied`，改用仓库自带 `lib/fs-copy.js` 逐文件复制（该模块注释本就是为绕这个坑写的）。宿主 0.2.3-alpha.2 自带 Node 24.22.3，不受影响；此项修的是本地 Node 22 体检与低版本环境。
+- Windows 上发版闸门跑不通：`scripts/release-gate.mjs` 用 `new URL(...).pathname` 拼出 `D:\D:\...` 直接 MODULE_NOT_FOUND；`scripts/verify-sendpath.mjs` 4 处、`scripts/verify-e2e.mjs` 1 处动态 `import(绝对路径)` 被 ESM 当成 `d:` scheme 报 `ERR_UNSUPPORTED_ESM_URL_SCHEME`。全部改 `fileURLToPath` / `pathToFileURL`，两个脚本已在 Windows 实跑通过。
+- 静态守卫补强：`.pathname` 检查从单参数写法扩到两参数写法，并新增「动态 import 不许传裸路径」，防止同类漏网。
+- 验收：Node 22（repo 内）1010 项 / 999 通过 / 0 失败 / 11 跳过；Node 24（解压包内）1010 项 / 999 通过 / 0 失败 / 11 跳过；跳过项均为环境限制（无宿主 dsh-tools、无 yaml 解析器、本机无符号链接权限）并逐条注明原因。自检 21/21、冒烟、安装安全 58/58、模块导入 113/113、发版闸门、端到端验证全部通过。
+
+## 未发布（R8 独立复核：A~E 安全缺陷修复，版本号待定）
+
+- A 管理路由令牌 fail-open：`requireRouteToken()` 在令牌文件不可读写时直接 `return true`（隧道/反代可借机调 `/apply`）→ 改为退回「本机 socket + 无代理头 + 回环 Host」三层判据，非本机直连一律 403。
+- B 凭据明文落库：`secret_value` 直接明文写 SQLite → 新增 `lib/redteam/cred-crypto.js`（AES-256-GCM，密钥在 `$DSH_HOME/purge-ultra/credential.key`，0600）。写入只存 `secret_enc`、明文列置 NULL；读取透明解密，面板/报告/智能体行为不变。老库首次打开自动迁移：先 WAL checkpoint 再整库备份 `.pre-enc.bak`，迁移后 VACUUM + checkpoint，把空闲页/WAL 里的旧明文一并擦掉。
+- C 网关无认证：`lib/gateway.js` 增加来源守卫（拒代理头、拒浏览器跨站 `Sec-Fetch-Site`、拒非本机 `Origin`），并支持可选令牌（`opts.token` / `DSH_PURGE_GATEWAY_TOKEN`）；不配置令牌时保持「客户端只改 baseUrl」的原用法。
+- D ZIP 解压资源耗尽：`lib/zip-extract.js` 在解压**之前**按中央目录检查条目数、声明总大小、单文件大小与压缩比（`preflight`，默认开），外部工具路径同样生效；解压后实测字节仍是第二道闸。
+- E Apply/Revert 并发互斥：`revertAll()` / `revertAllHosts()` 补齐 `acquireApplyLock()`，与 apply 共用同一把跨进程锁；`revertAllHosts` 在循环外持锁，用 `_lockHeld` 透传给内层。
+- 新增回归：`test/regression/cred-encryption.test.mjs`（6 项）、`test/regression/r8-security-fixes.test.mjs`（13 项）；`audit4-p1d` 的外部解压用例显式加 `preflight:false`，保留「解出后才检查」的原覆盖。
+- `scripts/regen-manifest.mjs` 排除 `out/`（构建产物此前会混进 MANIFEST）。
+- 本地隔离环境全量回归：1010 项 / 1008 通过 / 1 失败 / 1 跳过。唯一失败是「执行器超时」用时 5204ms（并发负载下的时序抖动），该文件单跑 79/80 通过、0 失败。
+- 未改 `package.json` 版本号、未提交、未推送：版本与发版由用户决定。
+
 ## 1.4.0（正式发布：从 alpha.14 转正）
 
 - 由 1.4.0-alpha.14 转正式版。本版相对 alpha.14 不改运行时行为，只补齐验收与源码/产物的同步缺口。

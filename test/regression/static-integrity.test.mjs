@@ -47,12 +47,18 @@ describe("静态完整性守卫", () => {
 
   test("没有脚本用 new URL(import.meta.url).pathname 解析自身路径", () => {
     const bad = [];
+    const badImport = [];
     for (const d of ["scripts", "lib", "bin"]) {
       for (const f of listCode(d)) {
-        if (/new URL\(import\.meta\.url\)\.pathname/.test(read(f))) bad.push(f);
+        const t = read(f);
+        /* v1.4.0-r9：两参数写法 new URL("./x.mjs", import.meta.url).pathname 同样要拦 */
+        if (/new URL\([^)]*import\.meta\.url\)\.pathname/.test(t)) bad.push(f);
+        /* v1.4.0-r9：动态 import 传裸路径在 Windows 上被当成 scheme 'd:'，必须 pathToFileURL */
+        if (/import\((?!pathToFileURL)(path\.join\(|ROOT\b|HERE\b|\w+Path\b)/.test(t)) badImport.push(f);
       }
     }
     assert.deepEqual(bad, []);
+    assert.deepEqual(badImport, []);
   });
 
   test("client 指向 /redteam/api 的 POST 全部带 CSRF 头", () => {

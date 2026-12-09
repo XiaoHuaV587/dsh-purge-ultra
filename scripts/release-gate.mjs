@@ -130,7 +130,9 @@ if (!lost.length && !gained.length) console.log("\n✓ 与基线一致，没有�
 let sendpathOk = false;
 try {
   const { execFileSync } = await import("node:child_process");
-  const out = execFileSync(process.execPath, [new URL("./verify-sendpath.mjs", import.meta.url).pathname], {
+  /* 必须走 fileURLToPath：Windows 下 URL.pathname 是 "/D:/..."，拼进 execFile
+     会变成 "D:\D:\..."，闸门直接 MODULE_NOT_FOUND。 */
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL("./verify-sendpath.mjs", import.meta.url))], {
     encoding: "utf8",
     timeout: 120000,
   });

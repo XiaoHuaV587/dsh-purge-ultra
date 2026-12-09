@@ -113,7 +113,8 @@
   "dshTargetMax": "0.2.2",
   "dshExperimentalUpTo": "0.2.3",
   "scripts": {
-    "test": "node scripts/run-with-base.mjs --test \"test/regression/*.test.mjs\"",
+    "test": "node scripts/test-local.mjs",
+    "test:serial": "node scripts/run-with-base.mjs --test --test-concurrency=1 \"test/regression/*.test.mjs\"",
     "test:smoke": "node test/smoke.mjs",
     "check": "node --check lib/index.js && node --check lib/core.js && node --check lib/redteam/ui.js && node --check install.mjs",
     "audit": "node scripts/audit.mjs",

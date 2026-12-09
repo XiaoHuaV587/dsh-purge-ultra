@@ -32,7 +32,7 @@ jobs:
       - name: Smoke test
         run: node test/smoke.mjs
       - name: Regression tests
-        run: npm test
+        run: npm run test:serial
       - name: Install safety
         run: node test/install-safety.mjs
       - name: Audit script self-check (help path)
@@ -64,7 +64,7 @@ jobs:
         run: node test/smoke.mjs
       - name: Regression tests
         shell: pwsh
-        run: npm test
+        run: npm run test:serial
       - name: Install safety
         shell: pwsh
         run: node test/install-safety.mjs

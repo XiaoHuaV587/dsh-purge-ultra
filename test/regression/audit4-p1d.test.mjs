@@ -44,7 +44,9 @@ test("zip：外部工具解出的体积超限 → 抛错并清空目录", async 
 
   const dest = path.join(stamp, "out");
   assert.throws(
-    () => extractZipArchive(zipPath, dest, ["tar"], { maxBytes: 1024 }),
+    /* preflight:false：这一条专测"外部工具解出后才发现超限"的兜底，跳过解压前预检；
+       解压前预检本身由 r8-security-fixes.test.mjs 覆盖。 */
+    () => extractZipArchive(zipPath, dest, ["tar"], { maxBytes: 1024, preflight: false }),
     /超过上限/,
     "外部工具解出的体积没有按 maxBytes 检查",
   );

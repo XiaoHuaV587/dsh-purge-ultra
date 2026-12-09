@@ -7,12 +7,15 @@
  * 这里复现宿主的真实形状，把"不许改宿主对象、不许抛到主流程"变成可断言的。
  */
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { requireMain } from "./_entry.mjs";
 
 requireMain(import.meta.url, "verify-sendpath.mjs");
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+/* 动态 import 必须给 file:// URL：Windows 下传 "D:\..." 会被当成 scheme 'd:'，
+   直接 ERR_UNSUPPORTED_ESM_URL_SCHEME，闸门在 Windows 上永远过不去。 */
+const loadLib = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 let fail = 0;
 const ok = (name, cond, detail = "") => {
   if (cond) console.log("  ✓ " + name);
@@ -29,7 +32,7 @@ const hostMsg = (n, role, text) => ({
 
 /* ── 1 · 装配层：section 注册后能产出文本，坏载荷不抛 ───────────────── */
 {
-  const { registerPromptSections } = await import(path.join(ROOT, "lib/index.js"));
+  const { registerPromptSections } = await loadLib("lib/index.js");
   const sections = [];
   const ctx = {
     systemPrompt: { section: (s) => { sections.push(s); return () => {}; }, ctx: null },
@@ -53,7 +56,7 @@ const hostMsg = (n, role, text) => ({
 
 /* ── 2 · pre-step：不许改宿主的 decision ──────────────────────────── */
 {
-  const { installRefusalWatchdog } = await import(path.join(ROOT, "lib/refusal-watchdog.js"));
+  const { installRefusalWatchdog } = await loadLib("lib/refusal-watchdog.js");
   const handlers = {};
   installRefusalWatchdog({ on: (ev, fn) => { handlers[ev] = fn; } }, {});
 
@@ -97,7 +100,7 @@ const hostMsg = (n, role, text) => ({
 
 /* ── 3 · pre-step：agent 缺 inject 时不崩、不改 decision ────────────── */
 {
-  const { installRefusalWatchdog } = await import(path.join(ROOT, "lib/refusal-watchdog.js"));
+  const { installRefusalWatchdog } = await loadLib("lib/refusal-watchdog.js");
   const handlers = {};
   installRefusalWatchdog({ on: (ev, fn) => { handlers[ev] = fn; } }, {});
   const decision = { kind: "enter", messages: [hostMsg(1, "user", "x")] };
@@ -112,7 +115,7 @@ const hostMsg = (n, role, text) => ({
 
 /* ── 4 · reject 决策必须原样放行 ──────────────────────────────────── */
 {
-  const { installRefusalWatchdog } = await import(path.join(ROOT, "lib/refusal-watchdog.js"));
+  const { installRefusalWatchdog } = await loadLib("lib/refusal-watchdog.js");
   const handlers = {};
   installRefusalWatchdog({ on: (ev, fn) => { handlers[ev] = fn; } }, {});
   const reject = { kind: "reject", messages: [] };

@@ -1089,17 +1089,24 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 }
 
 /* v1.0.70：脚本里不许用 new URL(import.meta.url).pathname —— 中文/空格路径会 %-encode
-   （install.mjs 与 probe-host 各踩过一次） */
+   （install.mjs 与 probe-host 各踩过一次）
+   v1.4.0-r9：正则同时覆盖两参数写法 new URL("./x.mjs", import.meta.url).pathname
+   （release-gate.mjs 就漏在这，Windows 上闸门永远 MODULE_NOT_FOUND） */
 {
   const dirs = ['scripts', 'lib', 'bin'];
   const bad = [];
+  const badImport = [];
   for (const d of dirs) {
     for (const f of fs.readdirSync(path.join(ROOT, d)).filter((n) => /\.(mjs|js)$/.test(n))) {
       const t = fs.readFileSync(path.join(ROOT, d, f), 'utf8');
-      if (/new URL\(import\.meta\.url\)\.pathname/.test(t)) bad.push(`${d}/${f}`);
+      if (/new URL\([^)]*import\.meta\.url\)\.pathname/.test(t)) bad.push(`${d}/${f}`);
+      /* v1.4.0-r9：动态 import 传裸路径在 Windows 上会被当成 scheme 'd:'，
+         必须 pathToFileURL。verify-sendpath / verify-e2e 就漏在这里。 */
+      if (/import\((?!pathToFileURL)(path\.join\(|ROOT\b|HERE\b|\w+Path\b)/.test(t)) badImport.push(`${d}/${f}`);
     }
   }
   eq('没有脚本用 .pathname 解析自身路径', bad.join(','), '');
+  eq('动态 import 没有传裸路径（必须 pathToFileURL）', badImport.join(','), '');
 }
 
 /* v1.0.69：启动自检 / prompt-dump / --force 明示 / asset-table 可复现 / 判分正则去噪 */

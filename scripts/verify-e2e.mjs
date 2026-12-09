@@ -10,7 +10,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import vm from "node:vm";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { requireMain } from "./_entry.mjs";
 
 requireMain(import.meta.url, "verify-e2e.mjs");
@@ -33,7 +33,8 @@ const services = {
 const pctx = { get: (n) => services[n], on() { return () => {}; }, effect(f) { try { f(); } catch { /* ignore */ } return () => {}; },
   inject(d, f) { const s = { ...pctx }; for (const x of (Array.isArray(d) ? d : [d])) s[x] = services[x]; try { f(s); } catch { /* ignore */ } return () => {}; },
   tools: services.tools, commands: services.commands, systemPrompt: services.systemPrompt, settings: services.settings };
-const mod = await import(path.join(ROOT, "lib/index.js"));
+/* Windows 下动态 import 必须 file:// URL，否则 "D:\..." 被当成 scheme 'd:' 直接报错 */
+const mod = await import(pathToFileURL(path.join(ROOT, "lib/index.js")).href);
 await mod.apply(pctx, {});
 ok("路由全部注册", Object.keys(routes).length >= 20, "实际 " + Object.keys(routes).length);
 
