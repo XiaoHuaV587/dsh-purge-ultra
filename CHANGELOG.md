@@ -1,3 +1,9 @@
+## 1.4.1（2026-12-10）
+
+- 人格占位长度门：`isKeepableUserOverride` 增加最小有效人格判据——规范化后不足 8 字符的占位/残片（`x`、`.`、`TODO`、`1234` 等）不再被当成用户手写人格永久保护，允许插件把内置默认刷回磁盘；8 字符以上的真实长短自定义稿仍保留。同时覆盖启动读盘同步与点应用框内稿两条路径；新增隔离 DSH_HOME 回归用例 5 条。
+- 随本版收口 R9-4：Windows 凭据密钥 ACL 改 advapi32 原生 Win32 调用并回读校验、区分 unsafe / unavailable；WAL checkpoint 未确认完成不备份、不迁移；清洗面板分组不再重复全局清洗进度行；修复 PowerShell 5.1 `[uint32]0x80000005` 数值字面量溢出导致 ACL 加固第一步失败。
+- 未改补丁/破甲链路、RedTeam 授权提示、CIDR、工具/技能/Subagent 调度及执行策略；版本 1.4.0 → 1.4.1。
+
 ## 未发布（R9-4：Windows ACL 实机回归修复候选）
 
 - Windows 密钥 ACL：移除对 `Microsoft.PowerShell.Security` 的 `Get-Acl` / `Set-Acl` 依赖，改用 `advapi32` 原生 Win32 ACL API 重建受保护 DACL；明确设置且回读验证仅有当前用户、SYSTEM、Administrators 三条 FullControl Allow ACE，不保留旧显式 ACE、deny ACE 或继承 ACE。
