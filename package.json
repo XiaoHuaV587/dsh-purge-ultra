@@ -45,6 +45,7 @@
     "LICENSE",
     "NOTICE.md",
     "MANIFEST.json",
+    "KNOWN-ISSUES.md",
     "INSTALL.md",
     ".gitignore",
     ".gitattributes",
