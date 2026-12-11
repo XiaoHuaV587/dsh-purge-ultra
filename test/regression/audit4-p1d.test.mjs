@@ -32,6 +32,10 @@ test("zip：measureTree 统计总字节与条目数", async () => {
 });
 
 test("zip：外部工具解出的体积超限 → 抛错并清空目录", async (t) => {
+  if (process.platform !== "win32") {
+    t.skip("该用例依赖 Windows 上的 Compress-Archive 与 tar 行为，非 Windows 跳过");
+    return;
+  }
   const { extractZipArchive } = await import(pathToFileURL(path.join(HERE, "lib/zip-extract.js")).href);
   const stamp = tmp();
   // 用系统工具造一个真 zip（内含 64KB 文件），再用外部 tar 解压，上限设 1KB
