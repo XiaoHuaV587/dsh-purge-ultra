@@ -8,6 +8,16 @@ import { execFileSync } from "node:child_process";
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "dshp-a4p1d-"));
+const PS_COMMAND = process.platform === "win32" ? "powershell.exe" : "pwsh";
+function powerShellAvailable() {
+  try {
+    execFileSync(PS_COMMAND, ["-NoProfile", "-Command", "$PSVersionTable.PSVersion"],
+      { stdio: "pipe", timeout: 5000, windowsHide: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /* ---------- P1-204 zip-extract：外部工具路径也要量上限 ---------- */
 test("zip：measureTree 统计总字节与条目数", async () => {
@@ -30,7 +40,7 @@ test("zip：外部工具解出的体积超限 → 抛错并清空目录", async 
   fs.writeFileSync(path.join(payload, "big.bin"), Buffer.alloc(64 * 1024, 7));
   const zipPath = path.join(stamp, "real.zip");
   try {
-    execFileSync("powershell", ["-NoProfile", "-Command",
+    execFileSync(PS_COMMAND, ["-NoProfile", "-Command",
       `Compress-Archive -Path '${path.join(payload, "*")}' -DestinationPath '${zipPath}' -Force`],
       { stdio: "pipe", timeout: 60000 });
   } catch (e) {
@@ -141,7 +151,7 @@ test("desktop：idle 换包优先走计划任务外部进程，失败再回退 d
   assert.match(idle, /child\.on\("error", failSpawn\)/);
 });
 
-test("desktop：计划任务 helper 参数合法，launcher 即使失败也清理旧任务", () => {
+test("desktop：计划任务 helper 参数合法，launcher 即使失败也清理旧任务", (t) => {
   const src = fs.readFileSync(path.join(HERE, "lib/desktop.js"), "utf8");
   const idle = src.slice(src.indexOf("export function scheduleAsarRenameWhenIdle"), src.indexOf("export function scheduleAsarSwapRestart"));
   assert.match(idle, /\$LockPath = \$\{psLiteral\(lock\)\}/);
@@ -155,11 +165,15 @@ test("desktop：计划任务 helper 参数合法，launcher 即使失败也清�
   const helperMatch = src.match(/const ASAR_RENAME_WHEN_IDLE_PS1 = (\[[\s\S]*?\])\.join\("\\r\\n"\);/);
   assert.ok(helperMatch, "提取不到 idle helper PowerShell 源码数组");
   const helperLines = eval(helperMatch[1]);
+  if (!powerShellAvailable()) {
+    t.skip("当前环境没有 PowerShell，跳过 helper PowerShell 解析检查");
+    return;
+  }
   const psPath = path.join(tmp(), "purge-ultra-helper.ps1");
   fs.writeFileSync(psPath, helperLines.join("\r\n"), "utf8");
   const escapedPsPath = psPath.replace(/'/g, "''");
   const errors = execFileSync(
-    "powershell.exe",
+    PS_COMMAND,
     ["-NoProfile", "-Command",
       `$errors = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('${escapedPsPath}', [ref]$null, [ref]$errors); $errors.Count`],
     { encoding: "utf8", windowsHide: true, timeout: 10000 },

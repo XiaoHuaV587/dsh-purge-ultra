@@ -286,7 +286,7 @@
     "test/regression/audit4-p1.test.mjs": "bcf43ee1c96d80f9a4d5bde6f670230228431ed0c79cab791b3b053ce06225a8",
     "test/regression/audit4-p1b.test.mjs": "9ead89800c2bb1a8d15849ebf5cc68eea91737635c5c76f954b5aa23b58db610",
     "test/regression/audit4-p1c.test.mjs": "7cbc1fd7a1158a64de4c6bb48a39f30ead4f215b4c59ce0d06713a374ba24d7d",
-    "test/regression/audit4-p1d.test.mjs": "72afcfa5b5aff7fea9bd6ecbb8506abd9c97a9cf797b04d0cbcf4630ca629dcc",
+    "test/regression/audit4-p1d.test.mjs": "0a7fe3b4c3e0e6585b9c8d1675363992a222aa2e60f933a91c7a7ee5674fb1e7",
     "test/regression/audit4-p1e.test.mjs": "765c8da7a6b56e240552341b19d5f7f90eb1180c005412388930ccac14203481",
     "test/regression/audit4-p1f.test.mjs": "e9718f23071622b70da83bb4fb83fe586d3494603ed07f8c1c4300a3a7174fb2",
     "test/regression/audit4-p1g.test.mjs": "7cc07966e5d045be0a22a29d233ebeb4e84bb93b28f0e88add184d2c06b75d45",
