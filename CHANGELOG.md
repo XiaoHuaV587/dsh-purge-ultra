@@ -1,3 +1,12 @@
+## 1.4.2（2026-12-11）
+
+- sealed-asar 重新应用兜底：profile/aiBase 先命中时，若按 aiBase 反推 sealed handoff 为空，再通过 discover 模式定位官方桌面宿主；普通非 discover 的 web/profile CLI 仍不会被引导去触碰旁边安装的桌面宿主。
+- Windows 计划任务换包加固：任务名、helper 路径、宿主 asar/exe/lock 均按 PowerShell 单引号字面量生成，避免路径中的 `$(...)` 被当作表达式；计划任务只引用 TEMP 下的 helper 脚本，活动路径不再生成额外 launcher PowerShell；helper 在成功换包、超时、官方重启标志提前退出、asar 已不存在等分支清理计划任务和自身脚本。
+- 悬浮球交互收口：单击打开清洗页，长按或右键打开演练台，拖动保留；长按触发演练台前先消费浏览器补发的 click，避免松手后又被当成单击打开清洗页。
+- 只读体检降级：显式 `DSH_BASE` 无效时 `/purge-ultra/insight` 不再整体 500，改为保留 UI 分段、返回空状态和 `state_error`；CLI 应用/回滚等严格路径仍保持显式宿主校验。
+- GPT 二次复核回归覆盖 PowerShell 特殊字符路径、profile-first sealed handoff discover 兜底、helper 临时文件清理；本地全量回归、`verify:all` 与发布闸门通过。
+- 版本 1.4.1 → 1.4.2；未改补丁/破甲链路、RedTeam 授权提示、工具/技能/Subagent 调度及执行策略。
+
 ## 1.4.1（2026-12-10）
 
 - 人格占位长度门：`isKeepableUserOverride` 增加最小有效人格判据——规范化后不足 8 字符的占位/残片（`x`、`.`、`TODO`、`1234` 等）不再被当成用户手写人格永久保护，允许插件把内置默认刷回磁盘；8 字符以上的真实长短自定义稿仍保留。同时覆盖启动读盘同步与点应用框内稿两条路径；新增隔离 DSH_HOME 回归用例 5 条。

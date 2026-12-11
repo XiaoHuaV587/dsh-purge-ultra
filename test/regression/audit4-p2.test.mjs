@@ -133,9 +133,46 @@ test("P2 得分面板：默认 summary 带 countedHits，不会显示 undefined 
   assert.ok(has(src("client.js"), "pointCount: 0, hitPointCount: 0, hitCount: 0, countedHits: 0"), "默认 summary 缺 countedHits");
 });
 
-test("P2 猫爪：长按打开清洗页后，松手那次 click 要被消费掉", () => {
+test("P2 猫爪：长按打开演练台后，松手那次 click 要被消费掉", () => {
   const text = src("client.js");
-  before(text, "swiped.current = true;", "openClean();", "长按分支必须先把 click 标记为已消费");
+  const launcher = sliceFrom(text, "function PurgeLauncher() {", 9000);
+  const holdStart = launcher.indexOf("hold.current = setTimeout(");
+  const holdEnd = launcher.indexOf("}, 650);", holdStart);
+  const hold = launcher.slice(holdStart, holdEnd + 8);
+  assert.ok(holdStart > 0 && holdEnd > holdStart, "找不到长按定时器分支");
+  before(hold, "swiped.current = true;", 'requestDrill("tab");', "长按分支必须先把 click 标记为已消费，再触发演练台");
+});
+
+test("P2 猫爪：单击固定打开清洗页，不再切换到演练台或收起面板", () => {
+  const text = src("client.js");
+  const launcher = sliceFrom(text, "function PurgeLauncher() {", 9000);
+  const clickStart = launcher.indexOf("const clickHandlers = {");
+  const clickEnd = launcher.indexOf("onContextMenu:", clickStart);
+  const click = launcher.slice(clickStart, clickEnd);
+  assert.ok(clickStart > 0 && clickEnd > clickStart, "找不到单击分支边界");
+  assert.ok(has(click, "openClean();"), "单击分支必须调用清洗页入口");
+  assert.ok(!has(click, 'requestDrill("tab");'), "单击不能触发演练台");
+  assert.ok(!has(click, "if (st.open) setDock({ open: false"), "单击不能再沿用旧的面板 toggle 行为");
+});
+
+test("P2 猫爪：右键作为长按等价动作打开演练台", () => {
+  const text = src("client.js");
+  const launcher = sliceFrom(text, "function PurgeLauncher() {", 9000);
+  const menuStart = launcher.indexOf("onContextMenu: (e) => {");
+  const menuEnd = launcher.indexOf("onDoubleClick:", menuStart);
+  const menu = launcher.slice(menuStart, menuEnd);
+  assert.ok(menuStart > 0 && menuEnd > menuStart, "找不到右键分支边界");
+  assert.ok(has(menu, 'requestDrill("tab");'), "右键必须打开演练台");
+  assert.ok(!has(menu, "openClean();"), "右键不能再打开清洗页");
+});
+
+test("P2 猫爪：安装完成提示和安装文档必须与新映射一致", () => {
+  const install = src("install.mjs");
+  const installDoc = src("INSTALL.md");
+  assert.ok(has(install, "单击打开清洗页，长按或右键打开演练台。"), "install.mjs 完成提示仍是旧映射");
+  assert.ok(!has(install, "单击开关面板"), "install.mjs 仍残留旧的面板开关文案");
+  assert.ok(!has(install, "长按或右键开清洗页"), "install.mjs 仍残留旧的右键/长按清洗文案");
+  assert.ok(has(installDoc, "单击打开清洗页，长按或右键打开演练台"), "INSTALL.md 仍是旧映射");
 });
 
 test("P2 首页 chip：只有显式存 \"1\" 才显示（默认关）", () => {

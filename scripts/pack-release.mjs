@@ -50,13 +50,24 @@ function listFiles() {
   const hasGit = fs.existsSync(path.join(ROOT, ".git"));
   if (hasGit) {
     try {
-      const out = execFileSync("git", ["-C", ROOT, "ls-files"], {
-        encoding: "utf8",
-        windowsHide: true,
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      const files = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      return files.filter((rel) => !isDenied(rel));
+      const [tracked, untracked] = [
+        execFileSync("git", ["-C", ROOT, "ls-files"], {
+          encoding: "utf8",
+          windowsHide: true,
+          stdio: ["ignore", "pipe", "pipe"],
+        }),
+        execFileSync("git", ["-C", ROOT, "ls-files", "--others", "--exclude-standard"], {
+          encoding: "utf8",
+          windowsHide: true,
+          stdio: ["ignore", "pipe", "pipe"],
+        }),
+      ];
+      const files = [tracked, untracked]
+        .join("\n")
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return [...new Set(files)].filter((rel) => !isDenied(rel));
     } catch (e) {
       console.warn("git ls-files 失败，退回目录遍历：", String(e && e.message || e));
     }

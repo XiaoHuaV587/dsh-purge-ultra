@@ -332,6 +332,7 @@ async function main() {
   --doctor               一键体检：宿主形态 / 状态目录 / 锁 / 备份 / 注入 / 原文未命中
     --deep               加运行层：读运行时快照，核对会话预设与权限拒绝（只读）
   --apply                应用全部清洗（提示词 + 代码 + shim + override）
+                         密封官方包（resources/app.asar 还在）：插件面板点「重新应用」完成解包换包
   --verify               只核对注入是否在位（不改任何文件）
   --revert               回滚补丁（只回滚 --ai-base 指定的那一份宿主）
   --restore --list                 列出历史备份批次（最新在前）

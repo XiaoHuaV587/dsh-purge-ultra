@@ -128,6 +128,45 @@ test("desktop：pidAlive 对自己 pid 为真、对已不存在 pid 为假", () 
   assert.equal(pidAlive(999999), false);
 });
 
+test("desktop：idle 换包优先走计划任务外部进程，失败再回退 detached PowerShell", () => {
+  const src = fs.readFileSync(path.join(HERE, "lib/desktop.js"), "utf8");
+  const idle = src.slice(src.indexOf("export function scheduleAsarRenameWhenIdle"), src.indexOf("export function scheduleAsarSwapRestart"));
+  assert.match(idle, /schtasks\.exe/);
+  assert.match(idle, /\/Create/);
+  assert.match(idle, /\/Run/);
+  assert.match(idle, /PurgeUltraAsarSwap-/);
+  assert.match(idle, /renameResult\.engine = "task-scheduler"/);
+  assert.match(idle, /let taskRegistered = false/);
+  assert.match(idle, /if \(!taskRegistered\)/);
+  assert.match(idle, /child\.on\("error", failSpawn\)/);
+});
+
+test("desktop：计划任务 helper 参数合法，launcher 即使失败也清理旧任务", () => {
+  const src = fs.readFileSync(path.join(HERE, "lib/desktop.js"), "utf8");
+  const idle = src.slice(src.indexOf("export function scheduleAsarRenameWhenIdle"), src.indexOf("export function scheduleAsarSwapRestart"));
+  assert.match(idle, /\$LockPath = \$\{psLiteral\(lock\)\}/);
+  assert.match(src, /function cleanupLegacyIdleSwapTasks\(\)/);
+  assert.match(idle, /cleanupLegacyIdleSwapTasks\(\)/);
+  assert.match(idle, /\$TaskName = \$\{psLiteral\(taskName\)\}/);
+  assert.match(idle, /\$AsarPath = \$\{psLiteral\(asar\)\}/);
+  assert.match(idle, /const action = `powershell\.exe -NoProfile -ExecutionPolicy Bypass -File "\$\{script\}"`/);
+  assert.ok(!/const launcher =/.test(idle), "仍在生成第二个 launcher PowerShell 临时文件");
+
+  const helperMatch = src.match(/const ASAR_RENAME_WHEN_IDLE_PS1 = (\[[\s\S]*?\])\.join\("\\r\\n"\);/);
+  assert.ok(helperMatch, "提取不到 idle helper PowerShell 源码数组");
+  const helperLines = eval(helperMatch[1]);
+  const psPath = path.join(tmp(), "purge-ultra-helper.ps1");
+  fs.writeFileSync(psPath, helperLines.join("\r\n"), "utf8");
+  const escapedPsPath = psPath.replace(/'/g, "''");
+  const errors = execFileSync(
+    "powershell.exe",
+    ["-NoProfile", "-Command",
+      `$errors = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('${escapedPsPath}', [ref]$null, [ref]$errors); $errors.Count`],
+    { encoding: "utf8", windowsHide: true, timeout: 10000 },
+  ).trim();
+  assert.equal(errors, "0", "idle helper PowerShell 存在解析错误");
+});
+
 /* ---------- P1-1161 desktop：spawn 未确认就退出 ---------- */
 test("desktop：asar swap 要等子进程确认存活再 gracefulExit", () => {
   const src = fs.readFileSync(path.join(HERE, "lib/desktop.js"), "utf8");

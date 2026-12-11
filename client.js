@@ -9882,7 +9882,7 @@ if (_armTimes.size > 64) {
 			const t = useT();
 			const st = useDock();
 			/* 圆形猫爪悬浮入口：玻璃质感 + 旋转光环 + 呼吸光晕。
-			   单击开关面板 · 长按/右键进清洗 · 按住拖动可放到界面任意位置（位置记在 localStorage）。 */
+			   单击打开清洗页 · 长按/右键打开演练台 · 按住拖动可放到界面任意位置（位置记在 localStorage）。 */
 			const armed = st.armed !== false;
 			/* 单击优先打开宿主右栏；右栏不可用时回退到悬浮面板。 */
 			/* 传入当前会话 id：openRightPane 唯一调用点以前不传参，记进去的永远是 undefined。 */
@@ -9958,10 +9958,10 @@ if (_armTimes.size > 64) {
 					hold.current = null;
 					const d = drag.current;
 					if (d && !d.moved) {
-						/* 第 4 轮 P2：长按打开清洗页后，松手浏览器还会派发一次 click，
-						   260ms 后把刚打开的面板又 toggle 关掉。这里把这次 click 标成「已消费」。 */
+						/* 长按打开演练台后，松手浏览器还会派发一次 click；
+						   这里把这次 click 标成「已消费」，避免单击清洗逻辑紧接着覆盖长按动作。 */
 						swiped.current = true;
-						openClean();
+						requestDrill("tab");
 					}
 				}, 650);
 			};
@@ -10034,14 +10034,13 @@ if (_armTimes.size > 64) {
 					if (clickTimer.current) { window.clearTimeout(clickTimer.current); clickTimer.current = null; return; }
 					clickTimer.current = window.setTimeout(() => {
 						clickTimer.current = null;
-						/* 单击切换：关着就打开，开着就收起。 */
-						if (st.open) setDock({ open: false, authOpen: false, pending: "tab" });
-						else requestDrill("tab");
+						/* 单击固定打开清洗页；演练台只由长按/右键触发。 */
+						openClean();
 					}, 260);
 				},
 				onContextMenu: (e) => {
 					if (e && typeof e.preventDefault === "function") e.preventDefault();
-					openClean();
+					requestDrill("tab");
 				},
 				onDoubleClick: () => {
 					if (clickTimer.current) { window.clearTimeout(clickTimer.current); clickTimer.current = null; }
@@ -10058,7 +10057,7 @@ if (_armTimes.size > 64) {
 				h("ellipse", { className: "pad", cx: 50, cy: 27, rx: 5, ry: 7 }),
 				h("path", { className: "pad", d: "M32 31 C23 31 14 38 15 46 C16 53 24 56 32 56 C40 56 48 53 49 46 C50 38 41 31 32 31 Z" })
 			);
-			const tipText = (armed ? "已生效" : "未生效") + " · 单击开关面板，长按开清洗，按住可拖动";
+			const tipText = (armed ? "已生效" : "未生效") + " · 单击开清洗页，长按开演练台，按住可拖动";
 			return h("div", {
 				ref: anchorRef,
 				className: "dshp-paw-anchor",
@@ -10375,6 +10374,7 @@ if (_armTimes.size > 64) {
 			/* 体检页整体重排：页头 → 指标卡 → 分节卡片，块内长句一律降级成下一行小字折行。 */
 			const body = []
 			if (err) body.push(h("div", { key: "e", className: "dshp-iq-sec", style: { color: "#c0392b" } }, "读取失败：" + err))
+			if (data && data.state_error) body.push(h("div", { key: "state-error", className: "dshp-iq-sec", style: { color: "#b26a00" } }, "宿主状态降级：" + String(data.state_error).slice(0, 160)))
 
 			/* ── 页头：标题 + 生效徽章 + 目标一行 ── */
 			{

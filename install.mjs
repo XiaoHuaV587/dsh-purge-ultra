@@ -994,8 +994,10 @@ if (hostApp) {
   // asar 密封判定：补丁写到 resources/app，但 Electron 会优先读 app.asar
   const asar = path.resolve(hostApp.appDir, "..", "app.asar");
   if (fs.existsSync(asar)) {
-    warn("宿主 resources/app.asar 仍存在（Electron 会优先读它，补丁不会生效）。");
-    warn("装完后需要把它改名成 app.asar.bak 再重启，或走插件的 sealed-asar 流程。");
+    warn("");
+    warn("[注意] 宿主 resources/app.asar 仍存在：Electron 优先读它，当前补丁不会生效。");
+    warn("       装完重启宿主后，在插件面板点一次「重新应用」：会解开 asar、把它挪开，再按提示重启即生效。");
+    warn("       只有旧版本插件没有这个换包动作时，才需要手动把 app.asar 改名 app.asar.bak 后重启。");
   }
 } else {
   warn("没读到宿主 package.json，跳过版本校验（可加 --ai-base <path> 指定）。");
@@ -1334,7 +1336,7 @@ if (argBootstrap && DRY) {
 
   /* c) 还差的两步，明确写出来 */
   log("\n  还差两步（各一次）：");
-  log("    1) 演练台授权：界面里的猫爪 → 演练台 → 点「我已获得书面授权」过确认页");
+  log("    1) 演练台授权：长按猫爪 → 演练台 → 点「我已获得书面授权」过确认页");
   /* 第 4 轮 P2：以前漏了 HOME、只认 USERPROFILE，POSIX 上退化成相对 cwd 的 .dsh 读错位置。
      复用本文件 findHome() 得到的 HOME 常量。 */
   const envFile = path.join(process.env.DSH_HOME || HOME, ".env");
@@ -1344,4 +1346,4 @@ if (argBootstrap && DRY) {
 }
 
 log("\n完成。重启 dsh：界面里会出现一个猫爪悬浮按钮（整体发灰=注入没挂上）；");
-log("单击开关面板，长按或右键开清洗页。");
+log("单击打开清洗页，长按或右键打开演练台。");
