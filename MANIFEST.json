@@ -328,7 +328,7 @@
     "test/regression/hooks-deny.test.mjs": "b139b6b2663304a8b0b8b786703c38d9d926a71c526162bb641ad9c58962e883",
     "test/regression/http-write-guard.test.mjs": "d450931d385b2851dcfd1a32cc1cef859092d9ceb5d6c245da651324d02040c1",
     "test/regression/insight-invalid-base.test.mjs": "02fca3c5a4603ab552519fd123b2a8c0e1e1c82d3872c5f8c3366e2652b2ef03",
-    "test/regression/install-auto-sealed-swap.test.mjs": "be29566e6c8f8cb23354a62d2485431d6a8a8f61ee465b58a8cd9b901b439db6",
+    "test/regression/install-auto-sealed-swap.test.mjs": "c967863511c157ffd7712a2a292b26d045dade7b886143b57477f214c658a9ea",
     "test/regression/install-exclude.test.mjs": "bf2f8d62a2d564bdd26c393541cef6ad007cf5705e4f4dc680b6047be1809794",
     "test/regression/integration-core.test.mjs": "aa22955631bf6ce5bf88a74a273da84cdfe5a20b53f3991c4c0576cb69cc1076",
     "test/regression/integration-update.test.mjs": "72a2bfbe4819257fb17a1468e3bad3afc38cebe420d1bb1f57ca8695f97b1198",

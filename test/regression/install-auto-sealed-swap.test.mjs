@@ -70,7 +70,7 @@ test("idle 换包用锁时间和 exe 精确匹配判断抢跑，不再依赖 PID
   assert.doesNotMatch(sh, /kill -0 "\$waitpid"/);
 });
 
-test("POSIX host_pids 行为测试：真实宿主进程必须被匹配，不能恒返回空", (t) => {
+test("POSIX host_pids 行为测试：真实宿主进程必须被匹配，不能恒返回空", { skip: process.platform === "win32" }, (t) => {
   const desktop = read("lib/desktop.js");
   const shMatch = desktop.match(/const ASAR_RENAME_WHEN_IDLE_SH = (\[[\s\S]*?\])\.join\("\\n"\);/);
   assert.ok(shMatch, "提取不到 POSIX idle helper 源码数组");
