@@ -1,3 +1,15 @@
+## 1.4.3（2026-12-12）
+
+- 桌面出厂默认 `autoApplyOnStart: true`：安装并重启后自动补齐宿主补丁；`postPromptEnabled`、`autoContinue`、`hooksDenyBypass` 和自动更新仍保持默认关闭。
+- sealed `app.asar` 的 idle 换包排队改为按锁创建时间和进程启动时间判断抢跑，不再把宿主 PID 存活作为唯一信号；安装器、宿主内 Apply、启动自愈和面板 Apply 走同一套排队语义。
+- POSIX idle helper 去掉 `pkill -f` 宽匹配：按可执行文件真实路径精确匹配，并排除 helper 自身与父进程；`/proc/<pid>/exe` 不可读或解析为空时回落 comm 比对；抢跑判断改用进程绝对启动时间，只终止晚于锁创建时间、且启动未超过 10 秒的实例，避免误杀锁创建前已正常运行的宿主。
+- 插件内启动自愈和自动应用路径不再直改 `app.asar`，统一 `idleOnly` 排队给 idle helper；返回状态明确标注下次启动生效，避免把排队或改名误报成本次会话已经换包完成。
+- 删除启动自愈里已恒假的 sealed reapply 条件，并同步修正过期注释；README 示例不再把 `autoApplyOnStart` 写死为 `false`。
+- 锁文件陈旧阈值收紧到 2000 秒；helper 正常完成、超时或 asar 已不存在时仍清理锁文件。
+- `GATE_DOWNGRADE` / `UPDATE_NOT_STARTED` 回归包改为 Node 内置 STORE zip 现场构造，不再依赖 `python3`，避免解释器缺失时静默跳过断言。
+- 已知限制：macOS 宿主探测与 `etimes` 兼容、显式 `--ai-base` 多宿主/便携版覆盖、POSIX helper 临时脚本清理和解包 stamp 等小项排入后续版本；本版未改补丁/破甲链路、RedTeam 授权提示、工具/技能/Subagent 调度及执行策略。
+- 版本 1.4.2 → 1.4.3。
+
 ## 1.4.2（2026-12-11）
 
 - sealed-asar 重新应用兜底：profile/aiBase 先命中时，若按 aiBase 反推 sealed handoff 为空，再通过 discover 模式定位官方桌面宿主；普通非 discover 的 web/profile CLI 仍不会被引导去触碰旁边安装的桌面宿主。

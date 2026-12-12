@@ -72,9 +72,12 @@ describe("手机满血默认值", () => {
 describe("resolvePluginConfig 配置合并（P1/P7）", () => {
   const mobileKeys = ["autoApplyOnStart", "postPromptEnabled", "autoContinue", "hooksDenyBypass"];
 
-  test("桌面：四个平台开关全部保守 false", () => {
+  test("桌面：自动补丁默认开启，常驻约束/续写/审批旁路仍保守 false", () => {
     const cfg = resolvePluginConfig({}, false);
-    for (const k of mobileKeys) assert.equal(cfg[k], false);
+    assert.equal(cfg.autoApplyOnStart, true);
+    for (const k of ["postPromptEnabled", "autoContinue", "hooksDenyBypass"]) {
+      assert.equal(cfg[k], false);
+    }
   });
 
   test("手机：未声明时四个开关取满血 true", () => {

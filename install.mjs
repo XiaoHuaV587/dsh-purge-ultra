@@ -1250,12 +1250,33 @@ if (DRY) {
   warn("找到后加参数：node install.mjs --ai-base \"该路径\"");
   warn("或设环境变量 DSH_AI_BASE；插件已装好，补丁也可以之后在界面里点「应用」");
 } else {
+  let sealedHandoff = null;
+  try {
+    sealedHandoff = core.resolveSealedDesktopHandoff({ discover: true, aiBase });
+  } catch { sealedHandoff = null; }
+  if (sealedHandoff && core.desktopAsarStillSealed({ handoff: sealedHandoff, aiBase })) {
+    try {
+      const opened = await core.openSealedDesktopHost({ handoff: sealedHandoff, discover: true, forApply: true });
+      if (opened.aiBase) aiBase = opened.aiBase;
+    } catch (e) {
+      warn(`密封宿主解包准备失败：${e.message}；继续按已探测目录打补丁`);
+    }
+  }
   log(`宿主包目录 ${aiBase}`);
   try {
     const report = await core.applyPatches(aiBase, core.ALL_PATCHES, {});
     const rows = Array.isArray(report) ? report : (report.rows || []);
     const cnt = (st) => rows.filter((r) => r.status === st).length;
     done(`补丁：${cnt("applied")} 写入 / ${cnt("already")} 已是 / ${cnt("skipped") + cnt("na")} 本版不适用`);
+    try {
+      if (sealedHandoff && core.desktopAsarStillSealed({ handoff: sealedHandoff, aiBase })) {
+        const swapped = core.scheduleSealedDesktopRestart(sealedHandoff);
+        if (swapped?.pending) done("密封包：已后台排队，宿主退出后自动挪开 app.asar 并重启");
+        else if (swapped?.renamed) done("密封包：app.asar 已挪到备份目录，下次启动走解包目录");
+      }
+    } catch (e) {
+      warn(`密封包后台换包排队失败：${e.message}`);
+    }
     const bad = rows.filter((r) => r.status === "pattern_not_found" || r.status === "missing_file");
     if (bad.length) warn("没落地（不影响启动）：" + bad.map((r) => r.patch_id).join(","));
     /* 只有**真的写盘失败**才算安装失败。partial 是"多文件补丁落地了一部分"

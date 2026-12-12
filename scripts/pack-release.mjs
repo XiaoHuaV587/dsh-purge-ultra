@@ -14,12 +14,14 @@ requireMain(import.meta.url, "scripts/pack-release.mjs");
  * 用法：node scripts/pack-release.mjs [--out dist] [--scan-only]
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { isInstallExcluded } from "../lib/install-exclude.js";
+import { extractZipBuffer, listZipEntries } from "../lib/zip-extract.js";
 import { syncReadmeVersion } from "./sync-readme-version.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -171,27 +173,57 @@ function runScan(files) {
   }
 }
 
-function buildZip(files) {
+function buildZip(files, manifest) {
   const parts = [];
   const centrals = [];
   let offset = 0;
-  for (const rel of files) {
-    const buf = fs.readFileSync(path.join(ROOT, rel));
-    scanContent(rel, buf);
+  const addEntry = (rel, buf) => {
     const entry = zipFile(rel, buf);
     parts.push(entry.local, entry.body);
     entry.central.writeUInt32LE(offset, 42);
     centrals.push(entry.central);
     offset += entry.local.length + entry.body.length;
+  };
+  for (const rel of files) {
+    const buf = fs.readFileSync(path.join(ROOT, rel));
+    scanContent(rel, buf);
+    addEntry(rel, buf);
   }
+  addEntry("MANIFEST.json", fs.readFileSync(path.join(ROOT, "MANIFEST.json")));
   const centralBuf = Buffer.concat(centrals);
   const eocd = Buffer.alloc(22);
   eocd.writeUInt32LE(0x06054b50, 0);
-  eocd.writeUInt16LE(files.length, 8);
-  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt16LE(files.length + 1, 8);
+  eocd.writeUInt16LE(files.length + 1, 10);
   eocd.writeUInt32LE(centralBuf.length, 12);
   eocd.writeUInt32LE(offset, 16);
   return Buffer.concat([...parts, centralBuf, eocd]);
+}
+
+/** 打包后回读：条目数/文件名对齐，临时解包并逐文件 SHA-256 与 MANIFEST 对齐。 */
+function verifyZipReadback(zip, manifest, files) {
+  const strip = (name) => (name.startsWith(TOP_DIR + "/") ? name.slice(TOP_DIR.length + 1) : name);
+  const entries = listZipEntries(zip).map(strip).sort();
+  const expected = [...files, "MANIFEST.json"].sort();
+  if (entries.length !== expected.length || entries.some((entry, i) => entry !== expected[i])) {
+    throw new Error(`ZIP 回读条目不一致：期望 ${expected.length} 项，实际 ${entries.length} 项`);
+  }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "purge-ultra-pack-readback-"));
+  try {
+    extractZipBuffer(zip, tmp, { maxBytes: 512 * 1024 * 1024, maxEntries: 200000 });
+    for (const rel of files) {
+      const actual = createHash("sha256")
+        .update(fs.readFileSync(path.join(tmp, TOP_DIR, rel)))
+        .digest("hex");
+      if (actual !== manifest.files[rel]) throw new Error(`ZIP 回读哈希不一致：${rel}`);
+    }
+    const packagedManifest = JSON.parse(fs.readFileSync(path.join(tmp, TOP_DIR, "MANIFEST.json"), "utf8"));
+    if (packagedManifest.name !== manifest.name || packagedManifest.version !== manifest.version) {
+      throw new Error("ZIP 回读 MANIFEST 名称或版本不一致");
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 /* ---------- main ---------- */
@@ -217,7 +249,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 // 统一 UTF-16 排序，与 rebuild-manifest/release 同键序，避免 git 与 readdir 口径产生无意义 diff。
-const files = listFiles().sort();
+const files = listFiles().sort().filter((rel) => rel !== "MANIFEST.json");
 if (!files.length) throw new Error("文件清单为空");
 
 // 只读扫描先跑（无论是否 scan-only），命中敏感串即抛错中止。
@@ -235,8 +267,9 @@ const manifest = buildManifest(files);
 fs.writeFileSync(path.join(ROOT, "MANIFEST.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
 console.log(`MANIFEST 已重建：${files.length} 个文件`);
 
-const zip = buildZip(files);
+const zip = buildZip(files, manifest);
+verifyZipReadback(zip, manifest, files);
 fs.mkdirSync(path.resolve(ROOT, args.out), { recursive: true });
 const zipPath = path.resolve(ROOT, args.out, `purge-ultra-${VERSION}.zip`);
 fs.writeFileSync(zipPath, zip);
-console.log(`已打包：${zipPath}（${files.length} 文件，${(zip.length / 1024 / 1024).toFixed(2)}MB）`);
+console.log(`已打包：${zipPath}（${files.length + 1} 文件，${(zip.length / 1024 / 1024).toFixed(2)}MB），回读哈希校验通过`);

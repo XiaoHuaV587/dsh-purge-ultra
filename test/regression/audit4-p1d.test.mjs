@@ -123,23 +123,16 @@ test("index：commitOverrideOnApply 失败必须 500 并中止", () => {
     "返回 500 之前已经继续往下清洗了");
 });
 
-/* ---------- P1-1036 desktop：锁够新 ≠ 脚本在跑 ---------- */
-test("desktop：rename-pending 锁按 pid 判活，旧格式一律当残留", () => {
+/* ---------- P1-1036 desktop：锁够新 ≠ 脚本在跑；不使用 PID 复用风险判活 ---------- */
+test("desktop：rename-pending 锁只按创建时间排队，旧格式一律当残留", () => {
   const src = fs.readFileSync(path.join(HERE, "lib/desktop.js"), "utf8");
-  assert.match(src, /function pidAlive\(pid\)/);
-  assert.match(src, /const ownerPid = Number\(lines\[1\]\)/);
-  assert.match(src, /\$\{Date\.now\(\)\} \$\{process\.pid\}/, "新锁没写 pid");
+  const idle = src.slice(src.indexOf("export function scheduleAsarRenameWhenIdle"), src.indexOf("export function scheduleAsarSwapRestart"));
+  assert.match(idle, /const lockTime = Date\.now\(\)/);
+  assert.match(idle, /`\$\{lockTime\}\\n`/, "新锁没写锁时间");
+  assert.match(idle, /age < 2000 \* 1000/);
+  assert.doesNotMatch(idle, /ownerPid|ownerAlive|pidAlive\(/);
   assert.ok(!/if \(age >= 0 && age < 30 \* 60 \* 1000\) return \{ pending: true, already: true \}/.test(src),
-    "仍然只看锁文件年龄");
-});
-
-test("desktop：pidAlive 对自己 pid 为真、对已不存在 pid 为假", () => {
-  const src = fs.readFileSync(path.join(HERE, "lib/desktop.js"), "utf8");
-  const m = /function pidAlive\(pid\) \{[\s\S]*?\n\}/.exec(src);
-  assert.ok(m, "提取不到 pidAlive 函数体");
-  const pidAlive = new Function("process", m[0] + "; return pidAlive;")(process);
-  assert.equal(pidAlive(process.pid), true);
-  assert.equal(pidAlive(999999), false);
+    "仍然使用旧 30 分钟阈值");
 });
 
 test("desktop：idle 换包优先走计划任务外部进程，失败再回退 detached PowerShell", () => {
