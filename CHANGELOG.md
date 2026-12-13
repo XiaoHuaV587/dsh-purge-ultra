@@ -1,4 +1,4 @@
-## 未发布（1.4.5 候选：供应链与打包卫生）
+## 1.4.5（2026-12-14）
 
 - Release 打包后为 ZIP 资产生成相邻 `.sha256` 侧车文件，并随 GitHub Release 一起上传；侧车兼容 GNU sha256sum 与 BSD `SHA256 (file) = hash` 格式。
 - 本地 `--update-from` 在解压前先检查相邻 `.sha256` 或显式传入的 `expectedSha256`：摘要不符、侧车格式错误或资产文件名不匹配时拒绝更新；没有侧车时仍由既有包内 MANIFEST 正反双向完整性校验兜底。
@@ -7,7 +7,9 @@
 - 新增源锁定与完整性纯函数的 JSDoc 类型契约；尚未在全仓启用 checkJs/TypeScript 严格类型检查，历史 `core.js`/`index.js` 体量和隐式 any 需要先按模块补契约，不能靠 suppressions 一次性压平。
 - `package.files` 移除 `scripts` 目录已经覆盖的重复单文件条目；历史 `UPGRADE-REPORT-1.4.0-alpha.*.md` 报告保留在仓库历史中，但不进入安装包、npm files 或发布 MANIFEST；回归约束根目录单文件条目必须已登记进 MANIFEST，避免 npm 打包裁掉安装校验需要的文件。
 - 复审收口：Git 更新路径先解析并校验远端 commit，再执行任何 fetch/checkout/reset；解析失败必须在 Git 目录变更前 fail-closed，Git reset 使用解析后的 commit SHA。历史报告排除回归改为合成路径校验安装口径，仅在源码仓库保留样本存在性检查，避免裁剪后的发布包内误跑仓库样本断言。
+- 候选分支远端 CI：Linux 覆盖率门槛、Windows serial、macOS 原生 `ps` 探测与 serial 均成功；本地隔离环境已验证本地更新包的 SHA-256、解包、MANIFEST 覆盖和旧版备份回退。真实 GitHub `ref → commit → 下载 → profile spec → stamp` 在线更新链路仍未做端到端实跑。
 - 未放松红队目标/网络范围门、锚点门、HTTP 写保护、hooks 拒绝或审计日志。
+- 版本 1.4.4 → 1.4.5。
 
 ## 1.4.4（2026-12-13）
 
