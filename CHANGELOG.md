@@ -1,3 +1,13 @@
+## 1.4.4（2026-12-13）
+
+- 批次 C 收口：补强宿主路径优先级、凭据格式/密钥独占生命周期、互斥锁与备份竞争边界，并保留旧数据兼容回归；未放松红队锚点门、目标/网络范围门、HTTP 写保护、hooks 拒绝或审计日志。
+- tar 详细列表解析兼容 bsdtar/BSD tar 的多列 owner/group 元数据，软链/硬链安全闸、条目数上限和解压体积上限保持不变。
+- POC 导入的允许根目录同时按真实路径归一，修复 macOS 临时目录 `/var` 与 `/private/var` 别名导致的路径误拒；路径逃逸检查仍以真实路径为准。
+- 安装器对 HOME、profile、源码目录和目标目录做既有路径归一，避免 macOS 临时目录软链把“正在运行的源码目录”误判成外部挂载点并被软链接管；运行目录仍只改名让位、不递归删除。
+- 回归样本按宿主平台识别 Node 二进制：Linux 为 ELF、Windows 为 PE、macOS 为 Mach-O，不再把 macOS 样本误断言为 ELF。
+- CI：Linux `check`、Windows `windows`、macOS `macos` 三个 job 均通过；发版能力闸门复核为工具 4、命令 5、探针 164，与基线一致，无能力降级。
+- 已知残留：BSD 仍无实机或托管 runner；K8 下游监听顺序、共享 `options` 一致性和重入语义缺少真实宿主证据。本版未改补丁/破甲链路、RedTeam 授权提示、工具/技能/Subagent 调度及执行策略；版本 1.4.3 → 1.4.4。
+
 ## 1.4.3（2026-12-12）
 
 - 桌面出厂默认 `autoApplyOnStart: true`：安装并重启后自动补齐宿主补丁；`postPromptEnabled`、`autoContinue`、`hooksDenyBypass` 和自动更新仍保持默认关闭。
