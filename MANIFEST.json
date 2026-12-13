@@ -45,7 +45,7 @@
     "docs/redteam-upstream-LICENSE": "153f23cd640e27a668e549556571bb99f49cfa3b9148fb5af8f44416b0d66a3d",
     "eslint.config.mjs": "14d0c10ebfcc40a45f333183a833a4799ef709631c8a4592946d2c71bb33ab9e",
     "install-for-ai.md": "76387aa3b29111731db39a9b93a679a33cc18676c601a8f964aad179f27ac099",
-    "install.mjs": "e614440e91b2dc32804d3dab1fe2fd46a47071de155fefc6940eb5ad429ba11f",
+    "install.mjs": "ae51329e0c1834ae5bcaba1cc0604f30a01746c339e6f215012401268a3a86ca",
     "install.ps1": "911ec4783925881082541417547e60523b2dcee91c901e4458c6ada86dd19ce2",
     "lib/asset-table.js": "fbef44ba6e4f2f2f18f5c540379e798bb1cc3b72970e9b2d83c50a0a6be49f1b",
     "lib/audit-log.js": "692c660035085ab95abddcc02d0c35da48c3dddfe6b70ff96cf00e2c52852356",

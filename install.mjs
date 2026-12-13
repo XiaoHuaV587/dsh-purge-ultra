@@ -39,7 +39,11 @@ process.on("uncaughtException", (e) => {
 import cryptoModule from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+const resolveExisting = (p) => {
+  const abs = path.resolve(String(p || ""));
+  try { return fs.realpathSync(abs); } catch { return abs; }
+};
+const HERE = resolveExisting(path.dirname(fileURLToPath(import.meta.url)));
 const PKG = "dsh-purge-ultra";
 /* M7（第 3 轮审查）：profile 的 package.json 必须原子写 —— 以前是裸 writeFileSync，
    断电/崩溃留半截 JSON，下次 --remove 连解析都过不了就直接中止。
@@ -378,7 +382,7 @@ function findHome() {
   return path.join(os.homedir(), ".dsh");
 }
 
-const HOME = findHome();
+const HOME = resolveExisting(findHome());
 const PLUGINS = path.join(HOME, "plugins");
 const DEST = path.join(PLUGINS, PKG);
 
@@ -532,7 +536,7 @@ function assertExplicitProfile() {
 }
 
 const P = pickProfile();
-const PROFILE = P.dir;
+const PROFILE = resolveExisting(P.dir);
 
 log(`DSH_HOME   ${HOME}`);
 log(`profile    ${P.name}  (${P.why})`);
@@ -570,7 +574,7 @@ function pruneOld(dir) {
 function copyDir(src, dst) {
   /* fn:copyDir-atomic —— 先拷到 dst.tmp，校验文件数，再把旧目录改名让位，最后 rename 就位。
      任何一步失败都不会留下"半残目录"，旧版本仍在*.old-<ts> 名下。 */
-  const a = path.resolve(src), b = path.resolve(dst);
+  const a = resolveExisting(src), b = resolveExisting(dst);
   if (a === b) return;
   if (b.startsWith(a + path.sep) || a.startsWith(b + path.sep)) {
     throw new Error("copyDir 拒绝执行：源与目标是嵌套关系（" + src + " ↔ " + dst + "）");
@@ -619,7 +623,7 @@ function copyDir(src, dst) {
 function link(src, dst) {
   /* 危险点：dst 可能就是"正在运行的那份源码"（从 node_modules/<pkg> 里跑安装器时）。
      这里绝不递归删除任何真目录：链接只 unlink，真目录改名让位，且同路径/嵌套直接拒绝。 */
-  const a = path.resolve(src), b = path.resolve(dst);
+  const a = resolveExisting(src), b = resolveExisting(dst);
   if (a === b) return;
   if (b.startsWith(a + path.sep) || a.startsWith(b + path.sep)) {
     throw new Error("link 拒绝执行：源与目标是嵌套关系（" + src + " ↔ " + dst + "）");
