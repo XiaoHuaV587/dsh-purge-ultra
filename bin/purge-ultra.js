@@ -962,8 +962,10 @@ async function main() {
     /* 第 4 轮 P2：这道门原来用 enumeratePatchAiBases() 的默认值（discover=false），
        而下面 revertAllHosts 内部走的是 discover=true。当宿主只能靠自动发现找到时，
        门判 0 → 整段回滚被跳过，却还 exit 0。口径必须与内部一致。 */
+    const revertLockRelease = core.acquireApplyLock();
+    try {
     if (state.ai_base || core.enumeratePatchAiBases({ discover: true }).length) {
-      const { reverted, errors, preservedUser = [], skipped = [] } = await core.revertAllHosts({ onlyAiBase: aiBaseArg || undefined });
+      const { reverted, errors, preservedUser = [], skipped = [] } = await core.revertAllHosts({ onlyAiBase: aiBaseArg || undefined, _lockHeld: true });
       revertErrors = errors || [];
       /* 被保护性跳过的文件（用户改过 / 无备份）也算"碰过宿主"：
          以前只数 reverted/errors，全部跳过时误报"指定的宿主不在可回滚清单里"。 */
@@ -1033,6 +1035,9 @@ async function main() {
           console.log("  ✓ 启动守卫标记已撤");
         }
       } catch { /* 标记不在就没事 */ }
+    }
+    } finally {
+      revertLockRelease();
     }
     console.log("");
     /* 有失败就不能说"完成"：用户会以为宿主已恢复，重启后才发现还是补丁态。

@@ -59,6 +59,15 @@ jobs:
       - name: Install dev deps
         shell: pwsh
         run: npm i --no-audit --no-fund
+      - name: Lint (no-undef)
+        shell: pwsh
+        run: npx eslint .
+      - name: Import all modules（F-01/F-09 这类只有真导入才炸）
+        shell: pwsh
+        run: node scripts/import-all.mjs
+      - name: Client bundle in sync
+        shell: pwsh
+        run: node scripts/build-client.mjs --check
       - name: Smoke test
         shell: pwsh
         run: node test/smoke.mjs
@@ -67,4 +76,38 @@ jobs:
         run: npm run test:serial
       - name: Install safety
         shell: pwsh
+        run: node test/install-safety.mjs
+
+  # macOS 没有个人实机时，用 GitHub 托管的真实 macOS runner 覆盖 ps、bundle 路径和退出路径。
+  # BSD 仍无托管 runner；残留覆盖风险在计划/报告中单独标注，不在本 job 中冒称通过。
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (pinned SHA)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 (pinned SHA)
+        with:
+          node-version: 24
+      - name: Syntax check
+        run: |
+          node --check lib/index.js
+          node --check lib/core.js
+          node --check lib/redteam/ui.js
+          node --check lib/redteam/index.js
+          node --check install.mjs
+          node --check scripts/audit.mjs
+      - name: Install dev deps
+        run: npm i --no-audit --no-fund
+      - name: Lint (no-undef)
+        run: npx eslint .
+      - name: Import all modules（F-01/F-09 这类只有真导入才炸）
+        run: node scripts/import-all.mjs
+      - name: Client bundle in sync
+        run: node scripts/build-client.mjs --check
+      - name: Smoke test
+        run: node test/smoke.mjs
+      - name: Native ps output probe
+        run: node test/regression/ps-native-output.test.mjs
+      - name: Regression tests
+        run: npm run test:serial
+      - name: Install safety
         run: node test/install-safety.mjs

@@ -4,8 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import { RedteamStore, migrateCredentialSecrets } from "../../lib/redteam/store-core.js";
-import { encryptSecret, decryptSecret, resetKeyCache, hardenKeyFile } from "../../lib/redteam/cred-crypto.js";
+import { encryptSecret, decryptSecret, isEncrypted, loadKey, resetKeyCache, hardenKeyFile } from "../../lib/redteam/cred-crypto.js";
 
 /* P0-B 回归：凭据落库必须是密文，读取必须透明还原明文。
    这组用例直接读 .db 文件字节——只看 API 返回是发现不了明文的。 */
@@ -44,7 +45,7 @@ describe("凭据静态加密（P0-B）", () => {
     const rows = st2.listCredentials(id);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].secret_value, secret, "面板/报告读到的仍是明文");
-    assert.ok(String(rows[0].secret_enc || "").startsWith("v1:"), "密文列应有 v1: 前缀");
+    assert.match(String(rows[0].secret_enc || ""), /^(v1:|pucred1:)/, "密文列应有旧或新密文标识");
     st2.close();
   });
 
@@ -94,9 +95,28 @@ describe("凭据静态加密（P0-B）", () => {
   test("加密/解密往返稳定，空值与重复加密不破坏格式", () => {
     assert.equal(encryptSecret(""), null);
     const once = encryptSecret("abc-123");
-    assert.ok(once.startsWith("v1:"));
+    assert.ok(once.startsWith("pucred1:"));
     assert.equal(decryptSecret(once), "abc-123");
     assert.equal(encryptSecret(once), once, "已是密文不能再套一层");
+  });
+
+  test("v1: 开头明文不再被误判；旧 v1 密文仍可读", () => {
+    const plain = "v1:plain-password";
+    assert.equal(isEncrypted(plain), false);
+    const enc = encryptSecret(plain);
+    assert.ok(enc.startsWith("pucred1:"));
+    assert.equal(decryptSecret(enc), plain);
+
+    const key = loadKey();
+    const legacy = "legacy-old-cipher";
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+    const ct = Buffer.concat([cipher.update(legacy, "utf8"), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    const oldBlob = "v1:" + [iv, tag, ct].map((b) => b.toString("base64")).join(":");
+    assert.equal(isEncrypted(oldBlob), true);
+    assert.equal(decryptSecret(oldBlob), legacy);
+    assert.equal(encryptSecret(oldBlob), oldBlob, "旧密文不能再套一层");
   });
 
   test("迁移函数是幂等的，重复调用不再改动数据", () => {
@@ -272,5 +292,95 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
     assert.equal(r.owner, currentSid, "密钥文件所有者必须是当前账户");
     assert.deepEqual(r.principals.slice().sort(), [currentSid, "S-1-5-18", "S-1-5-32-544"].sort(), "只允许当前用户、SYSTEM、Administrators");
     assert.equal(r.principals.length, 3, "DACL 必须恰好包含三个允许主体");
+  });
+
+  test("POSIX 已有密钥权限放宽后会被复查并纠正为 600", (t) => {
+    if (process.platform === "win32") {
+      t.skip("Windows 使用 ACL，这条 POSIX 权限用例不适用");
+      return;
+    }
+    const fp = process.env.PURGE_CRED_KEY_FILE;
+    fs.chmodSync(fp, 0o644);
+    resetKeyCache();
+    loadKey();
+    assert.equal(fs.statSync(fp).mode & 0o777, 0o600, "已有密钥权限必须被收紧到 600");
+  });
+
+  test("损坏密钥 fail-closed，不静默生成替代密钥", () => {
+    const fp = process.env.PURGE_CRED_KEY_FILE;
+    fs.writeFileSync(fp, "not-a-64-hex-key");
+    resetKeyCache();
+    assert.throws(() => loadKey(), /密钥不可用|格式不正确/);
+    resetKeyCache();
+  });
+
+  test("F01：密钥完整写入后才发布最终文件；陈旧临时文件清理，损坏最终密钥不被覆盖", () => {
+    const fp = process.env.PURGE_CRED_KEY_FILE;
+    const dir = path.dirname(fp);
+    fs.rmSync(fp, { force: true });
+    fs.mkdirSync(dir, { recursive: true });
+
+    const stale = path.join(dir, ".credential.key.tmp-stale");
+    fs.writeFileSync(stale, "stale");
+    const old = new Date(Date.now() - 10 * 60 * 1000);
+    fs.utimesSync(stale, old, old);
+
+    resetKeyCache();
+    const key = loadKey();
+    assert.ok(Buffer.isBuffer(key) && key.length === 32);
+    assert.equal(fs.readFileSync(fp, "utf8").trim().length, 64);
+    assert.ok(!fs.existsSync(stale));
+    assert.equal(fs.readdirSync(dir).some((name) => name.startsWith(".credential.key.tmp-")), false);
+
+    const garbage = "not-a-64-hex-key";
+    fs.writeFileSync(fp, garbage);
+    resetKeyCache();
+    assert.throws(() => loadKey(), /格式不正确|密钥不可用/);
+    assert.equal(fs.readFileSync(fp, "utf8"), garbage, "损坏最终密钥不能被静默替换成新密钥");
+
+    /* 恢复有效密钥，避免影响后续同进程用例。 */
+    fs.rmSync(fp, { force: true });
+    resetKeyCache();
+    loadKey();
+  });
+
+  test("F02：密钥缓存命中时仍复查并纠正 POSIX 权限", (t) => {
+    if (process.platform === "win32") {
+      t.skip("Windows 使用 ACL，POSIX 权限复查用例不适用");
+      return;
+    }
+    const fp = process.env.PURGE_CRED_KEY_FILE;
+    resetKeyCache();
+    loadKey();
+    fs.chmodSync(fp, 0o644);
+    loadKey(); /* 命中进程缓存，不应绕过权限复查。 */
+    assert.equal(fs.statSync(fp).mode & 0o777, 0o600);
+  });
+
+  test("F03：新密文 envelope 严格校验字段类型、Base64 规范和 AES-GCM 长度", () => {
+    const good = encryptSecret("strict-check");
+    const env = JSON.parse(good.slice("pucred1:".length));
+    const make = (patch) => {
+      const next = { ...env };
+      Object.assign(next, patch);
+      return "pucred1:" + JSON.stringify(next);
+    };
+
+    assert.equal(isEncrypted(good), true);
+    const badEnvelopes = [
+      make({ iv: 123 }),
+      make({ tag: null }),
+      make({ ct: "" }),
+      make({ iv: Buffer.alloc(16).toString("base64") }),
+      make({ tag: Buffer.alloc(12).toString("base64") }),
+      make({ iv: "@@@" }),
+      make({ v: 2 }),
+      "pucred1:[1,2,3]",
+      "pucred1:null",
+    ];
+    for (const bad of badEnvelopes) {
+      assert.equal(isEncrypted(bad), false, `畸形 envelope 不应被识别为密文：${bad}`);
+    }
+    assert.equal(decryptSecret(make({ tag: Buffer.alloc(16).toString("base64") })), null);
   });
 });

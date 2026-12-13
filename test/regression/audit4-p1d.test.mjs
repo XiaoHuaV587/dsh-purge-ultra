@@ -119,7 +119,7 @@ test("index：commitOverrideOnApply 失败必须 500 并中止", () => {
   const tail = block.slice(0, 700);
   assert.match(tail, /sendJson\(response, 500,/);
   assert.match(tail, /overrideWriteFailed: true/);
-  assert.ok(tail.indexOf("sendJson(response, 500,") < tail.indexOf("applyPatchesAllHosts"),
+  assert.ok(tail.indexOf("sendJson(response, 500,") < tail.indexOf("applyPatchesWithShims"),
     "返回 500 之前已经继续往下清洗了");
 });
 

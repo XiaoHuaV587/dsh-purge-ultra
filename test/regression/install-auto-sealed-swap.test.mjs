@@ -11,7 +11,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 test("install.mjs：补丁前打开密封宿主，补丁后排 idle 换包", () => {
   const src = read("install.mjs");
-  assert.match(src, /resolveSealedDesktopHandoff\(\{ discover: true, aiBase \}\)/);
+  assert.match(src, /resolveSealedDesktopHandoff\(\{ discover: true, aiBase, explicitAiBase: Boolean\(argAiBase\) \}\)/);
   assert.match(src, /openSealedDesktopHost\(\{ handoff: sealedHandoff, discover: true, forApply: true \}\)/);
   assert.match(src, /scheduleSealedDesktopRestart\(sealedHandoff\)/);
 });
@@ -40,7 +40,8 @@ test("桌面出厂只放开 autoApplyOnStart，深度介入项仍默认关闭", 
 test("idle 换包用锁时间和 exe 精确匹配判断抢跑，不再依赖 PID 存活", () => {
   const core = read("lib/core.js");
   assert.match(core, /export function scheduleSealedDesktopRestart\(handoff, options = \{\}\)/);
-  assert.match(core, /options\.idleOnly !== true/);
+  assert.match(core, /const hostRunning = desktop\.detectHostRunning/);
+  assert.match(core, /directRenameAllowed = hostRunning === false && options\.idleOnly !== true/);
   assert.match(core, /scheduleAsarRenameWhenIdle\(\{ exe: handoff\.exe, asar: handoff\.asar \}\)/);
 
   const desktop = read("lib/desktop.js");
@@ -63,11 +64,38 @@ test("idle 换包用锁时间和 exe 精确匹配判断抢跑，不再依赖 PID
   assert.ok(sh.includes("start_s=$((now_s - et))"));
   assert.ok(sh.includes('$start_s\\" -gt \\"$lock_s'));
   assert.ok(!sh.includes("lock_age"));
+  assert.match(sh, /stamp=\$\{6:-\}/);
+  assert.match(sh, /trap cleanup_idle_artifacts EXIT/);
+  assert.match(sh, /proc_age_sec\(\)/);
+  assert.match(sh, /etimes=/);
+  assert.match(sh, /etime=/);
   assert.match(sh, /readlink -f/);
   assert.match(sh, /\/proc\/\$p\/exe/);
+  assert.match(sh, /\/proc\/\$p\/comm/);
+  assert.match(sh, /\/proc\/\$p\/cmdline/);
+  assert.match(sh, /ucomm=/);
   assert.match(sh, /\$\$|PPID/);
   assert.doesNotMatch(sh, /pkill -f/);
   assert.doesNotMatch(sh, /kill -0 "\$waitpid"/);
+});
+
+test("restart-desktop：POSIX/macOS 进程探测兼容 comm、ucomm 和 command 字段", () => {
+  const src = read("lib/restart-desktop.js");
+  assert.match(src, /pid=,comm=,ucomm=,command=/);
+  assert.match(src, /from "\.\/ps-process\.js"/);
+  assert.match(src, /map\(parsePsRow\)/);
+  assert.match(src, /rowMatchesHost\(/);
+});
+
+test("解包 stamp 记录宿主路径、插件版本、时间和结果，失败结果会迫使下次重试", () => {
+  const core = read("lib/core.js");
+  assert.ok(core.includes("writeUnpackedAsarStamp(archive, {"));
+  assert.ok(core.includes('result: extracted ? "extracted" : "verified"'));
+  assert.ok(core.includes('result: "failed"'));
+  assert.ok(core.includes("sameInstallPath(recorded.exe, handoff.exe)"));
+
+  const extract = read("lib/extract-asar.js");
+  assert.match(extract, /recorded\.result && recorded\.result !== "ok"/);
 });
 
 test("POSIX host_pids 行为测试：真实宿主进程必须被匹配，不能恒返回空", { skip: process.platform === "win32" }, (t) => {

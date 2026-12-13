@@ -30,7 +30,7 @@ test("#21 内部日志：0600 + 不跟随软链 + 失败不影响主流程", () 
 });
 
 test("#22 scoped 回滚不再全局撤 shim", () => {
-  const block = between(idx, "if (!out.scoped) {", "} else {\n    out.shim = {};");
+  const block = between(idx, "if (!out.scoped) {", "} else {");
   assert.ok(block.includes("revertAllShims"), "shim 回滚必须在非 scoped 分支内");
   assert.ok(has(idx, "out.shim = {};"), "scoped 分支必须给空 shim");
 });
@@ -63,4 +63,18 @@ test("#25 /drill-grant POST 有 try/catch 兜底 500", () => {
   const block = between(idx, 'if (request.method === "POST") {\n            /* 第 4 轮 P2', "return;\n          }");
   assert.ok(block.includes("try {"), "必须包 try");
   assert.ok(block.includes("sendJson(response, 500, { ok: false, error:"), "必须有 500 兜底");
+});
+
+test("F04/F05：宿主与 shim 回滚同处卸载锁区间，锁由 finally 兜底释放", () => {
+  const uninstall = fs.readFileSync(path.join(ROOT, "lib", "uninstall.js"), "utf8");
+  const acquire = uninstall.indexOf("let uninstallLockRelease");
+  assert.ok(acquire > 0, "必须存在卸载锁句柄变量");
+  const finallyPos = uninstall.indexOf("} finally {", acquire);
+  assert.ok(finallyPos > acquire, "锁区间必须有 finally 兜底");
+  const lockedBody = uninstall.slice(acquire, finallyPos);
+  assert.match(lockedBody, /core\.revertAll\(/, "宿主补丁回滚必须在锁内");
+  assert.match(lockedBody, /core\.revertAllShims\(/, "shim 回滚必须在同一锁区间");
+  const finallyBody = uninstall.slice(finallyPos, uninstall.indexOf("}", uninstall.indexOf("uninstallLockRelease?.()", finallyPos)) + 1);
+  assert.match(finallyBody, /uninstallLockRelease\?\.\(\)/, "finally 必须释放锁");
+  assert.doesNotMatch(uninstall, /uninstallLockRelease\(\)|lockRelease\(\)/, "卸载流程不得再手动分散释放锁");
 });

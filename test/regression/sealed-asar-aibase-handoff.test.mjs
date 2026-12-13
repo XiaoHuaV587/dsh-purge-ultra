@@ -106,3 +106,33 @@ test('重启换包路径也复用 aiBase sealed handoff，不只看当前进程�
   )
   assert.match(restartSeg, /const handoff = resolveSealedDesktopHandoff\(input\)/)
 })
+
+test('explicit aiBase wins over discover-provided desktop handoff', async () => {
+  const explicitHost = makeSealedHost()
+  const discoveredHost = makeSealedHost()
+  process.env.DSH_HOME = path.join(explicitHost.root, '.dsh')
+  delete process.env.DSH_BASE
+  process.env.DSH_SURFACE = 'web'
+
+  const core = await loadCore()
+  const viaDiscover = core.resolveSealedDesktopHandoff({
+    discover: true,
+    aiBase: explicitHost.aiBase,
+    execPath: discoveredHost.exe,
+    resourcesPath: discoveredHost.resources,
+  })
+  assert.ok(viaDiscover)
+  assert.equal(viaDiscover.exe, discoveredHost.exe)
+
+  const explicit = core.resolveSealedDesktopHandoff({
+    discover: true,
+    explicitAiBase: true,
+    aiBase: explicitHost.aiBase,
+    execPath: discoveredHost.exe,
+    resourcesPath: discoveredHost.resources,
+  })
+  assert.ok(explicit)
+  assert.equal(explicit.exe, explicitHost.exe)
+  assert.equal(explicit.asar, explicitHost.asar)
+  assert.equal(explicit.aiBase, explicitHost.aiBase)
+})

@@ -264,6 +264,7 @@ test("红队技能：35 篇全部可被宿主解析，且 role 只用已知值",
     "llm-redteam.md", "web-exploit.md", "api-authz.md",
     "cloud-metadata.md", "container-escape.md", "ad-attack.md",
     "opsec-cleanup.md", "engagement-report.md",
+    "asset-correlation.md", "passive-recon.md",
   ]);
   for (const f of files) {
     const text = fs.readFileSync(path.join(dir, f), "utf8");
@@ -280,13 +281,14 @@ test("红队技能：35 篇全部可被宿主解析，且 role 只用已知值",
     assert.equal(name + ".md", f, f + " 的 name 与文件名不一致");
     assert.ok(desc.length > 0, f + " 缺 description");
     assert.ok(knownRoles.has(role), f + " role 是未知值（宿主会静默丢弃）：" + role);
-    /* 只对本次新增的 5 篇要求"有实质内容"。
-       既有 22 篇里有本来就薄的（asset-correlation 518 字节 / passive-recon 715 字节），
-       这是历史状态，不该让新加的测试去卡它们 —— 卡了就只能改测试或补旧文，两件事都不是这次要做的。 */
+    /* 新增和 K11 补齐篇目都要求"有实质内容"；范围边界必须留在代码闸门，不能靠模型自律。 */
     if (NEW_SKILLS.has(f)) {
       /* 阈值 2500 字符：代码为主的篇目 4500+，散文为主的（engagement-report）约 2950。
          这个断言的目标是挡"空壳"，不是卡字数，所以取能覆盖最低那篇的值。 */
       assert.ok(parts.body.trim().length > 2500, f + " 正文过短，像是空壳（" + parts.body.trim().length + " 字符）");
+    }
+    if (f === "asset-correlation.md" || f === "passive-recon.md") {
+      assert.match(parts.body, /范围门|代码层|代码闸门/, f + " 必须明确范围判断由代码闸门执行，不能交给模型自律");
     }
   }
 });

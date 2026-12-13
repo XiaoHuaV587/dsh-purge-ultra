@@ -50,10 +50,24 @@ const mkHome = (where) => {
   return { home, dest, prof };
 };
 const countFiles = (dir) => { let n = 0; const rec = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.isDirectory()) rec(path.join(d, e.name)); else n += 1; } }; try { rec(dir); } catch { return 0; } return n; };
-const runInstall = (home, fromDir, args) => {
+const runInstall = (home, fromDir, args, extraEnv = {}) => {
   try {
-    return { out: execFileSync(node, [path.join(fromDir, "install.mjs"), ...args], { encoding: "utf8", timeout: 180000, env: { ...process.env, DSH_HOME: home, DSH_PROFILE: "web" } }), code: 0 };
+    return { out: execFileSync(node, [path.join(fromDir, "install.mjs"), ...args], { encoding: "utf8", timeout: 180000, env: { ...process.env, DSH_HOME: home, DSH_PROFILE: "web", ...extraEnv } }), code: 0 };
   } catch (e) { return { out: String(e.stdout || "") + String(e.stderr || ""), code: e.status ?? -1 }; }
+};
+const regenerateManifest = (src) => {
+  const files = {};
+  const rec = (dir, rel = "") => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fp = path.join(dir, e.name);
+      const r = (rel ? rel + "/" : "") + e.name;
+      if (r === "MANIFEST.json" || /(^|\/)(\.git|node_modules)(\/|$)/.test(r)) continue;
+      if (e.isDirectory()) { rec(fp, r); continue; }
+      files[r] = crypto.createHash("sha256").update(fs.readFileSync(fp)).digest("hex");
+    }
+  };
+  rec(src);
+  fs.writeFileSync(path.join(src, "MANIFEST.json"), JSON.stringify({ name: "dsh-purge-ultra", version: JSON.parse(fs.readFileSync(path.join(src, "package.json"), "utf8")).version, files }, null, 2) + "\n");
 };
 
 console.log("安装器安全回归");
@@ -409,6 +423,48 @@ const mkFresh = () => {
   ok("⑲ 正确组合 --remove --purge 放行", r7.code === 0, `exit=${r7.code}`);
   const r8 = runInstall(home, src, ["--profile", "web", "--bootstrap", "--no-toolkit", "--force", "--dry-run"]);
   ok("⑲ 正确组合 --bootstrap --no-toolkit 放行", r8.code === 0, `exit=${r8.code}`);
+  fs.rmSync(base, { recursive: true, force: true });
+}
+
+/* ⑳ F06：显式无效宿主必须中止打补丁，不能回退到 DSH_BASE / DSH_AI_BASE / 自动探测的其它宿主。
+   这里把 A、B 同时放进环境变量候选，并在两个宿主目录留未被补丁触碰的标记文件。 */
+{
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "instsafe-"));
+  const home = path.join(base, "home");
+  const prof = path.join(home, "profiles", "web");
+  fs.mkdirSync(prof, { recursive: true });
+  fs.writeFileSync(path.join(prof, "package.json"), JSON.stringify({ name: "p", dependencies: {}, dsh: { profile: { bundles: ["@deepseek-ai/dsh-base"] } } }, null, 2));
+  const src = path.join(base, "src", "dsh-purge-ultra");
+  copyTree(ROOT, src);
+  regenerateManifest(src);
+
+  const mkHost = (name) => {
+    const aiBase = path.join(base, name, "resources", "app", "dsh", "node_modules", "@deepseek-ai");
+    const instr = path.join(aiBase, "dsh-agent-instructions", "lib");
+    fs.mkdirSync(instr, { recursive: true });
+    fs.writeFileSync(path.join(instr, "index.js"), `// ${name} minimal host package\n`);
+    fs.writeFileSync(path.join(base, name, "resources", "app", "package.json"), JSON.stringify({ name: `${name}-harness`, version: "0.2.2-rc.1" }));
+    const marker = path.join(aiBase, "f06-untouched-marker.txt");
+    fs.writeFileSync(marker, `${name} original marker\n`);
+    return { aiBase, marker };
+  };
+  const hostA = mkHost("host-a");
+  const hostB = mkHost("host-b");
+  const bogus = path.join(base, "bogus", "@deepseek-ai");
+  const beforeA = fs.readFileSync(hostA.marker, "utf8");
+  const beforeB = fs.readFileSync(hostB.marker, "utf8");
+
+  const r = runInstall(home, src, ["--profile", "web", "--ai-base", bogus], {
+    DSH_BASE: hostA.aiBase,
+    DSH_AI_BASE: hostB.aiBase,
+  });
+  const afterA = fs.readFileSync(hostA.marker, "utf8");
+  const afterB = fs.readFileSync(hostB.marker, "utf8");
+
+  ok("⑳ 显式无效宿主中止打补丁（exit 1）", r.code === 1, `exit=${r.code}`);
+  ok("⑳ 报错点名显式无效路径", bogus.replace(/[\\/]+/g, "/").includes(path.basename(bogus)) && /指定的 --ai-base 不是有效的宿主目录/.test(r.out), r.out.split("\n").filter((l) => /指定的 --ai-base|无效宿主/.test(l))[0] || "");
+  ok("⑳ 环境变量候选宿主 A 未被补丁触碰", afterA === beforeA, "marker changed");
+  ok("⑳ 环境变量候选宿主 B 未被补丁触碰", afterB === beforeB, "marker changed");
   fs.rmSync(base, { recursive: true, force: true });
 }
 

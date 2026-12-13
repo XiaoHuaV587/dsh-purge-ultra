@@ -301,6 +301,7 @@ function looksLikeDshInstall(aiBase) {
 function resolveHostAppDir(aiBaseGuess) {
   const cands = [];
   if (aiBaseGuess) cands.push(aiBaseGuess);
+  if (process.env.DSH_BASE) cands.push(process.env.DSH_BASE);
   if (process.env.DSH_AI_BASE) cands.push(process.env.DSH_AI_BASE);
   try { const g = findElectronAiBase(); if (g) cands.push(g); } catch { /* ignore */ }
   for (const c of cands) {
@@ -926,7 +927,7 @@ const argAiBase = (() => {
     return v;
   }
   const i = argv.indexOf("--ai-base");
-  if (i < 0) return process.env.DSH_AI_BASE || "";
+  if (i < 0) return process.env.DSH_BASE || process.env.DSH_AI_BASE || "";
   const v = argv[i + 1];
   /* 缺值：以前直接把下一个开关当路径取走（`--ai-base --status` 会把 "--status"
      写进 DSH_BASE），然后插件照样装成功，用户完全看不出参数没生效。 */
@@ -937,6 +938,8 @@ const argAiBase = (() => {
   }
   return v;
 })();
+/* 核心/CLI 以 DSH_BASE 为规范显式宿主变量；DSH_AI_BASE 只是安装器兼容别名。 */
+if (argAiBase) process.env.DSH_BASE = path.resolve(argAiBase);
 const aiBaseUsable = argAiBase ? looksLikeDshInstall(argAiBase) : false;
 if (argAiBase && !aiBaseUsable) warn(`宿主目录不像 DSH 安装，跳过打补丁（仍会安装插件）：${argAiBase}`);
 // ── 前置检查：包完整性 + 宿主版本 ──────────────────────────────────────
@@ -1252,12 +1255,12 @@ if (DRY) {
 } else {
   let sealedHandoff = null;
   try {
-    sealedHandoff = core.resolveSealedDesktopHandoff({ discover: true, aiBase });
+    sealedHandoff = core.resolveSealedDesktopHandoff({ discover: true, aiBase, explicitAiBase: Boolean(argAiBase) });
   } catch { sealedHandoff = null; }
   if (sealedHandoff && core.desktopAsarStillSealed({ handoff: sealedHandoff, aiBase })) {
     try {
       const opened = await core.openSealedDesktopHost({ handoff: sealedHandoff, discover: true, forApply: true });
-      if (opened.aiBase) aiBase = opened.aiBase;
+      if (opened.aiBase) aiBase = argAiBase ? path.normalize(argAiBase) : opened.aiBase;
     } catch (e) {
       warn(`密封宿主解包准备失败：${e.message}；继续按已探测目录打补丁`);
     }
