@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isInstallExcluded } from "../../lib/install-exclude.js";
 
 const ROOT = path.parse(path.dirname(fileURLToPath(import.meta.url))).root
   ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
@@ -116,4 +117,75 @@ test("C5（r7 H3 修订）test/ 与 .github/ 必须在 npm files 白名单内", 
       `files 白名单缺少 ${want}，npm pack 会漏掉 MANIFEST 列出的文件`,
     );
   }
+});
+
+test("Release ZIP 必须生成并上传 SHA-256 侧车文件", () => {
+  const pack = read("scripts/pack-release.mjs");
+  const releaseWorkflow = read(".github/workflows/release.yml");
+  assert.match(pack, /\.sha256/, "打包脚本必须写出 .sha256 侧车文件");
+  assert.match(pack, /createHash\("sha256"\)\.update\(zip\)/, "侧车摘要必须覆盖完整 ZIP 字节");
+  assert.match(releaseWorkflow, /dist\/\*\.sha256/, "Release workflow 必须上传 .sha256 侧车文件");
+});
+
+test("package.files 单文件条目必须已登记进 MANIFEST", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const manifest = JSON.parse(read("MANIFEST.json"));
+  const listed = new Set(Object.keys(manifest.files || {}));
+  const missing = (pkg.files || []).filter((f) => typeof f === "string"
+    && !f.includes("/")
+    && f !== "MANIFEST.json"
+    && !fs.existsSync(path.join(ROOT, f))
+    && !listed.has(f));
+  assert.deepEqual(missing, [], "package.files 不能列出 MANIFEST 未登记的根目录单文件");
+  const listedRoot = [...listed].filter((f) => !f.includes("/") && f !== "package.json");
+  const omitted = listedRoot.filter((f) => !(pkg.files || []).includes(f));
+  assert.deepEqual(omitted, [], "MANIFEST 根目录文件必须列入 npm files，避免 npm 包缺文件导致校验失败");
+});
+
+test("历史 alpha 升级报告不进入安装包、npm files 或 MANIFEST", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const manifest = JSON.parse(read("MANIFEST.json"));
+  const listed = new Set(Object.keys(manifest.files || {}));
+  const reportPattern = /^UPGRADE-REPORT-1\.4\.0-alpha\.\d+\.md$/;
+  const listedReports = [...listed].filter((rel) => reportPattern.test(path.basename(rel)));
+  const fileReports = (pkg.files || []).filter((rel) => typeof rel === "string" && reportPattern.test(path.basename(rel)));
+  assert.deepEqual(listedReports, [], "发布 MANIFEST 不应登记历史 alpha 升级报告");
+  assert.deepEqual(fileReports, [], "npm files 白名单不应列出历史 alpha 升级报告");
+
+  /* 发布包内不会保留历史报告样本；这里用合成路径验证纯排除口径。
+     只有源码仓库（存在 .git）才要求报告样本仍保留在工作树，避免源码树误删历史记录。 */
+  const syntheticReports = [
+    "UPGRADE-REPORT-1.4.0-alpha.1.md",
+    "UPGRADE-REPORT-1.4.0-alpha.5.md",
+    "UPGRADE-REPORT-1.4.0-alpha.14.md",
+  ];
+  for (const rel of syntheticReports) {
+    assert.ok(isInstallExcluded(rel, false), `${rel} 应被安装排除口径排除`);
+  }
+
+  if (fs.existsSync(path.join(ROOT, ".git"))) {
+    const sourceReports = fs.readdirSync(ROOT).filter((n) => reportPattern.test(n));
+    assert.ok(sourceReports.length > 0, "源码仓库应保留历史 alpha 报告样本，只是不打进安装包");
+    for (const rel of sourceReports) {
+      assert.ok(!listed.has(rel), `${rel} 不应登记进发布 MANIFEST`);
+      assert.ok(!(pkg.files || []).includes(rel), `${rel} 不应进入 npm files 白名单`);
+    }
+  }
+});
+
+test("覆盖率门槛只统计 lib 服务端代码，并在 Linux CI 强制执行", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const coverage = String(pkg.scripts?.["test:coverage"] || "");
+  assert.match(coverage, /--experimental-test-coverage/, "覆盖率脚本必须启用 Node 覆盖率");
+  assert.match(coverage, /--test-coverage-include=lib\/\*\*\/\*\.js/, "覆盖率只应纳入 lib 服务端代码");
+  assert.match(coverage, /--test-coverage-exclude=lib\/redteam\/client\.js/, "浏览器客户端 bundle 不应计入服务端覆盖率");
+  for (const flag of ["--test-coverage-lines=58", "--test-coverage-branches=58", "--test-coverage-functions=58"]) {
+    assert.match(coverage, new RegExp(flag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `覆盖率脚本必须包含 ${flag}`);
+  }
+
+  const ci = read(".github/workflows/ci.yml");
+  const linuxJob = ci.split(/\n  windows:/)[0] || "";
+  const windowsJob = ci.split(/\n  windows:/)[1] || "";
+  assert.match(linuxJob, /Regression tests and coverage gate[\s\S]*?npm run test:coverage/, "Linux CI 必须跑覆盖率门槛");
+  assert.match(windowsJob, /npm run test:serial/, "Windows 回归仍走串行测试，避免重复覆盖率开销");
 });

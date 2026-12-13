@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { sha256File, verifyTree, summarize, walkFiles } from "../lib/source-integrity.js";
+import { sha256File, verifyTree, summarize, walkFiles, verifyFileChecksum, parseSha256Sidecar } from "../lib/source-integrity.js";
 
 function fixture(tree) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "integrity-"));
@@ -134,4 +134,72 @@ test("verifyBundle 包内清单被篡改时拒绝", async () => {
   assert.equal(r.ok, false);
   assert.match(r.reason, /哈希不符/);
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("SHA-256 侧车文件匹配时通过", () => {
+  const root = fixture({ "purge-ultra.zip": "archive-bytes" });
+  const archive = path.join(root, "purge-ultra.zip");
+  const actual = sha256File(archive);
+  fs.writeFileSync(`${archive}.sha256`, `${actual}  purge-ultra.zip\n`, "utf8");
+  const r = verifyFileChecksum(archive);
+  assert.equal(r.ok, true, r.reason);
+  assert.equal(r.source, "sidecar");
+  assert.equal(r.actual, actual);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("SHA-256 侧车摘要不符或格式错误时拒绝", () => {
+  const root = fixture({ "purge-ultra.zip": "archive-bytes" });
+  const archive = path.join(root, "purge-ultra.zip");
+  const wrong = "0".repeat(64);
+  fs.writeFileSync(`${archive}.sha256`, `${wrong}  purge-ultra.zip\n`, "utf8");
+  const mismatch = verifyFileChecksum(archive);
+  assert.equal(mismatch.ok, false);
+  assert.match(mismatch.reason, /SHA-256 不符/);
+
+  fs.writeFileSync(`${archive}.sha256`, "not-a-checksum\n", "utf8");
+  const malformed = verifyFileChecksum(archive);
+  assert.equal(malformed.ok, false);
+  assert.match(malformed.reason, /格式无效/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("SHA-256 侧车文件名不匹配时拒绝", () => {
+  const root = fixture({ "purge-ultra.zip": "archive-bytes" });
+  const archive = path.join(root, "purge-ultra.zip");
+  const actual = sha256File(archive);
+  fs.writeFileSync(`${archive}.sha256`, `${actual}  other.zip\n`, "utf8");
+  const r = verifyFileChecksum(archive);
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /文件名不匹配/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("显式 SHA-256 期望值优先于侧车文件", () => {
+  const root = fixture({ "purge-ultra.zip": "archive-bytes" });
+  const archive = path.join(root, "purge-ultra.zip");
+  const actual = sha256File(archive);
+  fs.writeFileSync(`${archive}.sha256`, `${"0".repeat(64)}  purge-ultra.zip\n`, "utf8");
+  const ok = verifyFileChecksum(archive, { expectedSha256: actual });
+  assert.equal(ok.ok, true, ok.reason);
+  assert.equal(ok.source, "expected");
+
+  const bad = verifyFileChecksum(archive, { expectedSha256: "0".repeat(64) });
+  assert.equal(bad.ok, false);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("缺少侧车文件时返回 skipped，不在这里代替 MANIFEST 放行", () => {
+  const root = fixture({ "purge-ultra.zip": "archive-bytes" });
+  const archive = path.join(root, "purge-ultra.zip");
+  const r = verifyFileChecksum(archive);
+  assert.equal(r.ok, true);
+  assert.equal(r.skipped, "sidecar-missing");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("parseSha256Sidecar 兼容 BSD 摘要前缀", () => {
+  const parsed = parseSha256Sidecar(`SHA256 (purge-ultra.zip) = ${"a".repeat(64)}\n`, "purge-ultra.zip");
+  assert.equal(parsed.hash, "a".repeat(64));
+  assert.equal(parsed.fileName, "purge-ultra.zip");
 });

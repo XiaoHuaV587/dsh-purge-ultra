@@ -1,3 +1,14 @@
+## 未发布（1.4.5 候选：供应链与打包卫生）
+
+- Release 打包后为 ZIP 资产生成相邻 `.sha256` 侧车文件，并随 GitHub Release 一起上传；侧车兼容 GNU sha256sum 与 BSD `SHA256 (file) = hash` 格式。
+- 本地 `--update-from` 在解压前先检查相邻 `.sha256` 或显式传入的 `expectedSha256`：摘要不符、侧车格式错误或资产文件名不匹配时拒绝更新；没有侧车时仍由既有包内 MANIFEST 正反双向完整性校验兜底。
+- 上游 ZIP/Tarball 更新先把分支或标签解析成远端 commit；解析不到 commit 时 fail-closed，不按浮动 ref 下载安装；下载地址、profile 安装记录和已安装 stamp 统一使用解析后的 commit。
+- 新增 `test:coverage` Node 内置覆盖率脚本：只统计 `lib` 服务端代码，排除浏览器客户端 bundle；Node 24 Windows 本地候选基线为行 62.00%、分支 61.51%、函数 62.86%，CI 门槛暂保守设为三项 58%，防止覆盖率大幅回退而不阻断小幅波动。
+- 新增源锁定与完整性纯函数的 JSDoc 类型契约；尚未在全仓启用 checkJs/TypeScript 严格类型检查，历史 `core.js`/`index.js` 体量和隐式 any 需要先按模块补契约，不能靠 suppressions 一次性压平。
+- `package.files` 移除 `scripts` 目录已经覆盖的重复单文件条目；历史 `UPGRADE-REPORT-1.4.0-alpha.*.md` 报告保留在仓库历史中，但不进入安装包、npm files 或发布 MANIFEST；回归约束根目录单文件条目必须已登记进 MANIFEST，避免 npm 打包裁掉安装校验需要的文件。
+- 复审收口：Git 更新路径先解析并校验远端 commit，再执行任何 fetch/checkout/reset；解析失败必须在 Git 目录变更前 fail-closed，Git reset 使用解析后的 commit SHA。历史报告排除回归改为合成路径校验安装口径，仅在源码仓库保留样本存在性检查，避免裁剪后的发布包内误跑仓库样本断言。
+- 未放松红队目标/网络范围门、锚点门、HTTP 写保护、hooks 拒绝或审计日志。
+
 ## 1.4.4（2026-12-13）
 
 - 批次 C 收口：补强宿主路径优先级、凭据格式/密钥独占生命周期、互斥锁与备份竞争边界，并保留旧数据兼容回归；未放松红队锚点门、目标/网络范围门、HTTP 写保护、hooks 拒绝或审计日志。

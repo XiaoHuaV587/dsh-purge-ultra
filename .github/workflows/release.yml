@@ -34,6 +34,8 @@ jobs:
       - name: 建 Release 并上传
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2 (pinned SHA)
         with:
-          files: dist/*.zip
+          files: |
+            dist/*.zip
+            dist/*.sha256
           generate_release_notes: true
           fail_on_unmatched_files: true

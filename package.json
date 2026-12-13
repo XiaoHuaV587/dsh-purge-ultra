@@ -36,10 +36,6 @@
     "install-for-ai.md",
     "AUDIT-FIXES.md",
     "CHANGELOG.md",
-    "UPGRADE-REPORT-1.4.0-alpha.1.md",
-    "UPGRADE-REPORT-1.4.0-alpha.2.md",
-    "UPGRADE-REPORT-1.4.0-alpha.3.md",
-    "UPGRADE-REPORT-1.4.0-alpha.4.md",
     "README.md",
     "README.zh-CN.md",
     "LICENSE",
@@ -51,18 +47,7 @@
     ".gitattributes",
     ".npmignore",
     "eslint.config.mjs",
-    "screenshots.json",
-    "UPGRADE-REPORT-1.4.0-alpha.5.md",
-    "UPGRADE-REPORT-1.4.0-alpha.6.md",
-    "UPGRADE-REPORT-1.4.0-alpha.7.md",
-    "UPGRADE-REPORT-1.4.0-alpha.8.md",
-    "UPGRADE-REPORT-1.4.0-alpha.9.md",
-    "UPGRADE-REPORT-1.4.0-alpha.10.md",
-    "UPGRADE-REPORT-1.4.0-alpha.11.md",
-    "UPGRADE-REPORT-1.4.0-alpha.12.md",
-    "scripts/export-evidence-report.mjs",
-    "UPGRADE-REPORT-1.4.0-alpha.13.md",
-    "UPGRADE-REPORT-1.4.0-alpha.14.md"
+    "screenshots.json"
   ],
   "license": "MIT",
   "keywords": [
@@ -116,6 +101,7 @@
   "scripts": {
     "test": "node scripts/test-local.mjs",
     "test:serial": "node scripts/run-with-base.mjs --test --test-concurrency=1 \"test/regression/*.test.mjs\"",
+    "test:coverage": "node scripts/run-with-base.mjs --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=lib/**/*.js --test-coverage-exclude=lib/redteam/client.js --test-coverage-lines=58 --test-coverage-branches=58 --test-coverage-functions=58 \"test/regression/*.test.mjs\"",
     "test:smoke": "node test/smoke.mjs",
     "check": "node --check lib/index.js && node --check lib/core.js && node --check lib/redteam/ui.js && node --check install.mjs",
     "audit": "node scripts/audit.mjs",

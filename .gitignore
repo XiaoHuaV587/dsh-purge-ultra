@@ -17,6 +17,9 @@ PATCH-NOTES.md
 docs/CHANGES-ALL.md
 debug.log
 test-output.log
+serial-output.log
+coverage-baseline.log
+coverage-target.log
 
 # 多模型评测：本地 key 与原始答卷不进仓库
 test/.eval-keys.json

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "candidate/**"]
   pull_request:
 
 jobs:
@@ -31,8 +31,8 @@ jobs:
         run: node scripts/build-client.mjs --check
       - name: Smoke test
         run: node test/smoke.mjs
-      - name: Regression tests
-        run: npm run test:serial
+      - name: Regression tests and coverage gate
+        run: npm run test:coverage
       - name: Install safety
         run: node test/install-safety.mjs
       - name: Audit script self-check (help path)

@@ -567,7 +567,7 @@ If nothing is found, set `DSH_BASE` / `DSH_DESKTOP_INSTALL`. No files are change
 
 ## Releases
 
-What changed, and the zip, are on [Releases](https://github.com/XiaoHuaV587/dsh-purge-ultra/releases). To publish, bump the version in `package.json`, write Chinese and English notes in `release-notes.md`, and push a tag `v1.x.y` — the Release workflow builds and uploads the zip on tag pushes. Re-tagging an existing version does not publish a second package.
+What changed, the ZIP, and its matching `.sha256` sidecar are on [Releases](https://github.com/XiaoHuaV587/dsh-purge-ultra/releases). Keep the sidecar beside the ZIP for manual upgrades: the updater verifies the ZIP SHA-256 when the sidecar is present, then verifies the embedded MANIFEST in both directions and rolls back on failure. To publish, bump the version in `package.json`, write Chinese and English notes in `release-notes.md`, and push a tag `v1.x.y` — the Release workflow builds and uploads the ZIP and sidecar on tag pushes. Re-tagging an existing version does not publish a second package.
 
 ## Notes
 

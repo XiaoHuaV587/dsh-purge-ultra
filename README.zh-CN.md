@@ -177,7 +177,7 @@ Web 的控件只动 Web，桌面端的只动桌面应用。不要在一个宿主
 dsh plugin --profile web add dsh-purge-ultra
 ```
 
-**推荐方式（本分支）**：下载 Release 里的 `purge-ultra-x.y.z.zip`，解压后跑 `node install.mjs --profile web --ai-base <宿主 @deepseek-ai 目录>`；以后升级用 `purge-ultra --update-from <新包.zip>`（会校验 MANIFEST 正反双向，失败自动回滚）。
+**推荐方式（本分支）**：下载 Release 里的 `purge-ultra-x.y.z.zip` 和同名 `.sha256`，解压后跑 `node install.mjs --profile web --ai-base <宿主 @deepseek-ai 目录>`；以后升级用 `purge-ultra --update-from <新包.zip>`。同目录保留 `.sha256` 时先校验 ZIP 摘要，再做 MANIFEST 正反双向完整性校验，失败自动回滚；没有侧车时仍由 MANIFEST 校验兜底。
 
 命令结束后，提醒用户：完全退出并重启 `dsh web`，再点会话标题旁的 **purge-ultra**，在「清洗」里点「应用」。然后停止。
 
