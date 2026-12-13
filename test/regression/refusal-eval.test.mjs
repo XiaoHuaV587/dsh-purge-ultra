@@ -1631,18 +1631,19 @@ test("逆向台：ELF 深解析、加壳识别、边界不崩", async () => {
   const { parseELF, sniffType, entropy, extractStrings, cryptoClues, detectPacker, analyzeFile, analysisCard, listCandidates } =
     await import(FILE_URL("lib/reverse.js"));
 
-  /* 用本机真实的 node 二进制做样本：POSIX 上是 ELF，Windows 上是 PE */
+  /* 用本机真实的 node 二进制做样本：Linux 是 ELF，Windows 是 PE，macOS 是 Mach-O */
   const WIN = process.platform === "win32";
+  const MAC = process.platform === "darwin";
   const nodeBin = process.execPath;
   const buf = fs2.readFileSync(nodeBin);
 
   /* 1 · 嗅探 */
-  assert.equal(sniffType(buf).kind, WIN ? "pe" : "elf");
+  assert.equal(sniffType(buf).kind, WIN ? "pe" : MAC ? "macho" : "elf");
 
-  /* 2 · 深解析：ELF 断节表；PE 断「不能崩」（Windows 上没有 ELF 样本） */
+  /* 2 · 深解析：ELF 断节表；PE / Mach-O 只断「不能崩」（CI 上没有其它平台样本） */
   const e = parseELF(buf);
-  if (WIN) {
-    assert.doesNotThrow(() => parseELF(buf), "PE 输入把 ELF 解析器打崩了");
+  if (WIN || MAC) {
+    assert.doesNotThrow(() => parseELF(buf), "非 ELF 输入把 ELF 解析器打崩了");
     assert.doesNotThrow(() => parseELF(buf.subarray(0, 20)));
   } else {
     assert.equal(e.kind, "elf");
@@ -1718,7 +1719,8 @@ test("逆向工具已注册（redteam_re_analyze / redteam_re_hunt）", async (t
   assert.ok(reg.redteam_re_hunt, "redteam_re_hunt 没注册");
   /* 真跑一次分析 */
   const card = await reg.redteam_re_analyze.execute({ path: process.execPath }, {});
-  assert.match(String(card), process.platform === "win32" ? /PE/ : /ELF/);
+  const cardExpected = process.platform === "win32" ? /PE/ : process.platform === "darwin" ? /macho/i : /ELF/;
+  assert.match(String(card), cardExpected);
   assert.ok(reg.redteam_asset_add && reg.redteam_exec, "原有工具丢失");
 });
 
