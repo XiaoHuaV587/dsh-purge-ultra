@@ -1,3 +1,16 @@
+## Unreleased
+
+- `readAudit()` 现在按时间顺序合并轮转文件 `audit.jsonl.1` 与当前日志，单个文件缺失或不可读时仍读取另一份；新增轮转后历史读取回归。
+- 集中备份导出改为“复制并校验 → 提交索引 → 删除原 `.bak`”；索引写入失败时保留原备份、清理未登记副本并返回失败，避免报告成功却丢失回滚入口。
+- 将补丁退役版本表与可选包补丁 id 集合从 `lib/core.js` 抽到 `lib/patch-retired-data.js`；引擎仍负责读取、匹配和应用，数据模块只保留声明元数据，并由回归用例锁定“不导入引擎或宿主依赖”。
+- 宿主版本口径改为面向已发布的官方 dsh 0.2.x：0.2.1-rc.5 … 0.2.2 是完整验证窗口；其他已发布 0.2.x 未完成完整适配，锚点或装配门可能需要自行深度适配。安装器验证窗口告警、实验窗口强制确认、路径/锚点/范围安全门均未放松。
+- 将提示词常量/纯字符串 helper 与四张补丁定义表分别抽到 `lib/prompt-constants.js`、`lib/patch-definitions.js`；补丁匹配、应用、回滚和退役判定仍留在核心引擎，对外 `ALL_PATCHES` 导出面不变。
+- 将 `store-core.js` 中无 SQLite / 文件系统 / 宿主依赖的纯规范化、URL 净化、Markdown 转义、CIDR 列表归一、图片尺寸、模板归类、资产 IP/主机名 helper 以及静态阶段/枚举元数据分别抽到 `lib/redteam/store-utils.js`、`lib/redteam/store-asset-normalize.js`、`lib/redteam/store-metadata-data.js`；元数据文件读写抽到 `lib/redteam/store-meta.js`，SQLite WAL 状态校验抽到 `lib/redteam/store-db.js`；老库凭据迁移和遗留得分点标记抽到 `lib/redteam/store-migrate.js`；协作任务账本 CRUD/状态流转抽到 `lib/redteam/store-coordination.js`，攻击链阶段纯判定抽到 `lib/redteam/store-stage.js`，POC 历史/复用/引用/检索/全表 code 集合/概览统计抽到 `lib/redteam/store-poc-query.js`，证据记录只读查询与审计 SQL 快照分别抽到 `lib/redteam/store-evidence-query.js`、`lib/redteam/store-evidence-audit.js`，得分报告候选计数/取行/剔除计数/资产范围只读 SQL 抽到 `lib/redteam/store-report-query.js`，漏洞列表过滤/计数/取行/HTTP 证据/观察/状态历史只读查询与漏洞统计 SQL 抽到 `lib/redteam/store-vuln-query.js`，资产发现时间线/核心统计/网段汇总/资产子记录批量预取/单资产行组装抽到 `lib/redteam/store-asset-query.js`；store-core 继续通过类门面委托并保持原有对外导出面。
+- 将补丁锚点用到的正则复制、转义、字符串字面量读取、词袋相似度和结构化常量替换纯 helper 抽到 `lib/anchor-text.js`；主匹配路径仍保留 exact/flex/struct/regex/alternative 形态，未把 93 条补丁全量迁到 AST 选择器。
+- 新拆分边界模块补齐 JSDoc 参数/返回值契约，回归用例锁定这些导出函数必须带 `@param` 与 `@returns`；遗留 `core.js`、`index.js`、`store-core.js` 查询/报告/证据/POC/知识库层仍未启用全仓 checkJs/TypeScript 严格类型检查。
+- 既有结构化常量锚点兜底保留；尚未把 93 条补丁的主匹配路径全量迁移到 AST 选择器。
+- 尚未落地：全仓严格类型检查、AST 主锚点迁移、剩余 store-core 查询/报告/证据/POC/知识库状态层拆分、真实 GitHub 在线更新端到端验收。
+
 ## 1.4.5（2026-12-14）
 
 - Release 打包后为 ZIP 资产生成相邻 `.sha256` 侧车文件，并随 GitHub Release 一起上传；侧车兼容 GNU sha256sum 与 BSD `SHA256 (file) = hash` 格式。

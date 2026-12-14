@@ -98,6 +98,11 @@
   "dshTarget": ">=0.2.1-rc.5",
   "dshTargetMax": "0.2.2",
   "dshExperimentalUpTo": "0.2.3",
+  "dshCompatibility": {
+    "scope": "official released dsh 0.2.x builds",
+    "verifiedWindow": "0.2.1-rc.5 ... 0.2.2",
+    "note": "Other released 0.2.x hosts may install, but anchors or assembly gates may require deep self-adaptation. The installer preserves verified-window warnings and forced confirmation outside that window."
+  },
   "scripts": {
     "test": "node scripts/test-local.mjs",
     "test:serial": "node scripts/run-with-base.mjs --test --test-concurrency=1 \"test/regression/*.test.mjs\"",
