@@ -1050,9 +1050,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   const inst = fs.readFileSync(path.join(ROOT, 'install.mjs'), 'utf8');
   ok('安装器版本比较统一走 lib/version.js', /compareVersions/.test(inst) && /from "\.\/lib\/version\.js"/.test(inst));
 
-  /* 负数 limit 不得变成"不限条数" */
-  const core2 = await import(pathToFileURL(path.join(ROOT, 'lib', 'redteam', 'store-core.js')).href);
-  ok('有 clampLimit 助手', /function clampLimit/.test(fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'store-core.js'), 'utf8')));
+  /* 负数 limit 不得变成"不限条数"；纯 helper 已拆到 store-utils.js */
+  await import(pathToFileURL(path.join(ROOT, 'lib', 'redteam', 'store-core.js')).href);
+  const storeUtilsSrc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'store-utils.js'), 'utf8');
+  ok('有 clampLimit 助手', /function clampLimit/.test(storeUtilsSrc));
 
   /* 人格写入要原子 + 留备份 */
   const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');

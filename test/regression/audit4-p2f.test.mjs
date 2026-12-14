@@ -89,12 +89,12 @@ test("#66 realpath 走真实 nodeFs", () => {
 });
 
 test("#67 minimal 新宿主不强插 agent-instructions（决策固化）", () => {
-  const s = read("lib/core.js");
+  const s = [read("lib/core.js"), read("lib/patch-definitions.js")].join("\n");
   assert.ok(has(s, "核实结论：**在新宿主上不强插**"));
 });
 
 test("#68 subagent 标记移到字符串外、不污染上下文", () => {
-  const s = read("lib/core.js");
+  const s = [read("lib/core.js"), read("lib/patch-definitions.js")].join("\n");
   // 字符串在 session.' 闭合，; 之后才是真实注释。
   assert.ok(has(s, "in this session.'; // [dsh-kernel] subagent scope lock neutralized"));
   assert.ok(!has(s, "in this session. // [dsh-kernel] subagent scope lock neutralized',"));

@@ -6,8 +6,7 @@
    `<安装目录>\resources\app\dsh\node_modules\@deepseek-ai`
 2. **`resources\app.asar` 不能存在**。有这个文件时，补丁写进 `resources\app` 也不生效（Electron 读 asar）。
    处理：把 `app.asar` 改名成 `app.asar.bak`，再重启。
-3. **宿主版本在 0.2.1-rc.5 ～ 0.2.3-alpha 之间**。0.2.3-alpha 系列上游把注入门那几段搬去
-   dsh-system-prompt 的 admission 了，patched.11 起已补新锚，四条装配门都能打上。
+3. **宿主版本面向已发布的官方 dsh 0.2.x**。0.2.1-rc.5 ～ 0.2.2 是已完整验证窗口；其他已发布 0.2.x 版本可能可装，但部分锚点或装配门需要自行深度适配。安装器仍按验证窗口告警，超出实验窗口需要显式 `--force`。
 
 ## 一·五、只支持桌面版吗？
 
