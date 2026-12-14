@@ -29,6 +29,7 @@ import * as evidenceAuditStore from "../../lib/redteam/store-evidence-audit.js";
 import * as reportQueryStore from "../../lib/redteam/store-report-query.js";
 import * as vulnQueryStore from "../../lib/redteam/store-vuln-query.js";
 import * as assetQueryStore from "../../lib/redteam/store-asset-query.js";
+import * as dashboardQueryStore from "../../lib/redteam/store-dashboard-query.js";
 import {
   promptHash, pngSize, templateMatchesCategory,
   normalizeAssetIp, normalizeAssetName, cidrContaining,
@@ -299,6 +300,7 @@ describe("store 输入边界", () => {
       ["store-report-query.js", reportQueryStore],
       ["store-vuln-query.js", vulnQueryStore],
       ["store-asset-query.js", assetQueryStore],
+      ["store-dashboard-query.js", dashboardQueryStore],
     ];
     for (const [file, mod] of contractModules) {
       const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
@@ -312,5 +314,32 @@ describe("store 输入边界", () => {
         assert.ok(doc.includes("@returns"), `${name} should document the return contract`);
       }
     }
+  });
+
+  test("dashboard 摘要查询保持纯边界并显式报告 SQL 降级", () => {
+    const file = "store-dashboard-query.js";
+    const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
+    assert.doesNotMatch(source, /from\s+["']node:|from\s+["']\.\/store-core\.js/);
+    assert.deepEqual(Object.keys(dashboardQueryStore), ["collectConsoleDigest"]);
+    const goodDb = { prepare: () => ({ get: () => ({ n: 0, t: null }) }) };
+    const failed = dashboardQueryStore.collectConsoleDigest(
+      { prepare: () => { throw new Error("schema mismatch"); } }, null, "eng-1", "now",
+    );
+    assert.equal(failed.degraded, true);
+    assert.deepEqual(failed.errors[0], "assets.count");
+    assert.equal(failed.sections.assets.count, 0);
+    const knowledgeFailed = dashboardQueryStore.collectConsoleDigest(
+      goodDb, { prepare: () => { throw new Error("knowledge schema mismatch"); } }, "eng-1", "now",
+    );
+    assert.equal(knowledgeFailed.degraded, true);
+    assert.deepEqual(knowledgeFailed.errors, ["knowledge"]);
+    assert.deepEqual(knowledgeFailed.sections.knowledge, { count: 0, at: null });
+    const healthy = dashboardQueryStore.collectConsoleDigest(goodDb, null, "eng-1", "now");
+    assert.equal(healthy.degraded, false);
+    assert.deepEqual(healthy.errors, []);
+    const idx = source.indexOf("export function collectConsoleDigest(");
+    const doc = source.slice(0, idx);
+    assert.match(doc, /@param/);
+    assert.match(doc, /@returns/);
   });
 });
