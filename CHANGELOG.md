@@ -1,5 +1,7 @@
 ## Unreleased
 
+- 集中备份按宿主路径区分同版本的同名文件，避免跨宿主覆盖。Dashboard 摘要仅在知识库存在时读取，SQL 查询异常会显示降级提示。摘要查询模块纳入严格类型检查。
+
 - 修正备份前 WAL 状态校验，拒绝无效状态及未写完的帧，同时兼容 SQLite 的非 WAL 状态。证据审计遇到缺失或异常计数会报告错误，哈希及文件校验从 store-core.js 迁出。两个审计模块均加入严格类型检查。
 
 - 将 PR #4 的分阶段严格类型检查接入当前工作分支，并加入元数据读写及 SQLite WAL 检查模块。Linux 和 Windows CI 都运行 `npm run typecheck:boundaries`。

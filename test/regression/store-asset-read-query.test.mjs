@@ -35,13 +35,22 @@ test('asset list filters, graph projection, and dashboard digest keep their publ
     assert.ok(graph.edges.some((edge) => edge.relation === 'exposes'))
     assert.equal(store.graph(id, { cidr: '198.51.100.0/24' }).nodes.length, 0)
 
+    const knowledgePath = path.join(tmp, 'store', 'knowledge.db')
     const digest = store.consoleDigest(id)
     assert.equal(digest.engagement, id)
     assert.ok(digest.at)
     assert.equal(digest.sections.assets.count, 2)
+    assert.equal(digest.degraded, false)
+    assert.equal(fs.existsSync(knowledgePath), false, 'read-only dashboard polling should not create the knowledge database')
     assert.deepEqual(digest.sections.prompts, { count: 0, at: null })
     assert.deepEqual(digest.sections.skills, { count: 0, at: null })
     assert.ok('knowledge' in digest.sections)
+
+    fs.writeFileSync(knowledgePath, 'not a sqlite database')
+    const brokenKnowledgeDigest = store.consoleDigest(id)
+    assert.equal(brokenKnowledgeDigest.degraded, true)
+    assert.deepEqual(brokenKnowledgeDigest.errors, ['knowledge'])
+    assert.equal(brokenKnowledgeDigest.sections.assets.count, 2, 'other sections stay available when the knowledge DB cannot open')
   } finally {
     store.close()
   }
