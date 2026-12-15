@@ -122,6 +122,29 @@ describe("store 输入边界", () => {
     assert.throws(() => runWalCheckpoint(busyDb), /WAL checkpoint busy=1/);
   });
 
+  test("证据审计区分空表和无效计数", () => {
+    const snapshot = (row) => evidenceAuditStore.collectEvidenceAuditSnapshot({
+      prepare: (sql) => ({ get: () => sql.includes("AS total") ? { total: 0 } : row, all: () => [] }),
+    });
+    assert.deepEqual(snapshot({ n: 0n }).legacy, { http_evidence: 0, shots: 0, attack_steps: 0 });
+    for (const row of [undefined, {}, { n: null }, { n: -1 }, { n: 2n ** 60n }]) {
+      assert.throws(() => snapshot(row), /证据审计/);
+    }
+  });
+
+  test("WAL 检查区分真实零、非法状态及尚未写完的帧", () => {
+    const check = (row) => runWalCheckpoint({ prepare: () => ({ all: () => [row] }) });
+    for (const busy of [null, false, "", "0", undefined]) {
+      assert.throws(() => check({ busy, log: 0, checkpointed: 0 }), /busy/);
+    }
+    for (const log of [null, undefined, -2, 0.5, "0"]) {
+      assert.throws(() => check({ busy: 0, log, checkpointed: 0 }), /帧数/);
+    }
+    assert.throws(() => check({ busy: 0, log: 2, checkpointed: 1 }), /不一致/);
+    assert.deepEqual(check({ busy: 0n, log: -1n, checkpointed: -1n }),
+      { busy: 0, log: -1, checkpointed: -1 });
+  });
+
   test("SQLite 连接生命周期留在独立模块，缓存与关闭语义保持稳定", () => {
     const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-connection.js"), "utf8");
     assert.doesNotMatch(source, /from\s+["']\.\/store-core\.js/);

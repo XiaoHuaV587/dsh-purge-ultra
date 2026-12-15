@@ -1,5 +1,7 @@
 ## Unreleased
 
+- 修正备份前 WAL 状态校验，拒绝无效状态及未写完的帧，同时兼容 SQLite 的非 WAL 状态。证据审计遇到缺失或异常计数会报告错误，哈希及文件校验从 store-core.js 迁出。两个审计模块均加入严格类型检查。
+
 - 将 PR #4 的分阶段严格类型检查接入当前工作分支，并加入元数据读写及 SQLite WAL 检查模块。Linux 和 Windows CI 都运行 `npm run typecheck:boundaries`。
 
 - YAML 行尾注释转换函数 `yamlJsCommentsToHash` 移入 `lib/anchor-text.js`，原有 `lib/core.js` 导出继续可用。新增用例覆盖引号内的 URL、已有注释和 `!!js` 表达式。
