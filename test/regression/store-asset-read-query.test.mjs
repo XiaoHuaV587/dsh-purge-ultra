@@ -2,6 +2,7 @@ import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
+import { DatabaseSync } from 'node:sqlite'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -11,7 +12,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }))
 
 const { RedteamStore } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/store-core.js')).href)
 
-test('asset list filters, graph projection, and dashboard digest keep their public behavior', () => {
+test('asset list filters, graph projection, and dashboard digest keep their public behavior', (t) => {
   const store = new RedteamStore(path.join(tmp, 'store'))
   try {
     const id = store.openEngagement('read queries', ['192.0.2.0/24']).id
@@ -47,7 +48,12 @@ test('asset list filters, graph projection, and dashboard digest keep their publ
     assert.ok('knowledge' in digest.sections)
 
     fs.writeFileSync(knowledgePath, 'not a sqlite database')
+    const close = t.mock.method(DatabaseSync.prototype, 'close')
     const brokenKnowledgeDigest = store.consoleDigest(id)
+    assert.equal(close.mock.callCount(), 1, 'failed initialization closes the unregistered SQLite handle')
+    close.mock.restore()
+    fs.unlinkSync(knowledgePath)
+    assert.equal(store.consoleDigest(id).degraded, false, 'polling recovers once the damaged file is removed')
     assert.equal(brokenKnowledgeDigest.degraded, true)
     assert.deepEqual(brokenKnowledgeDigest.errors, ['knowledge'])
     assert.equal(brokenKnowledgeDigest.sections.assets.count, 2, 'other sections stay available when the knowledge DB cannot open')

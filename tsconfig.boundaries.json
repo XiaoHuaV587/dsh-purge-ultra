@@ -11,6 +11,8 @@
     "skipLibCheck": true
   },
   "files": [
+    "lib/audit-log.js",
+    "lib/source-integrity.js",
     "lib/redteam/store-stage.js",
     "lib/redteam/store-meta.js",
     "lib/redteam/store-db.js",
