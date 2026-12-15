@@ -7,7 +7,7 @@
 - 将提示词常量/纯字符串 helper 与四张补丁定义表分别抽到 `lib/prompt-constants.js`、`lib/patch-definitions.js`；补丁匹配、应用、回滚和退役判定仍留在核心引擎，对外 `ALL_PATCHES` 导出面不变。
 - 将 `store-core.js` 中无 SQLite / 文件系统 / 宿主依赖的纯规范化、URL 净化、Markdown 转义、CIDR 列表归一、图片尺寸、模板归类、资产 IP/主机名 helper 以及静态阶段/枚举元数据分别抽到 `lib/redteam/store-utils.js`、`lib/redteam/store-asset-normalize.js`、`lib/redteam/store-metadata-data.js`；元数据文件读写抽到 `lib/redteam/store-meta.js`，SQLite WAL 状态校验抽到 `lib/redteam/store-db.js`；老库凭据迁移和遗留得分点标记抽到 `lib/redteam/store-migrate.js`；协作任务账本 CRUD/状态流转抽到 `lib/redteam/store-coordination.js`，攻击链阶段纯判定抽到 `lib/redteam/store-stage.js`，POC 历史/复用/引用/检索/全表 code 集合/概览统计抽到 `lib/redteam/store-poc-query.js`，证据记录只读查询与审计 SQL 快照分别抽到 `lib/redteam/store-evidence-query.js`、`lib/redteam/store-evidence-audit.js`，得分报告候选计数/取行/剔除计数/资产范围只读 SQL 抽到 `lib/redteam/store-report-query.js`，漏洞列表过滤/计数/取行/HTTP 证据/观察/状态历史只读查询与漏洞统计 SQL 抽到 `lib/redteam/store-vuln-query.js`，资产发现时间线/核心统计/网段汇总/资产子记录批量预取/单资产行组装抽到 `lib/redteam/store-asset-query.js`；store-core 继续通过类门面委托并保持原有对外导出面。
 - 将补丁锚点用到的正则复制、转义、字符串字面量读取、词袋相似度和结构化常量替换纯 helper 抽到 `lib/anchor-text.js`；主匹配路径仍保留 exact/flex/struct/regex/alternative 形态，未把 93 条补丁全量迁到 AST 选择器。
-- 新拆分边界模块补齐 JSDoc 参数/返回值契约，回归用例锁定这些导出函数必须带 `@param` 与 `@returns`；遗留 `core.js`、`index.js`、`store-core.js` 查询/报告/证据/POC/知识库层仍未启用全仓 checkJs/TypeScript 严格类型检查。
+- 新拆分边界模块补齐 JSDoc 参数/返回值契约，回归用例锁定这些导出函数必须带 `@param` 与 `@returns`；新增 TypeScript `checkJs + strict` 分阶段入口，CI 目前覆盖 `ip-utils`、`store-utils`、`store-asset-normalize`、`store-stage` 与 `store-metadata-data`，尚未扩展到全仓及 `core.js`、`index.js`、`store-core.js`。
 - 既有结构化常量锚点兜底保留；尚未把 93 条补丁的主匹配路径全量迁移到 AST 选择器。
 - 尚未落地：全仓严格类型检查、AST 主锚点迁移、剩余 store-core 查询/报告/证据/POC/知识库状态层拆分、真实 GitHub 在线更新端到端验收。
 

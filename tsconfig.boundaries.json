@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "files": [
+    "lib/redteam/store-stage.js",
+    "lib/redteam/store-asset-normalize.js",
+    "lib/redteam/store-metadata-data.js",
+    "lib/redteam/store-utils.js"
+  ]
+}
