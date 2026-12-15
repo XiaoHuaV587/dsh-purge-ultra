@@ -20,6 +20,7 @@ import * as storeMetadata from "../../lib/redteam/store-metadata-data.js";
 import { readMeta, writeMeta } from "../../lib/redteam/store-meta.js";
 import { runWalCheckpoint } from "../../lib/redteam/store-db.js";
 import * as storeMigrate from "../../lib/redteam/store-migrate.js";
+import * as storeConnection from "../../lib/redteam/store-connection.js";
 import * as coordinationStore from "../../lib/redteam/store-coordination.js";
 import { scoreStageOf } from "../../lib/redteam/store-stage.js";
 import * as stageStore from "../../lib/redteam/store-stage.js";
@@ -108,10 +109,75 @@ describe("store 输入边界", () => {
     writeMeta(metaPath, { name: "范围", tags: ["web", "internal"], empty: undefined });
     assert.deepEqual(readMeta(metaPath), { name: "范围", tags: ["web", "internal"] });
 
+    const newlineMetaPath = path.join(tmp, "engagement-newline.meta");
+    writeMeta(newlineMetaPath, { note: "first\nadmin: true", tags: ["web\r\nscope: all", "internal"] });
+    assert.deepEqual(readMeta(newlineMetaPath), {
+      note: "first admin: true",
+      tags: ["web scope: all", "internal"],
+    }, "metadata newlines stay inside their value instead of creating extra keys");
+
     const okDb = { prepare: () => ({ all: () => [{ busy: 0, log: 2, checkpointed: 2 }] }) };
     assert.deepEqual(runWalCheckpoint(okDb), { busy: 0, log: 2, checkpointed: 2 });
     const busyDb = { prepare: () => ({ all: () => [{ busy: 1, log: 3, checkpointed: 1 }] }) };
     assert.throws(() => runWalCheckpoint(busyDb), /WAL checkpoint busy=1/);
+  });
+
+  test("SQLite 连接生命周期留在独立模块，缓存与关闭语义保持稳定", () => {
+    const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-connection.js"), "utf8");
+    assert.doesNotMatch(source, /from\s+["']\.\/store-core\.js/);
+    assert.doesNotMatch(source, /\bclass\s+RedteamStore\b/);
+    assert.equal(typeof storeConnection.openEngagementDatabase, "function");
+    assert.equal(typeof storeConnection.closeStoreDatabases, "function");
+
+    for (const [name, value] of Object.entries(storeConnection)) {
+      if (typeof value !== "function") continue;
+      const idx = source.indexOf(`export function ${name}(`);
+      assert.ok(idx >= 0, `store-connection.js should export function ${name}`);
+      const doc = source.slice(Math.max(0, idx - 900), idx);
+      assert.ok(doc.includes("@param"), `${name} should document parameters`);
+      assert.ok(doc.includes("@returns"), `${name} should document its return contract`);
+    }
+
+    const st = new RedteamStore(path.join(tmp, "connection"));
+    const id = st.openEngagement("连接生命周期").id;
+    const first = st.db(id);
+    assert.equal(st.db(id), first, "repeated access reuses the cached handle");
+    st.close();
+    assert.equal(st.handles.size, 0, "close clears the engagement handle cache");
+    const reopened = st.db(id);
+    assert.notEqual(reopened, first, "access after close opens a fresh handle");
+
+    const firstKb = st.kb();
+    st.close();
+    assert.notEqual(st.kb(), firstKb, "close also releases the knowledge database handle");
+    st.close();
+  });
+
+  test("连接缓存恢复到上限时只保留忙事务句柄", () => {
+    const handles = new Map();
+    const existingHandles = [];
+    for (let n = 0; n < 35; n += 1) {
+      const id = n === 0 ? "busy" : `idle-${n}`;
+      const handle = { closed: false, close() { this.closed = true; } };
+      existingHandles.push(handle);
+      handles.set(id, handle);
+    }
+    const root = path.join(tmp, "connection-cap");
+    const store = {
+      handles,
+      _busyIds: new Set(["busy"]),
+      credentialMigration: new Map(),
+      dirOf: (id) => path.join(root, id),
+      dbPathOf: (id) => path.join(root, id, "assets.db"),
+    };
+    const opened = storeConnection.openEngagementDatabase(store, "new", { create: true });
+
+    assert.equal(handles.size, 32, "all available idle entries are evicted in one pass");
+    assert.equal(handles.get("busy").closed, false, "a busy transaction handle is never closed");
+    assert.equal(handles.get("new"), opened, "the new handle remains cached");
+    assert.equal(existingHandles.filter((handle) => handle.closed).length, 4,
+      "four idle handles were closed to restore the cache limit");
+    opened.close();
   });
 
   test("资产规范化与模板归类 helper 留在无数据库/文件系统依赖的独立模块", () => {

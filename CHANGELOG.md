@@ -1,5 +1,9 @@
 ## Unreleased
 
+- 将 PR #4 的分阶段严格类型检查接入当前工作分支，并加入元数据读写及 SQLite WAL 检查模块。Linux 和 Windows CI 都运行 `npm run typecheck:boundaries`。
+
+- YAML 行尾注释转换函数 `yamlJsCommentsToHash` 移入 `lib/anchor-text.js`，原有 `lib/core.js` 导出继续可用。新增用例覆盖引号内的 URL、已有注释和 `!!js` 表达式。
+
 - `readAudit()` 现在按时间顺序合并轮转文件 `audit.jsonl.1` 与当前日志，单个文件缺失或不可读时仍读取另一份；新增轮转后历史读取回归。
 - 集中备份导出改为“复制并校验 → 提交索引 → 删除原 `.bak`”；索引写入失败时保留原备份、清理未登记副本并返回失败，避免报告成功却丢失回滚入口。
 - 将补丁退役版本表与可选包补丁 id 集合从 `lib/core.js` 抽到 `lib/patch-retired-data.js`；引擎仍负责读取、匹配和应用，数据模块只保留声明元数据，并由回归用例锁定“不导入引擎或宿主依赖”。
@@ -13,6 +17,9 @@
 
 ## 1.4.5（2026-12-14）
 
+- 将 `asLf`、空白容错替换、文本模式匹配及行尾分类/恢复 helper 从 `core.js` 移到 `anchor-text.js`，补齐导出函数的 JSDoc 契约和纯模块回归；只移动既有实现，93 条补丁定义、匹配算法、调用顺序与结果保持不变。
+- 将靶标 SQLite 连接的打开、初始化、缓存淘汰和关闭流程抽到 `lib/redteam/store-connection.js`；保留原有公开 API、FTS5 降级、凭据迁移状态、遗留得分点处理、忙事务不淘汰和关闭语义，新增连接复用/关闭回归契约。
+- 连接缓存曾在繁忙连接暂时超上限后每次只淘汰一条；现会连续清理可淘汰的空闲连接直到回到上限，忙事务仍保留。`store-meta` 写入将字符串与数组项中的 CR/LF 扁平化，避免值被解释成额外元数据键；客户端应用更新前增加本地改动可能丢失的确认提示。
 - Release 打包后为 ZIP 资产生成相邻 `.sha256` 侧车文件，并随 GitHub Release 一起上传；侧车兼容 GNU sha256sum 与 BSD `SHA256 (file) = hash` 格式。
 - 本地 `--update-from` 在解压前先检查相邻 `.sha256` 或显式传入的 `expectedSha256`：摘要不符、侧车格式错误或资产文件名不匹配时拒绝更新；没有侧车时仍由既有包内 MANIFEST 正反双向完整性校验兜底。
 - 上游 ZIP/Tarball 更新先把分支或标签解析成远端 commit；解析不到 commit 时 fail-closed，不按浮动 ref 下载安装；下载地址、profile 安装记录和已安装 stamp 统一使用解析后的 commit。

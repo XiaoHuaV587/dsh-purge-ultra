@@ -23,6 +23,8 @@ jobs:
           node --check scripts/audit.mjs
       - name: Install dev deps
         run: npm i --no-audit --no-fund
+      - name: Strict boundary types
+        run: npm run typecheck:boundaries
       - name: Lint (no-undef)
         run: npx eslint .
       - name: Import all modules（F-01/F-09 这类只有真导入才炸）
@@ -59,6 +61,8 @@ jobs:
       - name: Install dev deps
         shell: pwsh
         run: npm i --no-audit --no-fund
+      - name: Strict boundary types
+        run: npm run typecheck:boundaries
       - name: Lint (no-undef)
         shell: pwsh
         run: npx eslint .
@@ -97,6 +101,8 @@ jobs:
           node --check scripts/audit.mjs
       - name: Install dev deps
         run: npm i --no-audit --no-fund
+      - name: Strict boundary types
+        run: npm run typecheck:boundaries
       - name: Lint (no-undef)
         run: npx eslint .
       - name: Import all modules（F-01/F-09 这类只有真导入才炸）
