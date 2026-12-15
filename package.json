@@ -109,6 +109,7 @@
     "test:coverage": "node scripts/run-with-base.mjs --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=lib/**/*.js --test-coverage-exclude=lib/redteam/client.js --test-coverage-lines=58 --test-coverage-branches=58 --test-coverage-functions=58 \"test/regression/*.test.mjs\"",
     "test:smoke": "node test/smoke.mjs",
     "check": "node --check lib/index.js && node --check lib/core.js && node --check lib/redteam/ui.js && node --check install.mjs",
+    "typecheck:boundaries": "tsc -p tsconfig.boundaries.json",
     "audit": "node scripts/audit.mjs",
     "check:anchors": "node scripts/check-anchors.mjs",
     "test:safety": "node test/install-safety.mjs",
@@ -124,6 +125,8 @@
     "verify:e2e": "node scripts/run-with-base.mjs scripts/verify-e2e.mjs"
   },
   "devDependencies": {
-    "eslint": "^9.39.4"
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.4",
+    "typescript": "^5.9.3"
   }
 }

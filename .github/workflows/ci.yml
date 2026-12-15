@@ -23,6 +23,8 @@ jobs:
           node --check scripts/audit.mjs
       - name: Install dev deps
         run: npm i --no-audit --no-fund
+      - name: Strict check for typed boundary modules
+        run: npm run typecheck:boundaries
       - name: Lint (no-undef)
         run: npx eslint .
       - name: Import all modules（F-01/F-09 这类只有真导入才炸）
