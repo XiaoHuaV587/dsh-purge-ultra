@@ -107,6 +107,7 @@
     "lib/objective.js",
     "scripts/sync-readme-version.mjs",
     "scripts/_entry.mjs",
-    "scripts/rebuild-manifest.mjs"
+    "scripts/rebuild-manifest.mjs",
+    "scripts/regen-manifest.mjs"
   ]
 }
