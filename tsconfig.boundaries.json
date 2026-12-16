@@ -93,6 +93,7 @@
     "lib/refusal-footnote.js",
     "lib/prompt-constants.js",
     "lib/backoff.js",
-    "lib/buildinfo.js"
+    "lib/buildinfo.js",
+    "lib/version-container.js"
   ]
 }
