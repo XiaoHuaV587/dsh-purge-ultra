@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "92fabc84b73c3ef47fe33af76ee9b910d734377d4851fe3c8f21e2f96c8e6215"
+    "tsconfig.boundaries.json": "77fce1a5b753d1cd139d65c0c6b36facdf26cddbda725d9f60211cf2a94bea4a"
   }
 }
