@@ -20,7 +20,7 @@
     "cordis.patch.yml": "d21f8b5dab50903dbea364f2aa03e2f21452a52bab46bb012676e1476974331b",
     "docs/ADAPT-OTHER-HOSTS.md": "e65a310e891819fba847ee1766929d25f7ccf3ed22afaab10bde3bc9f2aa5e01",
     "docs/ARM64-TOOLCHAIN.md": "603613f98341846c6c5127f31a545f28ce54ae57b04838b6aba2ab2f8b539074",
-    "docs/ENGINEERING-ROADMAP.md": "cf3effad20045cc39f8310129f6594b7407a0fe4af28c42a183a5e236249c682",
+    "docs/ENGINEERING-ROADMAP.md": "17589c169066ee81e32cd0fbc2065b8e0461d8ddd34616cd6fd655bc6472a06c",
     "docs/HALF-WRITTEN-SELF-HEAL-DESIGN.md": "2ffe844d38809cf215c96aa1e315123de4aeef16b9cebcf6ca746eae6f994821",
     "docs/HISTORY.md": "5f4ab59080ea8ebe48fd1907a94636c08516f8b5d5efab2d22160c53feaf1481",
     "docs/LOCAL-GIT-SYNC.md": "0570752ba7f50650e515140464d3f5afa457d88314f1c2f1a6c085b399994d25",
@@ -102,7 +102,7 @@
     "lib/reanchor.js": "e1db72206f0e61620ce1b4dbb5d913ede92329ecc955057f1d903a297f8c84c2",
     "lib/reapply-cli.js": "6b20800e5d3e7dcb876e8dc3d2b609702053d66e15b6c4c1ac0e5a84fcc9406c",
     "lib/reapply.js": "4c18a9b30329c50b23c384a13c39936ae3ee75503a47ceda2665bf7e9eefef27",
-    "lib/redteam/active-scan.js": "4cbd4b750e3b6db42e31d54768a21dee9fe04c4cb9908d03690c8a415d62867c",
+    "lib/redteam/active-scan.js": "701fabeb726be2e2c35c69af07641363e05589e3f8992b87d047083036293387",
     "lib/redteam/client.js": "4de91daa0be0b8ee1a8c5214d88900d3409ac428b5c62343e82064f0f56ca834",
     "lib/redteam/cred-crypto.js": "6d48e712aad326c6854cc19ea27410256401ba995072e3e7427d66335d308c01",
     "lib/redteam/evidence-report.js": "88eff4bf010549417b3ed01c61bed8fd0bddeac6e1ebba8e3fa02e9ebf1e6456",
@@ -324,7 +324,7 @@
     "test/regression/audit4-p1b.test.mjs": "9ead89800c2bb1a8d15849ebf5cc68eea91737635c5c76f954b5aa23b58db610",
     "test/regression/audit4-p1c.test.mjs": "7cbc1fd7a1158a64de4c6bb48a39f30ead4f215b4c59ce0d06713a374ba24d7d",
     "test/regression/audit4-p1d.test.mjs": "dc957f24edde625e3cef3e11df43bc2763a98b1812a405281fa0b5664e3b3699",
-    "test/regression/audit4-p1e.test.mjs": "765c8da7a6b56e240552341b19d5f7f90eb1180c005412388930ccac14203481",
+    "test/regression/audit4-p1e.test.mjs": "bb97d9f270cb32739550bfe6006170c1b56446144bb5fc92536e19bd34632610",
     "test/regression/audit4-p1f.test.mjs": "e9718f23071622b70da83bb4fb83fe586d3494603ed07f8c1c4300a3a7174fb2",
     "test/regression/audit4-p1g.test.mjs": "7cc07966e5d045be0a22a29d233ebeb4e84bb93b28f0e88add184d2c06b75d45",
     "test/regression/audit4-p2.test.mjs": "a6582f8418880d23eaa1c50af566d518a5f31c3c5175bc2086ab6c2bef39e5a2",
@@ -441,6 +441,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "a40c2c056a16de259523ea4b2754b7f258e73ba5d9fb954ac508f1c3ddadaa06"
+    "tsconfig.boundaries.json": "459439490279e52b5f05aa91bd4fffe32ccf91b172762739203593d9b310f68e"
   }
 }
