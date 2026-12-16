@@ -90,6 +90,8 @@
     "lib/session-state.js",
     "lib/redteam/store-stage-admin.js",
     "lib/redteam/store-engagement-admin.js",
+    "lib/redteam/store-engagement-query.js",
+    "lib/redteam/store-engagement-paths.js",
     "lib/platform-caps.js",
     "lib/refusal-footnote.js",
     "lib/prompt-constants.js",

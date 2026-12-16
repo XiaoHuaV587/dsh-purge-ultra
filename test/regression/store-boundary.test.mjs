@@ -34,6 +34,8 @@ import * as assetQueryStore from "../../lib/redteam/store-asset-query.js";
 import * as dashboardQueryStore from "../../lib/redteam/store-dashboard-query.js";
 import * as activeTestsStore from "../../lib/redteam/store-active-tests.js";
 import * as engagementAdminStore from "../../lib/redteam/store-engagement-admin.js";
+import * as engagementQueryStore from "../../lib/redteam/store-engagement-query.js";
+import * as engagementPathsStore from "../../lib/redteam/store-engagement-paths.js";
 import {
   promptHash, pngSize, templateMatchesCategory,
   normalizeAssetIp, normalizeAssetName, cidrContaining,
@@ -84,6 +86,22 @@ describe("store 输入边界", () => {
     assert.deepEqual(st.openEngagement("范围用例").scope, ["10.0.0.0/8"]);
     assert.deepEqual(st.openEngagement("范围用例", []).scope, []);
     assert.deepEqual(st.openEngagement("范围用例").scope, []);
+    st.close();
+  });
+
+  test("靶标目录与当前靶标 helper 保持原类 API 语义", () => {
+    const root = path.join(tmp, "engagement-paths");
+    const st = new RedteamStore(root);
+    const opened = st.openEngagement("路径用例", ["10.1.0.0/16"], { bindCurrent: false });
+    assert.equal(st.activeEngagementId(), opened.id, "没有 current 指针时回退到最近靶标");
+    assert.equal(st.setActiveEngagement(opened.id), true);
+    assert.equal(st.activeEngagementId(), opened.id);
+    assert.equal(st.setActiveEngagement("missing"), false);
+    assert.equal(path.basename(st.currentPath()), "current");
+    assert.equal(path.basename(st.metaPathOf(opened.id)), "engagement.yaml");
+    assert.equal(path.basename(st.dbPathOf(opened.id)), "assets.db");
+    assert.equal(path.basename(st.promptsDirOf(opened.id)), "agents");
+    assert.equal(st.listEngagements()[0].id, opened.id);
     st.close();
   });
 
@@ -423,6 +441,8 @@ describe("store 输入边界", () => {
       ["store-dashboard-query.js", dashboardQueryStore],
       ["store-active-tests.js", activeTestsStore],
       ["store-engagement-admin.js", engagementAdminStore],
+      ["store-engagement-query.js", engagementQueryStore],
+      ["store-engagement-paths.js", engagementPathsStore],
     ];
     for (const [file, mod] of contractModules) {
       const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
@@ -479,5 +499,14 @@ describe("store 输入边界", () => {
     assert.match(doc, /@param/);
     assert.match(doc, /@returns/);
     assert.match(fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-core.js"), "utf8"), /openEngagement\(name, scope, options = \{\}\)\s*\{\s*return openEngagementRecord\(this, name, scope, options\)/);
+    const listingSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-engagement-query.js"), "utf8");
+    assert.doesNotMatch(listingSource, /from\s+["']\.\/store-core\.js/);
+    assert.deepEqual(Object.keys(engagementQueryStore), ["listEngagements"]);
+    for (const [file, mod] of [["store-engagement-paths.js", engagementPathsStore]]) {
+      const pathSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
+      assert.doesNotMatch(pathSource, /from\s+["']\.\/store-core\.js/);
+      assert.equal(typeof mod.dirOf, "function");
+      assert.equal(typeof mod.activeEngagementId, "function");
+    }
   });
 });
