@@ -103,6 +103,12 @@ describe("store 输入边界", () => {
     assert.equal(path.basename(st.dbPathOf(opened.id)), "assets.db");
     assert.equal(path.basename(st.promptsDirOf(opened.id)), "agents");
     assert.equal(st.listEngagements()[0].id, opened.id);
+    const snapshot = st.snapshot(opened.id);
+    assert.equal(snapshot.engagement.id, opened.id);
+    assert.deepEqual(snapshot.engagement.scope, ["10.1.0.0/16"]);
+    assert.ok(snapshot.stats);
+    assert.ok(snapshot.tests);
+    assert.ok(Array.isArray(snapshot.segments));
     st.close();
   });
 
@@ -503,7 +509,8 @@ describe("store 输入边界", () => {
     assert.match(fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-core.js"), "utf8"), /openEngagement\(name, scope, options = \{\}\)\s*\{\s*return openEngagementRecord\(this, name, scope, options\)/);
     const listingSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-engagement-query.js"), "utf8");
     assert.doesNotMatch(listingSource, /from\s+["']\.\/store-core\.js/);
-    assert.deepEqual(Object.keys(engagementQueryStore), ["listEngagements"]);
+    assert.deepEqual(Object.keys(engagementQueryStore), ["listEngagements", "snapshot"]);
+    assert.equal(typeof engagementQueryStore.snapshot, "function");
     for (const [file, mod] of [["store-engagement-paths.js", engagementPathsStore]]) {
       const pathSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
       assert.doesNotMatch(pathSource, /from\s+["']\.\/store-core\.js/);
