@@ -115,6 +115,7 @@
     "test/version-container.test.mjs",
     "test/source-integrity.test.mjs",
     "test/regression/install-exclude.test.mjs",
-    "test/config-guard.test.mjs"
+    "test/config-guard.test.mjs",
+    "test/regression/audit-log-read-limit.test.mjs"
   ]
 }
