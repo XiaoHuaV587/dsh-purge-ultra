@@ -63,6 +63,9 @@
     "lib/redteam/store-score-report.js",
     "lib/redteam/settings.js",
     "lib/redteam/evidence-report.js",
-    "lib/redteam/skill-fixes.js"
+    "lib/redteam/skill-fixes.js",
+    "lib/redteam/skill-availability.js",
+    "lib/redteam/skill-availability.js",
+    "lib/version.js"
   ]
 }
