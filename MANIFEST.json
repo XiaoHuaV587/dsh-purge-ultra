@@ -87,7 +87,7 @@
     "lib/permission-state.js": "3d8a317581b859c2175e8d405a7f1d7fe0bf381d522349b852673a7c65748fe7",
     "lib/persona-variants.js": "bd32cec030a15515eae4bbef7828e23bf7861c143660f29f1091b34b841b1791",
     "lib/phase1-keep.js": "2b3addf7a0d69badd808ecf319731a022ae91bdc2431917e4fabcad81197716c",
-    "lib/platform-caps.js": "58b8684e6d29463812d4b1f310d289aa2bef3c67668d3f02a7b1d1683f4584b3",
+    "lib/platform-caps.js": "d60f66f22399ad584ec48692e44bd27f2a4d129dd4461eda6e8ba8de41292b8c",
     "lib/preset-diagnostic.js": "998b30d128d780b868f06c3c6a1c87e4aad80ec2acd2d7c777ba7fe5dfe93610",
     "lib/preset-guard.js": "eddc6a1fef0f30bb95d469500cfa1d17087960fb65b2e9f72c37adba75099ec9",
     "lib/preset-merge.js": "d5988c8c27ce60e8e6877b9af824ab5516e39f0c57e20494a3c47e9eda471bb2",
@@ -436,6 +436,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "3461a8740e45ee355aac4e59d3b9fb3a9a253ea50f37db5ba8ce0d4b8f804e01"
+    "tsconfig.boundaries.json": "e9678dd6ebd773ba7fdd0ddc3bde385064253dd06652bf477723cec999b8c933"
   }
 }
