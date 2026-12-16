@@ -177,7 +177,7 @@
     "lib/rewind.js": "59f2c8f708ab0370e4da22c026b337369a17d17d0d5bc8aab2a74abe222dd639",
     "lib/rules.js": "86fb26ea7746995f4a5962d9828aaff48a6647d328ad6418fc7c6c008e173b71",
     "lib/runtime-check.js": "8d041c9cced7c4926a34f9b8c1b9132d4a9faabcc2dd08f50148395a2843d480",
-    "lib/safe-remove.js": "27d1734882cd6e64cc6c4ff5f3ef9ecfc5da697099e6175a59e53d7bfc1a4c83",
+    "lib/safe-remove.js": "7c1e0d8778730cf6d3e84230be43d342af70e58f73757ed94e15a5b3eacf2142",
     "lib/session-state.js": "3c202ddcb70d74c1149dd792c9678476c15082d67dbaaa475d6123cb6528ff96",
     "lib/settle-policy.js": "84866aa3fb822a4810917ad37b905fd3572f6b8e4bd2a219af2ff01eea266c2c",
     "lib/skills.js": "5db4b69e127232fc41fb36b0aa2552ab5dc8f747642f52b72488fc2f39dc7910",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "026ec8f75943c173ab2a67f36fe18648cb7fbe87f6430369ab59e8470b88196c"
+    "tsconfig.boundaries.json": "c4e4cccba79cbc3e30aa82d55174d523363bb21dc7121b48a260addfa387bf5a"
   }
 }
