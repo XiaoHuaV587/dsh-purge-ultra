@@ -96,6 +96,7 @@
     "lib/buildinfo.js",
     "lib/version-container.js",
     "lib/version-store.js",
-    "lib/install-exclude.js"
+    "lib/install-exclude.js",
+    "lib/uninstall-restart.js"
   ]
 }
