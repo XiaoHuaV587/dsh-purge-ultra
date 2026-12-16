@@ -79,7 +79,7 @@
     "lib/official-update.js": "c2242157a6aea60c2087e32b48c934b0276bb3961cdf475e76aa604b67c9a009",
     "lib/official-update.wscript": "326e387bd46565790c7a2266cccb8e426606cf94b3ad7fcaac5c963001ce2556",
     "lib/overlay-check.js": "a6dbbc347786f8894f49050217555060953bfe2f7f67aa435feb741df45ac33d",
-    "lib/parallel-pool.js": "6df06762f466b92d61c61e2095c15f13299cb1149baa6daba5da0ed1280e36f5",
+    "lib/parallel-pool.js": "c57e9d1262f49835dd2cb62904a145fc3990342b5e5b0f8d1ce947240134d240",
     "lib/patch-definitions.js": "84bb4352a95b6d1ade8b9097e78ded4e54d9490c893ff42801072413a2286d36",
     "lib/patch-explain.js": "b0b02d11c5949f46ac9f20c176897df00b1f6c0aa5828e49d7a57b64719c652f",
     "lib/patch-retired-data.js": "829f4fdf397c54116a01eae32455e1680ace53d683bd42286250b300ee8724b0",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "4c7fd0ad59b0f93cb312bfcce190792069a738f71bbe9bf28cfc2360ffaa107b"
+    "tsconfig.boundaries.json": "01776f2379cf32b177abd8249c700d5296e6397eb8b3ed684ad0ac230cf49073"
   }
 }

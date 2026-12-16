@@ -81,6 +81,7 @@
     "lib/tool-registry.js",
     "lib/host-clean.js",
     "lib/persona-variants.js",
-    "lib/refusal-soft.js"
+    "lib/refusal-soft.js",
+    "lib/parallel-pool.js"
   ]
 }
