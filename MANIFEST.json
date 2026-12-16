@@ -195,7 +195,7 @@
     "lib/uninstall.js": "8337b52c4ce3da68632b0a8f7116152a784b078bdf9fae0a49dc40e35919ec33",
     "lib/update.js": "14523cced333e03191d9d9238050f2185d11bcda1bcd8afc044f92fb365d9123",
     "lib/version-container.js": "895dce2091546d756c968040c1a50231d81d5048bc51b343a98205d04856d683",
-    "lib/version-store.js": "332f6219c68eb3d60b09a29e7ec8af28674142dd83c628465c707638d3af0145",
+    "lib/version-store.js": "2e5c496de996c8b388620d729b05adcdb341020ef9a46e9d05505aee9aae6721",
     "lib/version.js": "4bbda2797de8d9b5ccef39325e66ee4d61c9cc757b572c40e15fbf40a8cd83c5",
     "lib/web.js": "4d45c4e52e548508a42d3857553c66e7b5b27f914f4f76fb231cf40c1217ff18",
     "lib/zip-extract.js": "778058c449f7c8355d15c63dee7a94434db1746ec50d402d7ca8ed8ebc241989",
@@ -436,6 +436,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "08f9f769104ff079960e0938e945a5f8c8ac22c815793d2ec75f554d3938973a"
+    "tsconfig.boundaries.json": "04ecf05b2f3317045121abe68a63b650f0ed2b8ed86d9be56b55585477fe3402"
   }
 }
