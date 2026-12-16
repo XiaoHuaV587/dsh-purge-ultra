@@ -438,7 +438,7 @@
     "test/regression/version.test.mjs": "4e11353ddb1087e6a6a84aed3058c63b8b45b0e45e60542581506c6f49117b6c",
     "test/regression/vuln-analysis-stage4.test.mjs": "cb45047d111b4217ab22eaaf6bba3921b992ab4420cc10b425fac2ad0d7f6cb5",
     "test/regression/vuln-linkage-stage4.test.mjs": "d1a81b1fae358c7619aad2b1ba11b9b3059b34594453557a6d8b6c077dde3ba2",
-    "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
+    "test/smoke.mjs": "fc0cdb013f19ca7fbdc16472f507a6a783c406bd3e56a34311fcec157f36e89d",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
     "tsconfig.boundaries.json": "459439490279e52b5f05aa91bd4fffe32ccf91b172762739203593d9b310f68e"

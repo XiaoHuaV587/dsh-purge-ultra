@@ -952,9 +952,11 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   ok('skills 显式导入 fs', /import fs from "node:fs"/.test(skSrc));
 
   const storeSrc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'store-core.js'), 'utf8');
-  const scanAt = storeSrc.indexOf("INSERT INTO scan_run");
-  const beginAt = storeSrc.lastIndexOf("db.exec('BEGIN')", scanAt);
+  const bundleSrc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'store-bundle-import.js'), 'utf8');
+  const scanAt = bundleSrc.indexOf("INSERT INTO scan_run");
+  const beginAt = bundleSrc.lastIndexOf("db.exec('BEGIN')", scanAt);
   ok('scan_run 在事务内', beginAt > 0 && beginAt < scanAt);
+  ok('store-core 委托给 bundle 导入边界', /importBundleRecord\(this, id, bundle/.test(storeSrc));
 
   ok('client 构建支持 --check', /--check/.test(fs.readFileSync(path.join(ROOT, 'scripts', 'build-client.mjs'), 'utf8')));
   ok('CI 用 node 24', /node-version: 24/.test(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')));
