@@ -62,7 +62,7 @@
     "lib/hooks-deny.js": "179eab22072c445e51a6414f4accf5f17b48d4905400a0b765e032e346179d5b",
     "lib/host-clean.js": "93133057e398322de2e1e310c6dad64c114ae295bf615ce4a2cc98b94d608884",
     "lib/host.js": "954009fc82fceef7f2e55743b873055681991906192a7d02ef7c355f6edf5d62",
-    "lib/http-guard.js": "71936eb4a21ddd8b57b39fb3021c0b40db6828f2925b916d129d098ba1f0fe68",
+    "lib/http-guard.js": "39643016607157ccb2be0f95627e4ab657f9f5b03a7ae835efe1c33cfdf4c98b",
     "lib/identity.js": "b03485fe691c4da8da0399d0038b51855e972e5eab270bedf18125afc4d1a70d",
     "lib/index.js": "f6ba2415edbbee3d25294eb438b2191549620a117232361dd7b9b08abfe0e2ae",
     "lib/inject-config.js": "50dd45cec8db6917187d412ed323c518d464e25994fbbae813e04070b7ae1e67",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "01776f2379cf32b177abd8249c700d5296e6397eb8b3ed684ad0ac230cf49073"
+    "tsconfig.boundaries.json": "b583e238b3d876b666461d2d6a166c42ab9e5d330353c3d41d2f1342de0d35f4"
   }
 }

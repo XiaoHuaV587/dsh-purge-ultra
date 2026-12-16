@@ -82,6 +82,7 @@
     "lib/host-clean.js",
     "lib/persona-variants.js",
     "lib/refusal-soft.js",
-    "lib/parallel-pool.js"
+    "lib/parallel-pool.js",
+    "lib/http-guard.js"
   ]
 }
