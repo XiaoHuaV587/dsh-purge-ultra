@@ -61,6 +61,8 @@
     "lib/redteam/validate.js",
     "lib/redteam/ip-utils.js",
     "lib/redteam/store-score-report.js",
-    "lib/redteam/settings.js"
+    "lib/redteam/settings.js",
+    "lib/redteam/evidence-report.js",
+    "lib/redteam/skill-fixes.js"
   ]
 }
