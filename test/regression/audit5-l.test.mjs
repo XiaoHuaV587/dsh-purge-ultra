@@ -29,7 +29,6 @@ function extractFunction(src, name) {
     }
   }
   const decl = src.slice(at, i);
-  // eslint-disable-next-line no-new-func
   return new Function(`return (${decl});`)();
 }
 

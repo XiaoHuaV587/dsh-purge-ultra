@@ -13,6 +13,7 @@
   "files": [
     "lib/audit-log.js",
     "lib/source-integrity.js",
+    "lib/snapshot-pack.js",
     "lib/redteam/store-stage.js",
     "lib/redteam/store-meta.js",
     "lib/redteam/store-db.js",
@@ -21,6 +22,24 @@
     "lib/redteam/store-evidence-integrity.js",
     "lib/redteam/store-asset-normalize.js",
     "lib/redteam/store-metadata-data.js",
-    "lib/redteam/store-utils.js"
+    "lib/redteam/store-utils.js",
+    "lib/redteam/store-prompts.js",
+    "lib/redteam/store-import-source.js",
+    "lib/redteam/store-evidence-files.js",
+    "lib/redteam/store-access-assets.js",
+    "lib/redteam/store-web-evidence.js",
+    "lib/redteam/store-hit-trace.js",
+    "lib/redteam/store-score-chain.js",
+    "lib/redteam/store-session-probe.js",
+    "lib/redteam/store-active-tests.js",
+    "lib/redteam/store-attack-graph.js",
+    "lib/redteam/store-vulnerabilities.js",
+    "lib/redteam/store-poc-write.js",
+    "lib/redteam/store-engagement-report.js",
+    "lib/redteam/store-template-index.js",
+    "lib/redteam/store-score-point-seed.js",
+    "lib/redteam/store-score-board-query.js",
+    "lib/redteam/store-score-hit-write.js",
+    "lib/redteam/store-score-point-admin.js"
   ]
 }
