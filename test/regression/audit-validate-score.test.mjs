@@ -54,7 +54,7 @@ describe("审计日志：只记白名单动作、超长字段截断", () => {
     fs.writeFileSync(fp, JSON.stringify({ ts: "old", action: "apply", target: "before-rotation" }) + "\n" + " ".repeat((1 << 20) + 1));
     const appended = audit.appendAudit(home, { action: "revert", target: "after-rotation" });
     assert.equal(appended.action, "revert");
-    assert.deepEqual(audit.readAudit(home, 2).map((row) => row.target), ["before-rotation", "after-rotation"]);
+    assert.deepEqual(audit.readAudit(home, 2).map(/** @param {{target?:string}} row */ (row) => row.target), ["before-rotation", "after-rotation"]);
   });
 
   test("formatAudit 空表给占位行", () => {
