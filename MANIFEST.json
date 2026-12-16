@@ -37,8 +37,8 @@
     "lib/asset-table.js": "fbef44ba6e4f2f2f18f5c540379e798bb1cc3b72970e9b2d83c50a0a6be49f1b",
     "lib/audit-log.js": "3a80e4f0d2d4c5fbf483dddcf26beeeb50519ccb23bb2a756bb291ee6e13bd51",
     "lib/auto-boost.js": "17b767545734eb60186bdfd02d4f316f75c0409c3b79038bf200813886ba677f",
-    "lib/backoff.js": "6ae4ce8c87c721608f4066ad0b53b1edc38bbf97111aa9786c235a44c1b65a5f",
-    "lib/buildinfo.js": "138c4d94b6c99bc46b1dc39dd4a2bd693d8864fd1c4e2f56c8c471f9dde94a1e",
+    "lib/backoff.js": "ef545a269d55a5cdab55a8942d1a1812447d71b151f0e6fec7be4a50f941a765",
+    "lib/buildinfo.js": "ceca48c051939274e0c137f0e50fd8eec9a402c3bfac30967a51597aa55678bb",
     "lib/capability-protocol.js": "70cdfc9fb42889100f6e4ea5cfcd28b9a0d6e1bbf4c9e5e3b894500be226db5b",
     "lib/child-process-hide.mjs": "d22546fd288373c529376835acb5dd2d54c96261c7a9c7f42f6ca44251668088",
     "lib/command-builder.js": "91d58e2ddebf044601584b3e9dd0cd988c9da12d6e867b5aa35728b280cf77bc",
@@ -436,6 +436,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "d6849f0af248467a2248b23e3f07d73927cbd8fec54944575277bb2e2a1f1216"
+    "tsconfig.boundaries.json": "53435ae1793be6d8ebc259e439b58b38bad7719901e7626991d94e1c718f2d0c"
   }
 }

@@ -91,6 +91,8 @@
     "lib/redteam/store-stage-admin.js",
     "lib/platform-caps.js",
     "lib/refusal-footnote.js",
-    "lib/prompt-constants.js"
+    "lib/prompt-constants.js",
+    "lib/backoff.js",
+    "lib/buildinfo.js"
   ]
 }
