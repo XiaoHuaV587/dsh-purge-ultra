@@ -84,7 +84,7 @@
     "lib/patch-explain.js": "b0b02d11c5949f46ac9f20c176897df00b1f6c0aa5828e49d7a57b64719c652f",
     "lib/patch-retired-data.js": "829f4fdf397c54116a01eae32455e1680ace53d683bd42286250b300ee8724b0",
     "lib/payload-cipher.js": "97a3f622d961835295a9d2498ec9afecf5b40d460e123f61484fcada56dde3a3",
-    "lib/permission-state.js": "09b805fa7675c2b9f8eef85f94a1c23acbc335d2655067c08d82a8e37dc56dbb",
+    "lib/permission-state.js": "3d8a317581b859c2175e8d405a7f1d7fe0bf381d522349b852673a7c65748fe7",
     "lib/persona-variants.js": "bd32cec030a15515eae4bbef7828e23bf7861c143660f29f1091b34b841b1791",
     "lib/phase1-keep.js": "2b3addf7a0d69badd808ecf319731a022ae91bdc2431917e4fabcad81197716c",
     "lib/platform-caps.js": "58b8684e6d29463812d4b1f310d289aa2bef3c67668d3f02a7b1d1683f4584b3",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "8fffac94b93b64abe9ce51327a2ed73ba90c642bbcb615f09182cc41a1a1e31b"
+    "tsconfig.boundaries.json": "c6ae05154d03a1204e289a286efe5efa3eb0eb91ebdc4adda39f9698bc8efdef"
   }
 }

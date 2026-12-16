@@ -87,6 +87,7 @@
     "lib/fs-copy.js",
     "lib/config-guard.js",
     "lib/preset-scope.js",
-    "lib/event-bus.js"
+    "lib/event-bus.js",
+    "lib/permission-state.js"
   ]
 }
