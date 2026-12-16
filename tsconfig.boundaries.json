@@ -89,6 +89,7 @@
     "lib/preset-scope.js",
     "lib/event-bus.js",
     "lib/permission-state.js",
-    "lib/session-state.js"
+    "lib/session-state.js",
+    "lib/redteam/store-stage-admin.js"
   ]
 }

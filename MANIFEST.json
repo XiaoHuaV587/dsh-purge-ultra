@@ -124,7 +124,7 @@
     "lib/redteam/store-attack-graph.js": "38d8f7cc9150253036cd55e88a4986b6f6d2e4711cba8e7d14a38e858354bda3",
     "lib/redteam/store-connection.js": "fbfb5afe1526ee5ea665467a8e0bcd0e701d31a86945f459dd51d6077572ba75",
     "lib/redteam/store-coordination.js": "f0d31a1a27e55f9aa8018dbe99009aa511a6e2540b6f0fa6be90a64f13cf585e",
-    "lib/redteam/store-core.js": "d77265aaa14ddc5de64d5d4387d42a52fc91062b0eeb678662e25993f8348e14",
+    "lib/redteam/store-core.js": "111c957a0f7eaef9ed4779869a79651e60e21a26f9589430ab5d0d563b885393",
     "lib/redteam/store-dashboard-query.js": "7b380e3553b4a71dc090967eda6a596d5afa65acefc33ad21319905a6738dbb4",
     "lib/redteam/store-db.js": "90599d15b63766cdbe93fa0501e38ab152f96dce86e62913430d5f2140edd73b",
     "lib/redteam/store-engagement-report.js": "3336ade39b3219196ecdcbfd9afb2c8476bc3efae40387841daa0d5e3599d705",
@@ -148,6 +148,7 @@
     "lib/redteam/store-score-point-seed.js": "8623170e818bc03e330c450a03a7b129db189d5123dad2d0c8d8aca7e260cc2c",
     "lib/redteam/store-score-report.js": "f39129b6df90a11cb7bacfb98b46765a7e918c8c339ba4543a8133eb32c3a34c",
     "lib/redteam/store-session-probe.js": "33351559892f5bf22d43c33e2e3812766dc66bf30bb8c514fe041acd7187e3c0",
+    "lib/redteam/store-stage-admin.js": "2b01d69827d1a569c4f79879c13da6e3ea6891d92c1d2aeb05c4d616544883e8",
     "lib/redteam/store-stage.js": "c090ba62420268a04c2e9495966ac7df88baabbfad960c5d9f0ab100ec80b359",
     "lib/redteam/store-template-index.js": "e3fe2303ca613d9a66aecf12d7503481b83fdd1b51c50a32b8085d0c8cac83a8",
     "lib/redteam/store-utils.js": "f908baa0a97fecb2fb80795ca9be518d0c4e5afe1075a804abc2cefef50e8e7b",
@@ -407,7 +408,7 @@
     "test/regression/store-active-attack-split.test.mjs": "1f915fa9e29dbf64d90f029ae4a8e194266cd144465ad98a56549f8b2e77d59b",
     "test/regression/store-asset-detail-query.test.mjs": "bad6265309a657aa091fa5c81315bf34dde90763bcf983c882af7512eb791e46",
     "test/regression/store-asset-read-query.test.mjs": "d5fcf733cce6131878565d50672a7aedf98b5c43c553a11cf5d0e62ec49fdb8b",
-    "test/regression/store-boundary.test.mjs": "03728d0be9767e8c302ee5d9b3b85711b712cee45729696988f8207ba26b5745",
+    "test/regression/store-boundary.test.mjs": "3b4bdba0b98fd21b623c87d2c30698391da2fe8486ac4f41ac053149bc09cff9",
     "test/regression/store-engagement-report-split.test.mjs": "8aa162a66f9daae1e7627d581942f81e0a4a901eae06021d6d4981d99b3a5184",
     "test/regression/store-evidence-files-split.test.mjs": "f13d6cddf536ca797dfb7b30c86a2a1728940549cc59099bae22000a9251f3fc",
     "test/regression/store-hit-trace-split.test.mjs": "4104f5c6b4a44d79610b406ed340fe3b1ef3e2aa2b3c10b02cb48760795ac63d",
@@ -435,6 +436,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "05d93b9471ece35a40835eaccc0561c08109810b92a3a5d7a95b3ea7bf85075f"
+    "tsconfig.boundaries.json": "3461a8740e45ee355aac4e59d3b9fb3a9a253ea50f37db5ba8ce0d4b8f804e01"
   }
 }

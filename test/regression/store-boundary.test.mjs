@@ -24,6 +24,7 @@ import * as storeConnection from "../../lib/redteam/store-connection.js";
 import * as coordinationStore from "../../lib/redteam/store-coordination.js";
 import { scoreStageOf } from "../../lib/redteam/store-stage.js";
 import * as stageStore from "../../lib/redteam/store-stage.js";
+import * as stageAdminStore from "../../lib/redteam/store-stage-admin.js";
 import * as pocQueryStore from "../../lib/redteam/store-poc-query.js";
 import * as evidenceQueryStore from "../../lib/redteam/store-evidence-query.js";
 import * as evidenceAuditStore from "../../lib/redteam/store-evidence-audit.js";
@@ -275,6 +276,25 @@ describe("store 输入边界", () => {
     assert.equal(scoreStageOf({ code: "central-system" }), "target");
     assert.equal(scoreStageOf({ target: "10.1.2.3:22" }, "internal"), "internal");
 
+    const stageAdminSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-stage-admin.js"), "utf8");
+    assert.doesNotMatch(stageAdminSource, /from\s+["']\.\/store-core\.js/);
+    assert.doesNotMatch(stageAdminSource, /from\s+["']node:sqlite|from\s+["']node:fs|from\s+["']node:path/);
+    assert.equal(typeof stageAdminStore.seedStages, "function");
+    assert.equal(typeof stageAdminStore.saveStage, "function");
+
+    const store = new RedteamStore(path.join(tmp, "stage-admin"));
+    try {
+      const id = store.openEngagement("stage admin", []).id;
+      assert.equal(store.listStages(id).length, 5);
+      assert.deepEqual(store.seedStages(id), { seeded: 0 });
+      assert.deepEqual(store.saveStage(id, { code: "recon", name: "Discovery", sort_order: 10 }), {
+        code: "recon", updated: true,
+      });
+      assert.equal(store.listStages(id)[4].name, "Discovery");
+    } finally {
+      store.close();
+    }
+
     for (const name of [
       "createCoordinationTask",
       "getCoordinationTask",
@@ -392,6 +412,7 @@ describe("store 输入边界", () => {
     const contractModules = [
       ["store-coordination.js", coordinationStore],
       ["store-stage.js", stageStore],
+      ["store-stage-admin.js", stageAdminStore],
       ["store-poc-query.js", pocQueryStore],
       ["store-evidence-query.js", evidenceQueryStore],
       ["store-evidence-audit.js", evidenceAuditStore],
