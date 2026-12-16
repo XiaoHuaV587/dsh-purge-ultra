@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { sha256File, verifyTree, summarize, walkFiles, verifyFileChecksum, parseSha256Sidecar } from "../lib/source-integrity.js";
 
+/** @param {Record<string, string>} tree @returns {string} */
 function fixture(tree) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "integrity-"));
   for (const [rel, content] of Object.entries(tree)) {
@@ -19,7 +20,9 @@ function fixture(tree) {
   return root;
 }
 
+/** @param {string} root @returns {{name:string, version:string, files:Record<string, string>}} */
 function manifestOf(root) {
+  /** @type {Record<string, string>} */
   const files = {};
   for (const rel of walkFiles(root)) files[rel] = sha256File(path.join(root, rel));
   return { name: "t", version: "0", files };
@@ -93,13 +96,14 @@ test("重生成的清单能校验本仓库自身", () => {
   //   node scripts/regen-manifest.mjs --check
   // 把漂移挡在发布口。
   const root = path.resolve(import.meta.dirname, "..");
+  /** @type {Record<string, string>} */
   const files = {};
   for (const rel of walkFiles(root)) {
     if (/^node_modules\//.test(rel) || /^\.git\//.test(rel) || rel === "MANIFEST.json") continue;
     if (/\.dshpurge\.bak$/.test(rel)) continue;
     files[rel] = sha256File(path.join(root, rel));
   }
-  const r = verifyTree(root, { name: "t", version: "0", files });
+  const r = verifyTree(root, /** @type {{name:string, version:string, files:Record<string, string>}} */ ({ name: "t", version: "0", files }));
   assert.equal(r.ok, true, `自洽校验失败：${summarize(r)}`);
   assert.ok(r.checked > 50, `核对文件过少：${r.checked}`);
 });
@@ -177,12 +181,12 @@ test("SHA-256 侧车摘要不符或格式错误时拒绝", () => {
   fs.writeFileSync(`${archive}.sha256`, `${wrong}  purge-ultra.zip\n`, "utf8");
   const mismatch = verifyFileChecksum(archive);
   assert.equal(mismatch.ok, false);
-  assert.match(mismatch.reason, /SHA-256 不符/);
+  assert.match(/** @type {string} */ (mismatch.reason), /SHA-256 不符/);
 
   fs.writeFileSync(`${archive}.sha256`, "not-a-checksum\n", "utf8");
   const malformed = verifyFileChecksum(archive);
   assert.equal(malformed.ok, false);
-  assert.match(malformed.reason, /格式无效/);
+  assert.match(/** @type {string} */ (malformed.reason), /格式无效/);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -193,7 +197,7 @@ test("SHA-256 侧车文件名不匹配时拒绝", () => {
   fs.writeFileSync(`${archive}.sha256`, `${actual}  other.zip\n`, "utf8");
   const r = verifyFileChecksum(archive);
   assert.equal(r.ok, false);
-  assert.match(r.reason, /文件名不匹配/);
+  assert.match(/** @type {string} */ (r.reason), /文件名不匹配/);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -222,6 +226,7 @@ test("缺少侧车文件时返回 skipped，不在这里代替 MANIFEST 放行",
 
 test("parseSha256Sidecar 兼容 BSD 摘要前缀", () => {
   const parsed = parseSha256Sidecar(`SHA256 (purge-ultra.zip) = ${"a".repeat(64)}\n`, "purge-ultra.zip");
-  assert.equal(parsed.hash, "a".repeat(64));
-  assert.equal(parsed.fileName, "purge-ultra.zip");
+  const validParsed = /** @type {NonNullable<typeof parsed>} */ (parsed);
+  assert.equal(validParsed.hash, "a".repeat(64));
+  assert.equal(validParsed.fileName, "purge-ultra.zip");
 });

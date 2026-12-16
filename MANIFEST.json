@@ -20,7 +20,7 @@
     "cordis.patch.yml": "d21f8b5dab50903dbea364f2aa03e2f21452a52bab46bb012676e1476974331b",
     "docs/ADAPT-OTHER-HOSTS.md": "e65a310e891819fba847ee1766929d25f7ccf3ed22afaab10bde3bc9f2aa5e01",
     "docs/ARM64-TOOLCHAIN.md": "603613f98341846c6c5127f31a545f28ce54ae57b04838b6aba2ab2f8b539074",
-    "docs/ENGINEERING-ROADMAP.md": "49b1e0a3716ee84ad506ee70acf35ed19f0c50b1e302dbdadf35ef54f359872f",
+    "docs/ENGINEERING-ROADMAP.md": "496f589ab810a1f25cdae28ef1e1333e6f17492f102fb5409c43c5f42a56e81e",
     "docs/HALF-WRITTEN-SELF-HEAL-DESIGN.md": "2ffe844d38809cf215c96aa1e315123de4aeef16b9cebcf6ca746eae6f994821",
     "docs/HISTORY.md": "5f4ab59080ea8ebe48fd1907a94636c08516f8b5d5efab2d22160c53feaf1481",
     "docs/LOCAL-GIT-SYNC.md": "0570752ba7f50650e515140464d3f5afa457d88314f1c2f1a6c085b399994d25",
@@ -439,8 +439,8 @@
     "test/regression/vuln-analysis-stage4.test.mjs": "cb45047d111b4217ab22eaaf6bba3921b992ab4420cc10b425fac2ad0d7f6cb5",
     "test/regression/vuln-linkage-stage4.test.mjs": "d1a81b1fae358c7619aad2b1ba11b9b3059b34594453557a6d8b6c077dde3ba2",
     "test/smoke.mjs": "fc0cdb013f19ca7fbdc16472f507a6a783c406bd3e56a34311fcec157f36e89d",
-    "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
+    "test/source-integrity.test.mjs": "77a603c6ad760132f99c2cb87bd12d0aa9518ae831f03bf9bdf4f232ec09df51",
     "test/version-container.test.mjs": "2a25f061ad35fc2cd6067900d00cd908d7305bd83b74089e3b0e52b91241a366",
-    "tsconfig.boundaries.json": "02cdf112e9adcd9b48ee31b6b58f4c511808ae0be60867ca170647bf4b7c3816"
+    "tsconfig.boundaries.json": "6c7db4cd378200770153de4d4b6838d06e460ea372ae70c7ee16c3cb8b2110a4"
   }
 }
