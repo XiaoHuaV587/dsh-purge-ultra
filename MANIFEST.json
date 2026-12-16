@@ -114,7 +114,7 @@
     "lib/redteam/role-section.js": "6ff844fa871880853f972827070fc4282441206cd44c31e493ad3f78aa5b5287",
     "lib/redteam/schema.js": "3738f577cfb7c7bf7b07121e54c74ad688e2fd0fb96462eb0ae04513c88306ef",
     "lib/redteam/score-rules.js": "392fd87a85a19e1eadcb3ca863aa1f3e5b13268baa869cb15f9a16af5dcd055e",
-    "lib/redteam/settings.js": "904c7118f14bcf517477ed03ca4cc9e2f37580085f89a2d0e3bf4fe107505887",
+    "lib/redteam/settings.js": "1e4167781bf00ce774f1d3f4fea5873fecd536c667da766c45a3ca6c693cc5e6",
     "lib/redteam/skill-availability.js": "1aa6dacaa468847aaa5dd1b6746ff7069bd92bd45e0610a7b3487ef79394bd68",
     "lib/redteam/skill-fixes.js": "908a5ed3df664ddb3e5c0bd8dadb73a3c012f5903c0e02166e755606b50b47c9",
     "lib/redteam/store-access-assets.js": "687357fb1b263c5e535a40fa8d985b83dfb8cc49ce00e56ef01eb448b2ef7fdb",
@@ -146,7 +146,7 @@
     "lib/redteam/store-score-hit-write.js": "f7f8e2a982c45969f9109b950302a8a75da9795e690fe6c9107263c3ced943bd",
     "lib/redteam/store-score-point-admin.js": "5f015cc60fd31412d2660ea380cdecfe2f8764f295106b745cf647243a05532d",
     "lib/redteam/store-score-point-seed.js": "8623170e818bc03e330c450a03a7b129db189d5123dad2d0c8d8aca7e260cc2c",
-    "lib/redteam/store-score-report.js": "430649ba2ac246842321913247ecbfef466d82c1bc6bf6e074bb98aea25b2e0a",
+    "lib/redteam/store-score-report.js": "f39129b6df90a11cb7bacfb98b46765a7e918c8c339ba4543a8133eb32c3a34c",
     "lib/redteam/store-session-probe.js": "33351559892f5bf22d43c33e2e3812766dc66bf30bb8c514fe041acd7187e3c0",
     "lib/redteam/store-stage.js": "c090ba62420268a04c2e9495966ac7df88baabbfad960c5d9f0ab100ec80b359",
     "lib/redteam/store-template-index.js": "e3fe2303ca613d9a66aecf12d7503481b83fdd1b51c50a32b8085d0c8cac83a8",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "2b3fa03a724339ed0f1b0af6d57be46a8b96649cb2cbfcbc7f0f2dac0fcadd7b"
+    "tsconfig.boundaries.json": "64f0320c4eb246569c073cc86bd8133bc23a5767f4fa394b8c932222a6d1d999"
   }
 }
