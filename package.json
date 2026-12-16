@@ -41,6 +41,7 @@
     "LICENSE",
     "NOTICE.md",
     "MANIFEST.json",
+    "tsconfig.boundaries.json",
     "KNOWN-ISSUES.md",
     "INSTALL.md",
     ".gitignore",
@@ -121,9 +122,12 @@
     "corpus:verify": "node scripts/lock-corpus.mjs",
     "verify:sendpath": "node scripts/run-with-base.mjs scripts/verify-sendpath.mjs",
     "verify:all": "node scripts/run-with-base.mjs scripts/verify-sendpath.mjs && node scripts/verify-client.mjs && node scripts/verify-render.mjs && node scripts/run-with-base.mjs scripts/verify-e2e.mjs",
-    "verify:e2e": "node scripts/run-with-base.mjs scripts/verify-e2e.mjs"
+    "verify:e2e": "node scripts/run-with-base.mjs scripts/verify-e2e.mjs",
+    "typecheck:boundaries": "tsc -p tsconfig.boundaries.json"
   },
   "devDependencies": {
-    "eslint": "^9.39.4"
+    "@types/node": "24.19.5",
+    "eslint": "^9.39.4",
+    "typescript": "5.9.3"
   }
 }

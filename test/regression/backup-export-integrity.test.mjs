@@ -34,7 +34,7 @@ function seedHost(name, content = "original host bytes\n") {
       },
     },
   }, null, 2) + "\n");
-  return { aiBase, target, bak, content };
+  return { aiBase, target, bak, content, hostKey };
 }
 
 test("集中备份导出先提交索引，再删除原 .bak", async () => {
@@ -49,6 +49,31 @@ test("集中备份导出先提交索引，再删除原 .bak", async () => {
   assert.ok(indexed?.bak);
   assert.notEqual(indexed.bak, fixture.bak);
   assert.equal(fs.readFileSync(indexed.bak, "utf8"), fixture.content);
+});
+
+test("同版本不同宿主导出同相对路径时各自保留独立备份", async () => {
+  const contentA = "host A backup bytes\n";
+  const contentB = "host B backup bytes\n";
+  const hostA = seedHost("collision-a", contentA);
+  const hostsAfterA = JSON.parse(fs.readFileSync(indexPath, "utf8")).hosts;
+  const hostARecord = hostsAfterA[hostA.hostKey];
+  const hostB = seedHost("collision-b", contentB);
+  const hosts = JSON.parse(fs.readFileSync(indexPath, "utf8")).hosts;
+  hosts[hostA.hostKey] = hostARecord;
+  fs.writeFileSync(indexPath, JSON.stringify({ version: 1, hosts }, null, 2) + "\n");
+
+  const resultA = await core.exportHostBackups(hostA.aiBase, { tag: "same-version" });
+  const resultB = await core.exportHostBackups(hostB.aiBase, { tag: "same-version" });
+  assert.equal(resultA.ok, true);
+  assert.equal(resultB.ok, true);
+  assert.equal(fs.existsSync(hostA.bak), false);
+  assert.equal(fs.existsSync(hostB.bak), false);
+
+  const backupA = core.readHostBackupIndex(hostA.aiBase).entries[hostA.target].bak;
+  const backupB = core.readHostBackupIndex(hostB.aiBase).entries[hostB.target].bak;
+  assert.notEqual(backupA, backupB);
+  assert.equal(fs.readFileSync(backupA, "utf8"), contentA);
+  assert.equal(fs.readFileSync(backupB, "utf8"), contentB);
 });
 
 test("集中备份索引提交失败时保留原备份并清理未登记副本", async () => {

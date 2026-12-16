@@ -383,6 +383,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"update.pick": "选择版本",
 			"update.tip": "最新",
 			"update.current": "当前",
+			"update.confirmApply": "确认升级到 {version}？本地未提交的插件改动可能不会保留。",
 			"update.confirmSwitch": "切换到 {version}？之后可再切回另一通道或其它版本。本地未提交的插件改动不会保留。",
 			"update.confirmChannel": "切换到{version}？会按该通道重新安装插件，本地未提交的插件改动不会保留。",
 			"metric.version": "版本",
@@ -788,6 +789,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"update.pick": "Select version",
 			"update.tip": "latest",
 			"update.current": "current",
+			"update.confirmApply": "Upgrade to {version}? Uncommitted local plugin edits may not be kept.",
 			"update.confirmSwitch": "Switch to {version}? You can switch back later. Uncommitted plugin edits will not be kept.",
 			"update.confirmChannel": "Switch to {version}? The plugin will be reinstalled from that channel. Uncommitted plugin edits will not be kept.",
 			"metric.version": "Version",
@@ -2095,8 +2097,11 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 
 			const doUpdate = useCallback((id) => {
 				const lane = id === "beta" ? "beta" : "stable";
+				const tr = tRef.current;
+				const version = (updateInfo && (updateInfo.remoteVersion || updateInfo.remoteSha)) || lane;
+				if (!window.confirm(tr("update.confirmApply", { version }))) return;
 				postUpdate({ op: "apply", ref: lane === "beta" ? "beta" : "main", channel: lane }, "done", id).catch(() => {});
-			}, [postUpdate]);
+			}, [postUpdate, updateInfo]);
 
 			const changeChannel = useCallback((next) => {
 				if (!next) return;
@@ -8376,6 +8381,7 @@ if (_armTimes.size > 64) {
       const [creating, setCreating] = React.useState(false)
       const [refreshKey, setRefreshKey] = React.useState(0)
       const [digest, setDigest] = React.useState(null)
+      const [digestWarning, setDigestWarning] = React.useState(null)
       const [seen, setSeen] = React.useState(null)
 
       React.useEffect(() => {
@@ -8511,7 +8517,9 @@ if (_armTimes.size > 64) {
 
       /* 切靶标：重新读该靶标的未读快照，并立刻取一次摘要 */
       React.useEffect(() => {
-        if (!eng) { setDigest(null); setSeen(null); return undefined }
+        setDigest(null)
+        setDigestWarning(null)
+        if (!eng) { setSeen(null); return undefined }
         setSeen(loadUnread(eng))
         let alive = true
         let digestInflight = false
@@ -8519,8 +8527,12 @@ if (_armTimes.size > 64) {
           if (digestInflight) return        /* 上一轮还没回来，跳过这一轮，别把请求堆起来 */
           digestInflight = true
           api({ op: 'consoleDigest', engagement: eng }).then((r) => {
-            if (alive && r && r.ok !== false && r.sections) setDigest(r.sections)
-          }, () => { /* 网络异常：不打断，等下一轮 */ })
+            if (!alive) return
+            if (r && r.ok !== false && r.sections) {
+              setDigest(r.sections)
+              setDigestWarning(r.degraded ? '部分未读摘要查询失败（' + (r.errors || []).join('、') + '），显示内容可能不完整。' : null)
+            } else setDigestWarning('未读摘要暂时无法更新，正在等待重试。')
+          }, () => { if (alive) setDigestWarning('未读摘要暂时无法更新，正在等待重试。') })
             .finally(() => { digestInflight = false })
         }
         tick()
@@ -8716,6 +8728,7 @@ if (_armTimes.size > 64) {
             }))
           )
         )),
+        digestWarning ? h('div', { className: 'rt-hint', role: 'status' }, digestWarning) : null,
         h('div', { className: 'rt-body', key: 'body-' + st.tab }, h(RtBoundary, { key: st.tab }, body)),
         h('div', { className: 'rt-foot' },
           [

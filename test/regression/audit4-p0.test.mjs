@@ -132,9 +132,10 @@ describe("P0-6 倍率只许乘一次", () => {
   });
 
   test("两处调用方都带了 points_final", () => {
-    const src = srcOf("lib/redteam/store-core.js");
-    assert.ok(src.includes("points: effPointsOf(h), points_final: true"));
-    assert.ok(src.includes("points: chainPointsOf(it), points_final: true"));
+    const boardSrc = srcOf("lib/redteam/store-score-board-query.js");
+    const chainSrc = srcOf("lib/redteam/store-score-chain.js");
+    assert.ok(boardSrc.includes("points: effPointsOf(h), points_final: true"));
+    assert.ok(chainSrc.includes("points: chainPointsOf(it), points_final: true"));
   });
 });
 

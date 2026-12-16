@@ -20,15 +20,23 @@ import * as storeMetadata from "../../lib/redteam/store-metadata-data.js";
 import { readMeta, writeMeta } from "../../lib/redteam/store-meta.js";
 import { runWalCheckpoint } from "../../lib/redteam/store-db.js";
 import * as storeMigrate from "../../lib/redteam/store-migrate.js";
+import * as storeConnection from "../../lib/redteam/store-connection.js";
 import * as coordinationStore from "../../lib/redteam/store-coordination.js";
 import { scoreStageOf } from "../../lib/redteam/store-stage.js";
 import * as stageStore from "../../lib/redteam/store-stage.js";
+import * as stageAdminStore from "../../lib/redteam/store-stage-admin.js";
 import * as pocQueryStore from "../../lib/redteam/store-poc-query.js";
 import * as evidenceQueryStore from "../../lib/redteam/store-evidence-query.js";
 import * as evidenceAuditStore from "../../lib/redteam/store-evidence-audit.js";
 import * as reportQueryStore from "../../lib/redteam/store-report-query.js";
 import * as vulnQueryStore from "../../lib/redteam/store-vuln-query.js";
 import * as assetQueryStore from "../../lib/redteam/store-asset-query.js";
+import * as dashboardQueryStore from "../../lib/redteam/store-dashboard-query.js";
+import * as activeTestsStore from "../../lib/redteam/store-active-tests.js";
+import * as engagementAdminStore from "../../lib/redteam/store-engagement-admin.js";
+import * as engagementQueryStore from "../../lib/redteam/store-engagement-query.js";
+import * as engagementPathsStore from "../../lib/redteam/store-engagement-paths.js";
+import * as bundleImportStore from "../../lib/redteam/store-bundle-import.js";
 import {
   promptHash, pngSize, templateMatchesCategory,
   normalizeAssetIp, normalizeAssetName, cidrContaining,
@@ -82,6 +90,28 @@ describe("store 输入边界", () => {
     st.close();
   });
 
+  test("靶标目录与当前靶标 helper 保持原类 API 语义", () => {
+    const root = path.join(tmp, "engagement-paths");
+    const st = new RedteamStore(root);
+    const opened = st.openEngagement("路径用例", ["10.1.0.0/16"], { bindCurrent: false });
+    assert.equal(st.activeEngagementId(), opened.id, "没有 current 指针时回退到最近靶标");
+    assert.equal(st.setActiveEngagement(opened.id), true);
+    assert.equal(st.activeEngagementId(), opened.id);
+    assert.equal(st.setActiveEngagement("missing"), false);
+    assert.equal(path.basename(st.currentPath()), "current");
+    assert.equal(path.basename(st.metaPathOf(opened.id)), "engagement.yaml");
+    assert.equal(path.basename(st.dbPathOf(opened.id)), "assets.db");
+    assert.equal(path.basename(st.promptsDirOf(opened.id)), "agents");
+    assert.equal(st.listEngagements()[0].id, opened.id);
+    const snapshot = st.snapshot(opened.id);
+    assert.equal(snapshot.engagement.id, opened.id);
+    assert.deepEqual(snapshot.engagement.scope, ["10.1.0.0/16"]);
+    assert.ok(snapshot.stats);
+    assert.ok(snapshot.tests);
+    assert.ok(Array.isArray(snapshot.segments));
+    st.close();
+  });
+
   test("纯工具函数从独立模块提供，且 store-core 保持原对外导出面", () => {
     const source = fs.readFileSync(
       path.join(ROOT, "lib", "redteam", "store-utils.js"),
@@ -108,10 +138,98 @@ describe("store 输入边界", () => {
     writeMeta(metaPath, { name: "范围", tags: ["web", "internal"], empty: undefined });
     assert.deepEqual(readMeta(metaPath), { name: "范围", tags: ["web", "internal"] });
 
+    const newlineMetaPath = path.join(tmp, "engagement-newline.meta");
+    writeMeta(newlineMetaPath, { note: "first\nadmin: true", tags: ["web\r\nscope: all", "internal"] });
+    assert.deepEqual(readMeta(newlineMetaPath), {
+      note: "first admin: true",
+      tags: ["web scope: all", "internal"],
+    }, "metadata newlines stay inside their value instead of creating extra keys");
+
     const okDb = { prepare: () => ({ all: () => [{ busy: 0, log: 2, checkpointed: 2 }] }) };
     assert.deepEqual(runWalCheckpoint(okDb), { busy: 0, log: 2, checkpointed: 2 });
     const busyDb = { prepare: () => ({ all: () => [{ busy: 1, log: 3, checkpointed: 1 }] }) };
     assert.throws(() => runWalCheckpoint(busyDb), /WAL checkpoint busy=1/);
+  });
+
+  test("证据审计区分空表和无效计数", () => {
+    const snapshot = (row) => evidenceAuditStore.collectEvidenceAuditSnapshot({
+      prepare: (sql) => ({ get: () => sql.includes("AS total") ? { total: 0 } : row, all: () => [] }),
+    });
+    assert.deepEqual(snapshot({ n: 0n }).legacy, { http_evidence: 0, shots: 0, attack_steps: 0 });
+    for (const row of [undefined, {}, { n: null }, { n: -1 }, { n: 2n ** 60n }]) {
+      assert.throws(() => snapshot(row), /证据审计/);
+    }
+  });
+
+  test("WAL 检查区分真实零、非法状态及尚未写完的帧", () => {
+    const check = (row) => runWalCheckpoint({ prepare: () => ({ all: () => [row] }) });
+    for (const busy of [null, false, "", "0", undefined]) {
+      assert.throws(() => check({ busy, log: 0, checkpointed: 0 }), /busy/);
+    }
+    for (const log of [null, undefined, -2, 0.5, "0"]) {
+      assert.throws(() => check({ busy: 0, log, checkpointed: 0 }), /帧数/);
+    }
+    assert.throws(() => check({ busy: 0, log: 2, checkpointed: 1 }), /不一致/);
+    assert.deepEqual(check({ busy: 0n, log: -1n, checkpointed: -1n }),
+      { busy: 0, log: -1, checkpointed: -1 });
+  });
+
+  test("SQLite 连接生命周期留在独立模块，缓存与关闭语义保持稳定", () => {
+    const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-connection.js"), "utf8");
+    assert.doesNotMatch(source, /from\s+["']\.\/store-core\.js/);
+    assert.doesNotMatch(source, /\bclass\s+RedteamStore\b/);
+    assert.equal(typeof storeConnection.openEngagementDatabase, "function");
+    assert.equal(typeof storeConnection.closeStoreDatabases, "function");
+
+    for (const [name, value] of Object.entries(storeConnection)) {
+      if (typeof value !== "function") continue;
+      const idx = source.indexOf(`export function ${name}(`);
+      assert.ok(idx >= 0, `store-connection.js should export function ${name}`);
+      const doc = source.slice(Math.max(0, idx - 900), idx);
+      assert.ok(doc.includes("@param"), `${name} should document parameters`);
+      assert.ok(doc.includes("@returns"), `${name} should document its return contract`);
+    }
+
+    const st = new RedteamStore(path.join(tmp, "connection"));
+    const id = st.openEngagement("连接生命周期").id;
+    const first = st.db(id);
+    assert.equal(st.db(id), first, "repeated access reuses the cached handle");
+    st.close();
+    assert.equal(st.handles.size, 0, "close clears the engagement handle cache");
+    const reopened = st.db(id);
+    assert.notEqual(reopened, first, "access after close opens a fresh handle");
+
+    const firstKb = st.kb();
+    st.close();
+    assert.notEqual(st.kb(), firstKb, "close also releases the knowledge database handle");
+    st.close();
+  });
+
+  test("连接缓存恢复到上限时只保留忙事务句柄", () => {
+    const handles = new Map();
+    const existingHandles = [];
+    for (let n = 0; n < 35; n += 1) {
+      const id = n === 0 ? "busy" : `idle-${n}`;
+      const handle = { closed: false, close() { this.closed = true; } };
+      existingHandles.push(handle);
+      handles.set(id, handle);
+    }
+    const root = path.join(tmp, "connection-cap");
+    const store = {
+      handles,
+      _busyIds: new Set(["busy"]),
+      credentialMigration: new Map(),
+      dirOf: (id) => path.join(root, id),
+      dbPathOf: (id) => path.join(root, id, "assets.db"),
+    };
+    const opened = storeConnection.openEngagementDatabase(store, "new", { create: true });
+
+    assert.equal(handles.size, 32, "all available idle entries are evicted in one pass");
+    assert.equal(handles.get("busy").closed, false, "a busy transaction handle is never closed");
+    assert.equal(handles.get("new"), opened, "the new handle remains cached");
+    assert.equal(existingHandles.filter((handle) => handle.closed).length, 4,
+      "four idle handles were closed to restore the cache limit");
+    opened.close();
   });
 
   test("资产规范化与模板归类 helper 留在无数据库/文件系统依赖的独立模块", () => {
@@ -183,6 +301,25 @@ describe("store 输入边界", () => {
     assert.equal(scoreStageOf({ code: "boundary" }), "boundary");
     assert.equal(scoreStageOf({ code: "central-system" }), "target");
     assert.equal(scoreStageOf({ target: "10.1.2.3:22" }, "internal"), "internal");
+
+    const stageAdminSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-stage-admin.js"), "utf8");
+    assert.doesNotMatch(stageAdminSource, /from\s+["']\.\/store-core\.js/);
+    assert.doesNotMatch(stageAdminSource, /from\s+["']node:sqlite|from\s+["']node:fs|from\s+["']node:path/);
+    assert.equal(typeof stageAdminStore.seedStages, "function");
+    assert.equal(typeof stageAdminStore.saveStage, "function");
+
+    const store = new RedteamStore(path.join(tmp, "stage-admin"));
+    try {
+      const id = store.openEngagement("stage admin", []).id;
+      assert.equal(store.listStages(id).length, 5);
+      assert.deepEqual(store.seedStages(id), { seeded: 0 });
+      assert.deepEqual(store.saveStage(id, { code: "recon", name: "Discovery", sort_order: 10 }), {
+        code: "recon", updated: true,
+      });
+      assert.equal(store.listStages(id)[4].name, "Discovery");
+    } finally {
+      store.close();
+    }
 
     for (const name of [
       "createCoordinationTask",
@@ -284,21 +421,37 @@ describe("store 输入边界", () => {
       "discoveryTimeline",
       "collectCoreStats",
       "listSegmentRows",
+      "queryAssetRows",
       "loadAssetChildren",
       "buildAssetRow",
     ]) {
       assert.equal(typeof assetQueryStore[name], "function", `${name} should be exported`);
     }
 
+    const activeTestsSource = fs.readFileSync(
+      path.join(ROOT, "lib", "redteam", "store-active-tests.js"),
+      "utf8",
+    );
+    assert.doesNotMatch(activeTestsSource, /from\s+["']node:sqlite|from\s+["']node:fs|from\s+["']node:path/);
+    assert.doesNotMatch(activeTestsSource, /from\s+["']\.\/store-core\.js/);
+    assert.equal(typeof activeTestsStore.createActiveTests, "function");
+
     const contractModules = [
       ["store-coordination.js", coordinationStore],
       ["store-stage.js", stageStore],
+      ["store-stage-admin.js", stageAdminStore],
       ["store-poc-query.js", pocQueryStore],
       ["store-evidence-query.js", evidenceQueryStore],
       ["store-evidence-audit.js", evidenceAuditStore],
       ["store-report-query.js", reportQueryStore],
       ["store-vuln-query.js", vulnQueryStore],
       ["store-asset-query.js", assetQueryStore],
+      ["store-dashboard-query.js", dashboardQueryStore],
+      ["store-active-tests.js", activeTestsStore],
+      ["store-engagement-admin.js", engagementAdminStore],
+      ["store-engagement-query.js", engagementQueryStore],
+      ["store-engagement-paths.js", engagementPathsStore],
+      ["store-bundle-import.js", bundleImportStore],
     ];
     for (const [file, mod] of contractModules) {
       const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
@@ -312,5 +465,66 @@ describe("store 输入边界", () => {
         assert.ok(doc.includes("@returns"), `${name} should document the return contract`);
       }
     }
+  });
+
+  test("dashboard 摘要查询保持纯边界并显式报告 SQL 降级", () => {
+    const file = "store-dashboard-query.js";
+    const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
+    assert.doesNotMatch(source, /from\s+["']node:|from\s+["']\.\/store-core\.js/);
+    assert.deepEqual(Object.keys(dashboardQueryStore), ["collectConsoleDigest"]);
+    const goodDb = { prepare: () => ({ get: () => ({ n: 0, t: null }) }) };
+    const failed = dashboardQueryStore.collectConsoleDigest(
+      { prepare: () => { throw new Error("schema mismatch"); } }, null, "eng-1", "now",
+    );
+    assert.equal(failed.degraded, true);
+    assert.deepEqual(failed.errors[0], "assets.count");
+    assert.equal(failed.sections.assets.count, 0);
+    const invalidCount = dashboardQueryStore.collectConsoleDigest({
+      prepare: (sql) => ({ get: () => sql === "SELECT COUNT(*) AS n FROM asset" ? {} : { n: 0, t: null } }),
+    }, null, "eng-1", "now");
+    assert.deepEqual(invalidCount.errors, ["assets.count"]);
+    const knowledgeFailed = dashboardQueryStore.collectConsoleDigest(
+      goodDb, { prepare: () => { throw new Error("knowledge schema mismatch"); } }, "eng-1", "now",
+    );
+    assert.equal(knowledgeFailed.degraded, true);
+    assert.deepEqual(knowledgeFailed.errors, ["knowledge"]);
+    assert.deepEqual(knowledgeFailed.sections.knowledge, { count: 0, at: null });
+    const healthy = dashboardQueryStore.collectConsoleDigest(goodDb, null, "eng-1", "now");
+    assert.equal(healthy.degraded, false);
+    assert.deepEqual(healthy.errors, []);
+    const idx = source.indexOf("export function collectConsoleDigest(");
+    const doc = source.slice(0, idx);
+    assert.match(doc, /@param/);
+    assert.match(doc, /@returns/);
+  });
+
+  test("靶标创建流程外置后保持单一导出和类门面", () => {
+    const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-engagement-admin.js"), "utf8");
+    assert.doesNotMatch(source, /from\s+["']\.\/store-core\.js/);
+    assert.deepEqual(Object.keys(engagementAdminStore), ["openEngagement"]);
+    const method = source.indexOf("export function openEngagement(");
+    assert.ok(method >= 0);
+    const doc = source.slice(0, method);
+    assert.match(doc, /@param/);
+    assert.match(doc, /@returns/);
+    assert.match(fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-core.js"), "utf8"), /openEngagement\(name, scope, options = \{\}\)\s*\{\s*return openEngagementRecord\(this, name, scope, options\)/);
+    const listingSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-engagement-query.js"), "utf8");
+    assert.doesNotMatch(listingSource, /from\s+["']\.\/store-core\.js/);
+    assert.deepEqual(Object.keys(engagementQueryStore), ["listEngagements", "snapshot"]);
+    assert.equal(typeof engagementQueryStore.snapshot, "function");
+    for (const [file, mod] of [["store-engagement-paths.js", engagementPathsStore]]) {
+      const pathSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
+      assert.doesNotMatch(pathSource, /from\s+["']\.\/store-core\.js/);
+      assert.equal(typeof mod.dirOf, "function");
+      assert.equal(typeof mod.activeEngagementId, "function");
+    }
+    const bundleSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-bundle-import.js"), "utf8");
+    assert.doesNotMatch(bundleSource, /from\s+["']\.\/store-core\.js/);
+    assert.deepEqual(Object.keys(bundleImportStore), ["importBundle"]);
+    const bundleMethod = bundleSource.indexOf("export function importBundle(");
+    assert.ok(bundleMethod >= 0);
+    assert.match(bundleSource.slice(Math.max(0, bundleMethod - 900), bundleMethod), /@param/);
+    assert.match(bundleSource.slice(Math.max(0, bundleMethod - 900), bundleMethod), /@returns/);
+    assert.match(fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-core.js"), "utf8"), /importBundle\(id, bundle = \{\}\)\s*\{\s*return importBundleRecord\(this, id, bundle, \{/);
   });
 });

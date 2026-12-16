@@ -62,33 +62,33 @@ test("#9 toolkitInstall：POSIX 独立进程组，超时杀整组", () => {
 });
 
 test("#10 scoreReport 条目带 asset_id", () => {
-  const t = src("lib/redteam/store-core.js");
+  const t = src("lib/redteam/store-score-report.js");
   assert.ok(has(t, "asset_id: h.asset_id === null || h.asset_id === undefined ? null : h.asset_id"), "条目必须回显 asset_id");
 });
 
 test("#11 probeOneShell：定时器在 finally 里清理", () => {
-  const t = src("lib/redteam/store-core.js");
+  const t = src("lib/redteam/store-session-probe.js");
   const fn = t.slice(t.indexOf("const probeOneShell = async (s) => {"), t.indexOf("const probeOneTunnel"));
   assert.ok(has(fn, "finally {"), "必须用 finally 兜 clearTimeout");
   assert.ok(has(fn, "clearTimeout(timer)"), "finally 里要清定时器");
 });
 
 test("#12 隧道端口：校验上界 65535，tcpConnect 包 try", () => {
-  const t = src("lib/redteam/store-core.js");
+  const t = src("lib/redteam/store-session-probe.js");
   assert.ok(has(t, "port <= 0 || port > 65535"), "必须有上界");
   const fn = t.slice(t.indexOf("const probeOneTunnel = async (t) => {"));
   assert.ok(has(fn, "try { socket = tcpConnect({ host, port }) }"), "tcpConnect 必须包 try，同步抛错不能炸掉整个探测");
 });
 
 test("#13 targetBrief：分组分支也走 unesc", () => {
-  const t = src("lib/redteam/store-core.js");
+  const t = src("lib/redteam/store-score-report.js");
   assert.ok(has(t, "? unesc(x.target) + ' 等 ' + x.group_size + ' 个目标'"), "分组分支必须 unesc");
   assert.ok(!has(t, "String(x.target || '') + ' 等 '"), "旧的裸 String 必须删");
 });
 
 test("#15 修复建议：先收集文本再统一编号，不跳号不重复", () => {
-  const t = src("lib/redteam/store-core.js");
+  const t = src("lib/redteam/store-engagement-report.js");
   assert.ok(has(t, "const adviceTexts = []"), "必须先收集无编号文本");
-  assert.ok(has(t, "adviceTexts.map((t, i) => `${i + 1}. ${t}`)"), "最后统一编号");
+  assert.ok(has(t, "adviceTexts.map((text, index) => `${index + 1}. ${text}`)"), "最后统一编号");
   assert.ok(!has(t, "advice.push(`${advice.length + 1}."), "旧的 length+1 编号必须删");
 });

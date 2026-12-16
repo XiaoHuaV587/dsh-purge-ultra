@@ -47,6 +47,17 @@ test("active-scan：timeout<220ms 时开放端口仍要报 open", async (t) => {
   }
 });
 
+test("active-scan：调用方不能注入已解析目标来跳过输入解析", async () => {
+  const { tcpScan } = await imp("lib/redteam/active-scan.js");
+  const r = await tcpScan({
+    targets: [],
+    ports: "1",
+    resolved: { ips: ["127.0.0.1"], errors: [] },
+  });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /没有可扫描的目标/);
+});
+
 /* ---------- P1 platform-config：BOM 与空目录 ---------- */
 test("platform-config：带 UTF-8 BOM 的 config.json 不能被当成空配置", async () => {
   const { loadPlatformConfig } = await imp("lib/redteam/platform-config.js");
