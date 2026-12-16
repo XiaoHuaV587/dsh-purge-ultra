@@ -36,6 +36,7 @@ import * as activeTestsStore from "../../lib/redteam/store-active-tests.js";
 import * as engagementAdminStore from "../../lib/redteam/store-engagement-admin.js";
 import * as engagementQueryStore from "../../lib/redteam/store-engagement-query.js";
 import * as engagementPathsStore from "../../lib/redteam/store-engagement-paths.js";
+import * as bundleImportStore from "../../lib/redteam/store-bundle-import.js";
 import {
   promptHash, pngSize, templateMatchesCategory,
   normalizeAssetIp, normalizeAssetName, cidrContaining,
@@ -443,6 +444,7 @@ describe("store 输入边界", () => {
       ["store-engagement-admin.js", engagementAdminStore],
       ["store-engagement-query.js", engagementQueryStore],
       ["store-engagement-paths.js", engagementPathsStore],
+      ["store-bundle-import.js", bundleImportStore],
     ];
     for (const [file, mod] of contractModules) {
       const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
@@ -508,5 +510,13 @@ describe("store 输入边界", () => {
       assert.equal(typeof mod.dirOf, "function");
       assert.equal(typeof mod.activeEngagementId, "function");
     }
+    const bundleSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-bundle-import.js"), "utf8");
+    assert.doesNotMatch(bundleSource, /from\s+["']\.\/store-core\.js/);
+    assert.deepEqual(Object.keys(bundleImportStore), ["importBundle"]);
+    const bundleMethod = bundleSource.indexOf("export function importBundle(");
+    assert.ok(bundleMethod >= 0);
+    assert.match(bundleSource.slice(Math.max(0, bundleMethod - 900), bundleMethod), /@param/);
+    assert.match(bundleSource.slice(Math.max(0, bundleMethod - 900), bundleMethod), /@returns/);
+    assert.match(fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-core.js"), "utf8"), /importBundle\(id, bundle = \{\}\)\s*\{\s*return importBundleRecord\(this, id, bundle, \{/);
   });
 });
