@@ -88,6 +88,7 @@
     "lib/config-guard.js",
     "lib/preset-scope.js",
     "lib/event-bus.js",
-    "lib/permission-state.js"
+    "lib/permission-state.js",
+    "lib/session-state.js"
   ]
 }
