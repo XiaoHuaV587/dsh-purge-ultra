@@ -131,7 +131,7 @@
     "lib/redteam/store-evidence-audit.js": "272da35ced70fe63a61f370b8efb8ee0fb34775f4452fd075e7f0a556460e318",
     "lib/redteam/store-evidence-files.js": "c3a3845db07c84b3e1dc7bd6f7c2d620c3919c2215594a1862299d866b717aa5",
     "lib/redteam/store-evidence-integrity.js": "113f4ecadf2cb8f05815dc678501c509e7cb5b7235199e6969bcd4647de9206c",
-    "lib/redteam/store-evidence-query.js": "112722e8280b717e20394bd06587e901aa171e9edee1cddf1d21f7784c4482b0",
+    "lib/redteam/store-evidence-query.js": "5bdb5bf30dedc07e06cdbe1d135f0349c3457c899d99a26889ee838eec4516e5",
     "lib/redteam/store-hit-trace.js": "a8bee6ccf013e0970728e3e06047626ed97f55be8eb18f00294b26f508e19712",
     "lib/redteam/store-import-source.js": "0f504510c6a2ff4e2dfadd40ae8451649b2836d6875867e21624e2fe777e7e38",
     "lib/redteam/store-meta.js": "21ff6ac0abd8eca54c9cee9f8d6cf429e76d9689360c69bea4ca6a19a5790a46",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "47079f5c43eac7bad064e45dc063405b9c2d41e849f874761b699b332041c186"
+    "tsconfig.boundaries.json": "d486d2efad064abfe55d09afb0ea6b9888dd52711977571890a123fa37b28fa5"
   }
 }
