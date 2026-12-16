@@ -42,7 +42,7 @@
     "lib/capability-protocol.js": "70cdfc9fb42889100f6e4ea5cfcd28b9a0d6e1bbf4c9e5e3b894500be226db5b",
     "lib/child-process-hide.mjs": "d22546fd288373c529376835acb5dd2d54c96261c7a9c7f42f6ca44251668088",
     "lib/command-builder.js": "91d58e2ddebf044601584b3e9dd0cd988c9da12d6e867b5aa35728b280cf77bc",
-    "lib/config-guard.js": "3833cf99db833fd233093769ac82a41a05c3d2a533dc35a9fa2bed3140df5232",
+    "lib/config-guard.js": "1e398614b04178b4042ec500e46c12ab6a55e200f0c53ddb383f9bc74c400dd2",
     "lib/continue-retry.js": "e8803a6961e81ecc3b6aa992abcf056cf34bacd048132de77777d34d6526f030",
     "lib/core.js": "b5933f90ee32fa09a27f04206951c3d75e8441ac5339df683de3fc0c481f5db8",
     "lib/default-prompt-inject.md": "6b8c44f9553228a9e51683ea7ddcff32f6efc687d55155623a0ee499367915a5",
@@ -56,7 +56,7 @@
     "lib/executor.js": "74f749c84ca7b50948fc7608513fb8c78030aacb7109fc21f68a2dc3672cf9f6",
     "lib/extract-asar.js": "ab0f16a4aece8d402f8700c458fe7a61859368f2cf3e404fca92ce53d361c6c4",
     "lib/extract-worker.mjs": "a75a14c0260cd013fe1b0bf4f85efbc4d7f77f04694c8a1ed044eec184904eb7",
-    "lib/fs-copy.js": "dd1c80f57933d57c01a54ef8d020c68eaa0a9017d75e2231b622d135a3dfaac8",
+    "lib/fs-copy.js": "620cbc97812907ca09505a2ae7846c844acae9644e41de082d732a8554321441",
     "lib/gateway.js": "0585d5130aef24382cbebe5f79b7e1551783bef1cc25670d7692775fb61b4de9",
     "lib/hide-console.js": "3f284d00965c78daffef778bb1a4d770d16f84214c87931fe6e28e3e86334d72",
     "lib/hooks-deny.js": "179eab22072c445e51a6414f4accf5f17b48d4905400a0b765e032e346179d5b",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "b583e238b3d876b666461d2d6a166c42ab9e5d330353c3d41d2f1342de0d35f4"
+    "tsconfig.boundaries.json": "004d159277bbdbad70edfe227eb391af1a0433534b1422f2d57743363fdd51ec"
   }
 }
