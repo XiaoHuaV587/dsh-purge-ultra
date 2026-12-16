@@ -112,8 +112,8 @@
     "lib/redteam/preset-composition.js": "00171482fea3b4be7066066d926557e08d6f268c8590b5c19067c105da49f8ba",
     "lib/redteam/report-replay.js": "72c0bec057891f5cd293bb928a8fec74f6d82bc8092eba7d8276b910fc48e6c1",
     "lib/redteam/role-section.js": "6ff844fa871880853f972827070fc4282441206cd44c31e493ad3f78aa5b5287",
-    "lib/redteam/schema.js": "6eeed2d2bf545884eddabb8236e70ff56b5a160be0e01dcdeeed139806c0e149",
-    "lib/redteam/score-rules.js": "2aa1d0e378ab19db748ccf926c287a17b96efada3a91ee9ecc2801f2e8db81cf",
+    "lib/redteam/schema.js": "3738f577cfb7c7bf7b07121e54c74ad688e2fd0fb96462eb0ae04513c88306ef",
+    "lib/redteam/score-rules.js": "392fd87a85a19e1eadcb3ca863aa1f3e5b13268baa869cb15f9a16af5dcd055e",
     "lib/redteam/settings.js": "904c7118f14bcf517477ed03ca4cc9e2f37580085f89a2d0e3bf4fe107505887",
     "lib/redteam/skill-availability.js": "1aa6dacaa468847aaa5dd1b6746ff7069bd92bd45e0610a7b3487ef79394bd68",
     "lib/redteam/skill-fixes.js": "908a5ed3df664ddb3e5c0bd8dadb73a3c012f5903c0e02166e755606b50b47c9",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "e8a3636ca7f6e25aac64a030d43643cdfb551846c98e55909de35e55fdb6c21f"
+    "tsconfig.boundaries.json": "c849c50e6e687cd1704f350968c05b988b1d604813339969330c8ff912063080"
   }
 }

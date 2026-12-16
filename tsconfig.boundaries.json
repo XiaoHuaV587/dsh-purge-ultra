@@ -7,7 +7,9 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "skipLibCheck": true
   },
   "files": [
@@ -47,6 +49,8 @@
     "lib/redteam/store-score-point-seed.js",
     "lib/redteam/store-score-board-query.js",
     "lib/redteam/store-score-hit-write.js",
-    "lib/redteam/store-score-point-admin.js"
+    "lib/redteam/store-score-point-admin.js",
+    "lib/redteam/schema.js",
+    "lib/redteam/score-rules.js"
   ]
 }
