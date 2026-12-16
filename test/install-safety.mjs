@@ -18,11 +18,14 @@ import crypto from "node:crypto";
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const node = process.execPath;
 let pass = 0;
+/** @type {string[]} */
 const fail = [];
+/** @param {string} name @param {boolean} cond @param {string} [detail] @returns {void} */
 const ok = (name, cond, detail = "") => { if (cond) { pass += 1; console.log(`  ✓ ${name}`); } else { fail.push(name + (detail ? " :: " + detail : "")); console.log(`  ✗ ${name}  ${detail}`); } };
 
 /* 本机 fs.cpSync 在 %TEMP% 上返回 EIO（Node 22 + 某些杀软/文件过滤驱动），
    测试全挂在这上面就没法验真实逻辑。逐文件复制，单文件失败照常抛出。 */
+/** @param {string} src @param {string} dst @returns {void} */
 function copyTree(src, dst) {
   const st = fs.lstatSync(src);
   if (st.isDirectory()) {
@@ -39,6 +42,7 @@ function copyTree(src, dst) {
   fs.copyFileSync(src, dst);
 }
 
+/** @param {string} where */
 const mkHome = (where) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "instsafe-"));
   const dest = where === "plugins" ? path.join(home, "plugins", "dsh-purge-ultra") : path.join(home, "profiles", "web", "node_modules", "dsh-purge-ultra");
@@ -49,14 +53,33 @@ const mkHome = (where) => {
   fs.writeFileSync(path.join(prof, "package.json"), JSON.stringify({ name: "p", dependencies: {}, dsh: { profile: { bundles: [] } } }, null, 2));
   return { home, dest, prof };
 };
-const countFiles = (dir) => { let n = 0; const rec = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.isDirectory()) rec(path.join(d, e.name)); else n += 1; } }; try { rec(dir); } catch { return 0; } return n; };
+/** @param {string} dir @returns {number} */
+const countFiles = (dir) => {
+  let n = 0;
+  /** @param {string} d */
+  const rec = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (e.isDirectory()) rec(path.join(d, e.name));
+      else n += 1;
+    }
+  };
+  try { rec(dir); } catch { return 0; }
+  return n;
+};
+/** @param {string} home @param {string} fromDir @param {string[]} args @param {Record<string, string | undefined>} [extraEnv] @returns {{out:string, code:number}} */
 const runInstall = (home, fromDir, args, extraEnv = {}) => {
   try {
     return { out: execFileSync(node, [path.join(fromDir, "install.mjs"), ...args], { encoding: "utf8", timeout: 180000, env: { ...process.env, DSH_HOME: home, DSH_PROFILE: "web", ...extraEnv } }), code: 0 };
-  } catch (e) { return { out: String(e.stdout || "") + String(e.stderr || ""), code: e.status ?? -1 }; }
+  } catch (e) {
+    const failure = /** @type {NodeJS.ErrnoException & {stdout?:string | Buffer, stderr?:string | Buffer, status?:number | null}} */ (e);
+    return { out: String(failure.stdout || "") + String(failure.stderr || ""), code: failure.status ?? -1 };
+  }
 };
+/** @param {string} src @returns {void} */
 const regenerateManifest = (src) => {
+  /** @type {Record<string, string>} */
   const files = {};
+  /** @param {string} dir @param {string} [rel] */
   const rec = (dir, rel = "") => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const fp = path.join(dir, e.name);
@@ -197,6 +220,7 @@ const mkFresh = () => {
 {
   const src = fs.readFileSync(path.join(ROOT, "install.mjs"), "utf8");
   const lines = src.split(/\r?\n/);
+  /** @param {RegExp} re @param {number} [from] */
   const idx = (re, from = 0) => lines.findIndex((l, i) => i >= from && re.test(l));
   const copies = lines.map((l, i) => ({ l, i })).filter((x) => /^\s*copyDir\(HERE, DEST\);/.test(x.l));
   const removeIdx = idx(/^if \(REMOVE\) \{/);
@@ -269,6 +293,7 @@ const mkFresh = () => {
 /* ⑭ 版本窗口：上界（dshTargetMax）必须真拦、下界必须真拦、窗口内必须放行。
    构造可被 resolveHostAppDir 识别的假宿主：<host>/resources/app/dsh/node_modules/@deepseek-ai */
 {
+  /** @param {string} version */
   const fakeHost = (version) => {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), "instsafe-"));
     const aiBase = path.join(base, "host", "resources", "app", "dsh", "node_modules", "@deepseek-ai");
@@ -288,7 +313,9 @@ const mkFresh = () => {
     copyTree(ROOT, src);
     /* 副本里的 MANIFEST 必须自洽：源树刚改过文件时它会不符，安装器会先 exit 3，
        那测到的就不是版本窗口了。这里按副本内容重算一份。 */
+    /** @type {Record<string, string>} */
     const files = {};
+    /** @param {string} dir @param {string} [rel] */
     const rec = (dir, rel = "") => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         const fp = path.join(dir, e.name);
@@ -303,6 +330,7 @@ const mkFresh = () => {
     return { base, home, src, aiBase };
   };
   /* 不能加 --force：--force 正是放行超窗宿主的那把钥匙，加了就测不到窗口本身。 */
+  /** @param {{home:string, src:string, aiBase:string}} h @param {string[]} [extra] */
   const run = (h, extra = []) => runInstall(h.home, h.src, ["--profile", "web", "--ai-base", h.aiBase, ...extra]);
   const above = fakeHost("0.2.4-alpha");
   ok("⑭ 宿主 0.2.4-alpha 超出实验窗口被拦下（exit 2）", run(above).code === 2);
@@ -321,7 +349,10 @@ const mkFresh = () => {
   const r = (() => {
     try {
       return { out: execFileSync(node, [path.join(src, "install.mjs"), "--profile", "web", "--force", "--test-fault"], { encoding: "utf8", timeout: 180000, env: { ...process.env, DSH_HOME: home, DSH_PROFILE: "web", PURGE_ULTRA_FAULT_INJECT: "copyDir" } }), code: 0 };
-    } catch (e) { return { out: String(e.stdout || "") + String(e.stderr || ""), code: e.status ?? -1 }; }
+    } catch (e) {
+      const failure = /** @type {NodeJS.ErrnoException & {stdout?:string | Buffer, stderr?:string | Buffer, status?:number | null}} */ (e);
+      return { out: String(failure.stdout || "") + String(failure.stderr || ""), code: failure.status ?? -1 };
+    }
   })();
   const after = fs.readFileSync(pjPath, "utf8");
   ok("⑮ 落文件失败时非零退出", r.code !== 0, `exit=${r.code}`);
@@ -370,7 +401,9 @@ const mkFresh = () => {
 {
   const { base, home, src } = mkFresh();
   /* 先让副本的 MANIFEST 自洽，否则测到的是"内容不符"而不是"多余文件" */
+  /** @type {Record<string, string>} */
   const files = {};
+  /** @param {string} dir @param {string} [rel] */
   const rec = (dir, rel = "") => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const fp = path.join(dir, e.name);
@@ -438,6 +471,7 @@ const mkFresh = () => {
   copyTree(ROOT, src);
   regenerateManifest(src);
 
+  /** @param {string} name */
   const mkHost = (name) => {
     const aiBase = path.join(base, name, "resources", "app", "dsh", "node_modules", "@deepseek-ai");
     const instr = path.join(aiBase, "dsh-agent-instructions", "lib");
