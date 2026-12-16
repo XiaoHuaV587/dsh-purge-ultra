@@ -101,6 +101,7 @@
     "lib/version-container.js",
     "lib/version-store.js",
     "lib/install-exclude.js",
-    "lib/uninstall-restart.js"
+    "lib/uninstall-restart.js",
+    "lib/objective.js"
   ]
 }

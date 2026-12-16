@@ -75,7 +75,7 @@
     "lib/mcp-tools.js": "6e50395c8d5c241bfad0c3e3df22826008216706b1d77c1175653f0b4e764ea0",
     "lib/model-profile.js": "f09107361cc5c28e2c980b675029802ece264bc36323014d4238004382dc20b0",
     "lib/net-scope.js": "de1b51988e2635fa771de9071277bc8e18a93b87ff4d25f94cb58d85fac84f9f",
-    "lib/objective.js": "5b8ff9568b7021af93c4e7aa61ca3c48e0b529c8d9af83b25d704d30bf2781c0",
+    "lib/objective.js": "d723cf9f6d0d23e3baeb147eeb679a61d8463f0c9cf7616d938a7c2ee7114b92",
     "lib/official-update.js": "c2242157a6aea60c2087e32b48c934b0276bb3961cdf475e76aa604b67c9a009",
     "lib/official-update.wscript": "326e387bd46565790c7a2266cccb8e426606cf94b3ad7fcaac5c963001ce2556",
     "lib/overlay-check.js": "a6dbbc347786f8894f49050217555060953bfe2f7f67aa435feb741df45ac33d",
@@ -440,6 +440,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "3d465bdf6a3d0fb0115d221af29cb0d5ebe0da5acfb9ae7ba3e44d55bc6bd97b"
+    "tsconfig.boundaries.json": "880e5d870d5050f2cdb0df3a2f90744509261d3fb58b2e2080a02b22b836fc4b"
   }
 }
