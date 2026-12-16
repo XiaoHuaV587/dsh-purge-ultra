@@ -36,4 +36,6 @@ npm run typecheck:boundaries -- --pretty false
 
 2026-12-16：将 `scripts/sync-readme-version.mjs` 加入分阶段严格检查，补齐版本同步函数与替换规则的类型契约；README 同步逻辑未改。
 
+2026-12-16：将脚本入口守卫与 `scripts/rebuild-manifest.mjs` 加入分阶段严格检查，补齐路径、目录遍历和清单哈希数据的类型；入口判断和清单重建行为未改。
+
 每个发布或工程改进批次，可在此简要追加日期、改动范围、相关检查结果和仍待推进事项。记录应面向公开仓库读者，避免依赖某个会话、工具或私有分支信息。

@@ -8,6 +8,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** @param {string} metaUrl @returns {boolean} */
 export function isMainModule(metaUrl) {
   const entry = process.argv[1];
   if (!entry) return false;
@@ -23,6 +24,7 @@ export function isMainModule(metaUrl) {
  * scripts/ 下这些脚本顶层就是 main（会写文件 / 起子进程 / process.exit），
  * 被 import 一次就等于把命令跑了一遍。抛错比静默执行安全得多。
  */
+/** @param {string} metaUrl @param {string} [label] @returns {void} */
 export function requireMain(metaUrl, label = "该脚本") {
   if (isMainModule(metaUrl)) return;
   throw new Error(`${label} 是 CLI 入口，不支持被 import（import 会执行主流程并产生副作用）`);

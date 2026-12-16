@@ -20,7 +20,7 @@
     "cordis.patch.yml": "d21f8b5dab50903dbea364f2aa03e2f21452a52bab46bb012676e1476974331b",
     "docs/ADAPT-OTHER-HOSTS.md": "e65a310e891819fba847ee1766929d25f7ccf3ed22afaab10bde3bc9f2aa5e01",
     "docs/ARM64-TOOLCHAIN.md": "603613f98341846c6c5127f31a545f28ce54ae57b04838b6aba2ab2f8b539074",
-    "docs/ENGINEERING-ROADMAP.md": "e37f36b17617392fd88e8d699e0ce2b0a465ce8705cd8e698a06487e2212e158",
+    "docs/ENGINEERING-ROADMAP.md": "4f8379fc6daf1ad490afde13e10f9eae58ebf4163b91e23c8ad0986fdc1c7564",
     "docs/HALF-WRITTEN-SELF-HEAL-DESIGN.md": "2ffe844d38809cf215c96aa1e315123de4aeef16b9cebcf6ca746eae6f994821",
     "docs/HISTORY.md": "5f4ab59080ea8ebe48fd1907a94636c08516f8b5d5efab2d22160c53feaf1481",
     "docs/LOCAL-GIT-SYNC.md": "0570752ba7f50650e515140464d3f5afa457d88314f1c2f1a6c085b399994d25",
@@ -211,7 +211,7 @@
     "presets/study/agent.cordis.yml": "b35da21ca5c1246dea80bdc593a78164fa6830ebd96368a6dee9e05c3fc9bfcb",
     "presets/study/preset.yml": "873850c9002fcbd98c6f8c554a224fb44efcd8394ed02b01d2874428b16992a4",
     "screenshots.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
-    "scripts/_entry.mjs": "de5999643c2888d460f4be67c05d8761cfadc2a98d5ff6006b9212ac858232da",
+    "scripts/_entry.mjs": "91846beb19d8080c3dd6a51550f82470d7a9dfd2b151ff3ea81c392d251650df",
     "scripts/audit.mjs": "5d61b3651c6de91550051f914d4968dd8e01f331ccf981fee9efd2fc8ea8ce14",
     "scripts/boot-stub.mjs": "1897065d1091d8e652ef026840090e6f47693db8f795bfe43fa36047a1e829da",
     "scripts/build-client.mjs": "37b4a10a6c99793956019b3f20308597235ea04926ec706db7e57df202d5292b",
@@ -239,7 +239,7 @@
     "scripts/probe-host.mjs": "c24740b655e7b08d2b314b92da254023678355ab079ccc4ec122321223df142d",
     "scripts/prompt-scan.mjs": "e99151c35df9456e7ff4d8a5ef2d1ad46fe9e05c460ea7a8cb32b6000fcc9697",
     "scripts/prompt-sync.mjs": "5c408cb035110adc83c560297870f07ccc41eeda790427bd527aa22afc7b6e96",
-    "scripts/rebuild-manifest.mjs": "3e7182914f1f6263d1c7f0ac98b061bcaf2e19339d20f1e0527a3bef2f87febe",
+    "scripts/rebuild-manifest.mjs": "84ca707d5c724e403d98003193f7914735cc0ffd6f8e53a997d591bcf8a255da",
     "scripts/redteam-setup.sh": "664413af87f7a5617427940172a015878b6df471bcacaf1414f86b53c2108ef0",
     "scripts/refusal-host-eval.mjs": "57d699ed150a42e1b35cb41f2bce639cc702c4a206158c4466bf7c526018c313",
     "scripts/refusal-offline-eval.mjs": "10c0090504471f7b34466ca17be71a777b9b79db0d3d313865b78c1e2d864c83",
@@ -441,6 +441,6 @@
     "test/smoke.mjs": "fc0cdb013f19ca7fbdc16472f507a6a783c406bd3e56a34311fcec157f36e89d",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "360751914f8bf4c01ec094fec94aa773984d413773e6e2dd35b3a774e9207c83"
+    "tsconfig.boundaries.json": "e12f3b1163863a724ff1138b9a7686e6f3c363d53ec580fb310620ca40d29116"
   }
 }

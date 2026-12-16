@@ -105,6 +105,8 @@
     "lib/install-exclude.js",
     "lib/uninstall-restart.js",
     "lib/objective.js",
-    "scripts/sync-readme-version.mjs"
+    "scripts/sync-readme-version.mjs",
+    "scripts/_entry.mjs",
+    "scripts/rebuild-manifest.mjs"
   ]
 }
