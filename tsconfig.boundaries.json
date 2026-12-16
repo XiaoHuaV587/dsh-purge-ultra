@@ -109,6 +109,7 @@
     "scripts/_entry.mjs",
     "scripts/rebuild-manifest.mjs",
     "scripts/regen-manifest.mjs",
-    "lib/payload-cipher.js"
+    "lib/payload-cipher.js",
+    "test/regression/sync-readme-version.test.mjs"
   ]
 }
