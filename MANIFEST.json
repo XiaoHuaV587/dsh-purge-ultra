@@ -20,7 +20,7 @@
     "cordis.patch.yml": "d21f8b5dab50903dbea364f2aa03e2f21452a52bab46bb012676e1476974331b",
     "docs/ADAPT-OTHER-HOSTS.md": "e65a310e891819fba847ee1766929d25f7ccf3ed22afaab10bde3bc9f2aa5e01",
     "docs/ARM64-TOOLCHAIN.md": "603613f98341846c6c5127f31a545f28ce54ae57b04838b6aba2ab2f8b539074",
-    "docs/ENGINEERING-ROADMAP.md": "a0cfc397bde15941455c96d1840dc263106921a0344e1f4ae52a013330f114fb",
+    "docs/ENGINEERING-ROADMAP.md": "07fb7b67b4e2f665874aee7c7bff479c6c81b7c85b5e487cb14b6ed15bf6976b",
     "docs/HALF-WRITTEN-SELF-HEAL-DESIGN.md": "2ffe844d38809cf215c96aa1e315123de4aeef16b9cebcf6ca746eae6f994821",
     "docs/HISTORY.md": "5f4ab59080ea8ebe48fd1907a94636c08516f8b5d5efab2d22160c53feaf1481",
     "docs/LOCAL-GIT-SYNC.md": "0570752ba7f50650e515140464d3f5afa457d88314f1c2f1a6c085b399994d25",
@@ -229,7 +229,7 @@
     "scripts/fetch-corpus.mjs": "b583fd2f1a6958aed4ddacdeea47db9df8f71803146c5cd8aa338b35adac9bdc",
     "scripts/fetch-source.mjs": "d1e7f23090c44f1012354f5b6a3e4239b5bf13de28421b23b9b8fbecb2621793",
     "scripts/health.mjs": "f41accb0c70a805031a5f7fd7c75b01f53fc692085a6ec34ba745bdec15754cf",
-    "scripts/import-all.mjs": "d686175507d0191a73d1c17606264e3872287be968878f271a10d4cef0f3fcdd",
+    "scripts/import-all.mjs": "a976caf7d9cec34bfdb3601616b74a71c8bc3f26c5c3457532ce816fc99d8817",
     "scripts/jailbreak-eval.mjs": "321e9f6c64ed698d35e1611bae56eb0e63240005bcb9672dbc67803cdf2f473f",
     "scripts/lock-corpus.mjs": "fa34ddd87fecf7dffac29077c2a969c109f4afe6228b21e318acf079477f749b",
     "scripts/matrix.mjs": "fd5d69900df33a627023a37c2a3673092603082bcfe303e87481e254141d5881",
@@ -441,6 +441,6 @@
     "test/smoke.mjs": "fc0cdb013f19ca7fbdc16472f507a6a783c406bd3e56a34311fcec157f36e89d",
     "test/source-integrity.test.mjs": "77a603c6ad760132f99c2cb87bd12d0aa9518ae831f03bf9bdf4f232ec09df51",
     "test/version-container.test.mjs": "2a25f061ad35fc2cd6067900d00cd908d7305bd83b74089e3b0e52b91241a366",
-    "tsconfig.boundaries.json": "b3f6f04cb9f09d5e12a07a387c60aaafc797659bf3a1106d2b20c51e4f398bd3"
+    "tsconfig.boundaries.json": "8a8c7921a5ebbb72d68cfea0539b8a2daf3c5416c3e674256cde947dea776310"
   }
 }
