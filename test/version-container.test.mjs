@@ -19,12 +19,14 @@ function sandbox() {
   fs.writeFileSync(path.join(plugin, "package.json"), JSON.stringify({ name: "dsh-purge-ultra", version: "1.0.0" }));
   return { root, plugin };
 }
+/** @param {string} root @param {string} ver @returns {string} */
 const mkSrc = (root, ver) => {
   const src = path.join(root, `src-${ver}`);
   fs.mkdirSync(src, { recursive: true });
   fs.writeFileSync(path.join(src, "package.json"), JSON.stringify({ name: "dsh-purge-ultra", version: ver }));
   return src;
 };
+/** @param {string} root @returns {void} */
 const cleanup = (root) => fs.rmSync(root, { recursive: true, force: true });
 
 test("容器路径是插件目录的同级", () => {

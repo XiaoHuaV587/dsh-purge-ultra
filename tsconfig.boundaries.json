@@ -111,6 +111,7 @@
     "scripts/regen-manifest.mjs",
     "lib/payload-cipher.js",
     "scripts/run-with-base.mjs",
-    "test/regression/sync-readme-version.test.mjs"
+    "test/regression/sync-readme-version.test.mjs",
+    "test/version-container.test.mjs"
   ]
 }
