@@ -68,6 +68,7 @@
     "lib/redteam/skill-availability.js",
     "lib/version.js",
     "lib/table-key.js",
-    "lib/safe-remove.js"
+    "lib/safe-remove.js",
+    "lib/zip-extract.js"
   ]
 }

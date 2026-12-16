@@ -197,7 +197,7 @@
     "lib/version-store.js": "332f6219c68eb3d60b09a29e7ec8af28674142dd83c628465c707638d3af0145",
     "lib/version.js": "4bbda2797de8d9b5ccef39325e66ee4d61c9cc757b572c40e15fbf40a8cd83c5",
     "lib/web.js": "4d45c4e52e548508a42d3857553c66e7b5b27f914f4f76fb231cf40c1217ff18",
-    "lib/zip-extract.js": "d1c1aeccb8e111463b13279b020633e0492848b1b91129ce790ddb3216825ab8",
+    "lib/zip-extract.js": "778058c449f7c8355d15c63dee7a94434db1746ec50d402d7ca8ed8ebc241989",
     "package.json": "47fcef75b5ca2fccd594199747f64b6344dd6170dc5fb33a26d60c867215dea1",
     "presets/redteam/agent.cordis.yml": "bb25db454ed73ce3683929eea7c55a576a968118f161005142e26a4d737717a8",
     "presets/redteam/anchor-gate.mjs": "f91164db182019b93198091c93e4e8edf8c5f2c5d3bf14d05c00d08f18dea40b",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "c4e4cccba79cbc3e30aa82d55174d523363bb21dc7121b48a260addfa387bf5a"
+    "tsconfig.boundaries.json": "1e9e327a1f0ebf10af056d28bb1f3d179fa4031489dab320421b8e7bb0e80f4e"
   }
 }
