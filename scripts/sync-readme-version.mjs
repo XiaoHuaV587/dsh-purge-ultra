@@ -16,6 +16,7 @@ import path from "node:path";
 const README_FILES = ["README.md", "README.zh-CN.md"];
 const EXPECTED_HITS = 3;
 
+/** @param {string} version @returns {Array<[RegExp, (...args: (string | number)[]) => string]>} */
 function rulesFor(version) {
   return [
     [/(Version\s+)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g, (m, p1) => `${p1}${version}`],
@@ -25,6 +26,12 @@ function rulesFor(version) {
   ];
 }
 
+/**
+ * 同步 README 中固定位置的版本号。
+ * @param {string} root 仓库根目录
+ * @param {string} version package.json 中的版本号
+ * @returns {string[]} 被改写的 README 相对路径
+ */
 export function syncReadmeVersion(root, version) {
   const ver = String(version);
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:-[0-9A-Za-z.-]+)?$/.test(ver)) {
@@ -32,6 +39,7 @@ export function syncReadmeVersion(root, version) {
   }
 
   const rules = rulesFor(ver);
+  /** @type {string[]} */
   const changed = [];
 
   for (const rel of README_FILES) {

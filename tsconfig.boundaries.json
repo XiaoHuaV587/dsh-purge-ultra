@@ -104,6 +104,7 @@
     "lib/version-store.js",
     "lib/install-exclude.js",
     "lib/uninstall-restart.js",
-    "lib/objective.js"
+    "lib/objective.js",
+    "scripts/sync-readme-version.mjs"
   ]
 }
