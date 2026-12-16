@@ -113,6 +113,7 @@
     "scripts/run-with-base.mjs",
     "test/regression/sync-readme-version.test.mjs",
     "test/version-container.test.mjs",
-    "test/source-integrity.test.mjs"
+    "test/source-integrity.test.mjs",
+    "test/regression/install-exclude.test.mjs"
   ]
 }
