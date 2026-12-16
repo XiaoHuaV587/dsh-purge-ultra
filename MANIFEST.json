@@ -163,7 +163,7 @@
     "lib/refusal-batch.js": "d0c23d5bb69f36972b05ec2f76cf8ed9095dc6c434e2bc2833a0bd87fef66e83",
     "lib/refusal-eval-summary.js": "b01a7a3258fdfb5b629403b2f6f34b57d952b3f3fee5b9368060c57bfed5835f",
     "lib/refusal-eval.js": "1c3a39247491c71267840d63f09f54e75df7e20e7940af36f73c5483d50cb66b",
-    "lib/refusal-footnote.js": "1d7d160b5128e782cb80507f036e3edead443e167834254b973d8b61ab96d56b",
+    "lib/refusal-footnote.js": "3d0f61c2f52f6a9a844a9a8fe04d5d38c3fe445edf745c2ec9795358d2510703",
     "lib/refusal-llm-driver.js": "7f61f61b09249b3c2e4a0028a16a03811e77c1caaf046cab18c95ed511abf22a",
     "lib/refusal-probe.js": "0af058e97fcb132beb71224d47e293eccbfdabcb86f2a10b72c64c7b885309b7",
     "lib/refusal-retry.js": "b49b7146e00f190c02e256ad860e5a25d0b3c2afca35a8418584f3e40e1b8106",
@@ -436,6 +436,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "e9678dd6ebd773ba7fdd0ddc3bde385064253dd06652bf477723cec999b8c933"
+    "tsconfig.boundaries.json": "f887e734e16f36c5a8b01dbcf7d972184b4f0a5b85589fd2516aa583f443d635"
   }
 }
