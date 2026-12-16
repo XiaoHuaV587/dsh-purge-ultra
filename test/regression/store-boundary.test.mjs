@@ -31,6 +31,7 @@ import * as reportQueryStore from "../../lib/redteam/store-report-query.js";
 import * as vulnQueryStore from "../../lib/redteam/store-vuln-query.js";
 import * as assetQueryStore from "../../lib/redteam/store-asset-query.js";
 import * as dashboardQueryStore from "../../lib/redteam/store-dashboard-query.js";
+import * as activeTestsStore from "../../lib/redteam/store-active-tests.js";
 import {
   promptHash, pngSize, templateMatchesCategory,
   normalizeAssetIp, normalizeAssetName, cidrContaining,
@@ -380,6 +381,14 @@ describe("store 输入边界", () => {
       assert.equal(typeof assetQueryStore[name], "function", `${name} should be exported`);
     }
 
+    const activeTestsSource = fs.readFileSync(
+      path.join(ROOT, "lib", "redteam", "store-active-tests.js"),
+      "utf8",
+    );
+    assert.doesNotMatch(activeTestsSource, /from\s+["']node:sqlite|from\s+["']node:fs|from\s+["']node:path/);
+    assert.doesNotMatch(activeTestsSource, /from\s+["']\.\/store-core\.js/);
+    assert.equal(typeof activeTestsStore.createActiveTests, "function");
+
     const contractModules = [
       ["store-coordination.js", coordinationStore],
       ["store-stage.js", stageStore],
@@ -390,6 +399,7 @@ describe("store 输入边界", () => {
       ["store-vuln-query.js", vulnQueryStore],
       ["store-asset-query.js", assetQueryStore],
       ["store-dashboard-query.js", dashboardQueryStore],
+      ["store-active-tests.js", activeTestsStore],
     ];
     for (const [file, mod] of contractModules) {
       const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
