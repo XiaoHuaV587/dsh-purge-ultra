@@ -81,6 +81,7 @@
     "lib/host-clean.js",
     "lib/persona-variants.js",
     "lib/refusal-soft.js",
+    "lib/refusal-eval-summary.js",
     "lib/parallel-pool.js",
     "lib/http-guard.js",
     "lib/fs-copy.js",
