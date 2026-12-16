@@ -91,7 +91,7 @@
     "lib/preset-diagnostic.js": "998b30d128d780b868f06c3c6a1c87e4aad80ec2acd2d7c777ba7fe5dfe93610",
     "lib/preset-guard.js": "eddc6a1fef0f30bb95d469500cfa1d17087960fb65b2e9f72c37adba75099ec9",
     "lib/preset-merge.js": "d5988c8c27ce60e8e6877b9af824ab5516e39f0c57e20494a3c47e9eda471bb2",
-    "lib/preset-scope.js": "c5c5fad59f68e1110cdab0244a03a53fc8ef4bce18d4f85d76c2cf784773a369",
+    "lib/preset-scope.js": "6ae5f58e7f4c09b25c0cda65b253fd5f9f323fb5b2733d913b2439b5375df24f",
     "lib/probe-categories.js": "3454741caf6a41678abf55c31576cef8d5b48ab2759ec537abd3bcb3d219c331",
     "lib/probe-store.js": "b3e1b6f332315f8eab50e2ee757a85febb6228d7903d1ddba74f3f634c01705e",
     "lib/prompt-constants.js": "9d9d570fe8a908e9a73d55039ccccaef728993f0f750d536878cc52c7e98179f",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "004d159277bbdbad70edfe227eb391af1a0433534b1422f2d57743363fdd51ec"
+    "tsconfig.boundaries.json": "e43c6df0c46acacb2bbe0301693fc2ec2986e2efe46727f96f5008026f39aba7"
   }
 }

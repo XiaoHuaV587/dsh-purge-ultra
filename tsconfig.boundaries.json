@@ -85,6 +85,7 @@
     "lib/parallel-pool.js",
     "lib/http-guard.js",
     "lib/fs-copy.js",
-    "lib/config-guard.js"
+    "lib/config-guard.js",
+    "lib/preset-scope.js"
   ]
 }
