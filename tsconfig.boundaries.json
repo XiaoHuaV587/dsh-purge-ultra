@@ -92,6 +92,7 @@
     "lib/session-state.js",
     "lib/redteam/store-stage-admin.js",
     "lib/platform-caps.js",
-    "lib/refusal-footnote.js"
+    "lib/refusal-footnote.js",
+    "lib/prompt-constants.js"
   ]
 }
