@@ -193,7 +193,7 @@
     "lib/study/index.js": "1114ef515a41abcf94437268ddba261a557aa2c43769d1eb487e6c99dc2c6767",
     "lib/surface.js": "2a1029c583a667887a55e80354ae0a4f08c5f04804b889d9c20f91a8ebe7ce1e",
     "lib/table-key.js": "de3bf0414f148be8eb73c61871b4201e37d352b9b54177c6dd2fe3a8ddae86dd",
-    "lib/table-read.js": "b97cd96220253eadacb1f9164bf574287b3eda7b5d9c2fad41911993ade8bf8e",
+    "lib/table-read.js": "562a5631f4bec89779b8ad4077a0330f7b05f01d1cfb45f988caa0d8c0693cdd",
     "lib/tool-registry.js": "7681ace636e24abc345e0e1d0db6b9b2368064d49525d21b8c65fc417b3dc4c2",
     "lib/uninstall-restart.js": "6ae0fb5fec8ca84760d1cb246989f8c4f20f57dcf74eb854a17db59fd339aada",
     "lib/uninstall.js": "8337b52c4ce3da68632b0a8f7116152a784b078bdf9fae0a49dc40e35919ec33",
@@ -440,6 +440,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "880e5d870d5050f2cdb0df3a2f90744509261d3fb58b2e2080a02b22b836fc4b"
+    "tsconfig.boundaries.json": "a40c2c056a16de259523ea4b2754b7f258e73ba5d9fb954ac508f1c3ddadaa06"
   }
 }
