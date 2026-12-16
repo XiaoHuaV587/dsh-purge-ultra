@@ -68,7 +68,7 @@
     "lib/inject-config.js": "50dd45cec8db6917187d412ed323c518d464e25994fbbae813e04070b7ae1e67",
     "lib/inject-dedup.js": "add39d795ac5707243a209897156de45c94f97067001c85d876ba283e1e41e26",
     "lib/injection-selfcheck.js": "0e0b43b4a5309c692db4e5cb6f607a456d778fab66176232757f9fddc615d750",
-    "lib/install-exclude.js": "d09b587e51d85eddc4c30498432abe793de88224e1a33b1d1a91fbadd682d92f",
+    "lib/install-exclude.js": "b51f6eb5076b57deced11a8c09ebe444ff6c275f5dd2c52152e7c95a9b7ac002",
     "lib/intent-normalize.js": "169a36c2789c557cfb29434877d856cdc0d583710cea12462e5816d22e58280e",
     "lib/llm-wire.js": "7520289a04b20c1cd963e555dc0beeea94aacc6835993bc444ad01c755d22f3c",
     "lib/matrix-snapshot.json": "3a4af1c43e191a7c4370cea1829b08b5a7b6c02ae8eb084a750659aa89752072",
@@ -436,6 +436,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "04ecf05b2f3317045121abe68a63b650f0ed2b8ed86d9be56b55585477fe3402"
+    "tsconfig.boundaries.json": "943df2c18a01f983dbd9b73356cc00d72f3df734d6d7f09b00fb45a53dd45960"
   }
 }
