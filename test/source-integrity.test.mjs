@@ -136,6 +136,28 @@ test("verifyBundle 包内清单被篡改时拒绝", async () => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test("空文件清单按无效清单拒绝", async () => {
+  const { manifestIn } = await import("../lib/source-integrity.js");
+  const root = fixture({ "a.js": "aaa" });
+  fs.writeFileSync(path.join(root, "MANIFEST.json"), JSON.stringify({ name: "t", version: "0", files: {} }));
+  assert.equal(manifestIn(root), null);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("verifyBundle 默认拒绝未登记文件", async () => {
+  const { verifyBundle } = await import("../lib/source-integrity.js");
+  const root = fixture({ "a.js": "aaa" });
+  fs.writeFileSync(
+    path.join(root, "MANIFEST.json"),
+    JSON.stringify({ name: "t", version: "0", files: { "a.js": sha256File(path.join(root, "a.js")) } }),
+  );
+  fs.writeFileSync(path.join(root, "extra.js"), "x");
+  const r = verifyBundle(root);
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /未登记/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test("SHA-256 侧车文件匹配时通过", () => {
   const root = fixture({ "purge-ultra.zip": "archive-bytes" });
   const archive = path.join(root, "purge-ultra.zip");
