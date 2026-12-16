@@ -421,6 +421,7 @@ describe("store 输入边界", () => {
       "discoveryTimeline",
       "collectCoreStats",
       "listSegmentRows",
+      "queryAssetRows",
       "loadAssetChildren",
       "buildAssetRow",
     ]) {
