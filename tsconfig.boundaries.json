@@ -110,6 +110,7 @@
     "scripts/rebuild-manifest.mjs",
     "scripts/regen-manifest.mjs",
     "lib/payload-cipher.js",
+    "scripts/run-with-base.mjs",
     "test/regression/sync-readme-version.test.mjs"
   ]
 }
