@@ -20,7 +20,7 @@
     "cordis.patch.yml": "d21f8b5dab50903dbea364f2aa03e2f21452a52bab46bb012676e1476974331b",
     "docs/ADAPT-OTHER-HOSTS.md": "e65a310e891819fba847ee1766929d25f7ccf3ed22afaab10bde3bc9f2aa5e01",
     "docs/ARM64-TOOLCHAIN.md": "603613f98341846c6c5127f31a545f28ce54ae57b04838b6aba2ab2f8b539074",
-    "docs/ENGINEERING-ROADMAP.md": "c9d9e1853434062116966d0a5c268198ea930e69fd3568e56bba9ae3b50a8e9b",
+    "docs/ENGINEERING-ROADMAP.md": "c70eaf15922b154be2b138eafe2265bdd64f497e8320f2fd61d216457b7af054",
     "docs/HALF-WRITTEN-SELF-HEAL-DESIGN.md": "2ffe844d38809cf215c96aa1e315123de4aeef16b9cebcf6ca746eae6f994821",
     "docs/HISTORY.md": "5f4ab59080ea8ebe48fd1907a94636c08516f8b5d5efab2d22160c53feaf1481",
     "docs/LOCAL-GIT-SYNC.md": "0570752ba7f50650e515140464d3f5afa457d88314f1c2f1a6c085b399994d25",
@@ -408,7 +408,7 @@
     "test/regression/self-heal-half-file.test.mjs": "2d048ce2fc806ad3918d5b1003e3c7f13baf6a028f459a7cfbb1458a0e9994dc",
     "test/regression/source-anchors.test.mjs": "47bc71d32c73c5c077464c5ee17e4497eb9091763adb72265302d9e830efa4e1",
     "test/regression/startup-selfcheck.test.mjs": "3f934d2958c09771e58efa8343f6eea8f898fa93358f3d9e325179a76a4d98aa",
-    "test/regression/static-integrity.test.mjs": "253e3d5bc4167e3c316f64ee44f3ee58b464e4bc892b916e6bfcbe05d414841f",
+    "test/regression/static-integrity.test.mjs": "fa8b7c769a7585b1869be75755bfb6d1ed248395c97e68a536b34d593cea2d28",
     "test/regression/store-access-assets-split.test.mjs": "a098cf38a4bf8ddc264afe19e50a2b62db65d4f95b7e7fa031e8ee39f9d5e87c",
     "test/regression/store-active-attack-split.test.mjs": "1f915fa9e29dbf64d90f029ae4a8e194266cd144465ad98a56549f8b2e77d59b",
     "test/regression/store-asset-detail-query.test.mjs": "bad6265309a657aa091fa5c81315bf34dde90763bcf983c882af7512eb791e46",
@@ -441,6 +441,6 @@
     "test/smoke.mjs": "fc0cdb013f19ca7fbdc16472f507a6a783c406bd3e56a34311fcec157f36e89d",
     "test/source-integrity.test.mjs": "77a603c6ad760132f99c2cb87bd12d0aa9518ae831f03bf9bdf4f232ec09df51",
     "test/version-container.test.mjs": "2a25f061ad35fc2cd6067900d00cd908d7305bd83b74089e3b0e52b91241a366",
-    "tsconfig.boundaries.json": "07e68f3540a5ad90517f611b53bb5d52bd1896162a27107dc56574639f5ddf5f"
+    "tsconfig.boundaries.json": "3c5f351efcd42e86b1c7f2f02ffd19448956c6895051f3160b34b604098417aa"
   }
 }

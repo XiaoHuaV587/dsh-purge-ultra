@@ -117,6 +117,7 @@
     "test/regression/install-exclude.test.mjs",
     "test/config-guard.test.mjs",
     "test/regression/audit-log-read-limit.test.mjs",
-    "test/regression/version.test.mjs"
+    "test/regression/version.test.mjs",
+    "test/regression/static-integrity.test.mjs"
   ]
 }
