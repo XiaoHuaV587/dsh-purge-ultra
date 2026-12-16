@@ -20,6 +20,8 @@
     "lib/redteam/cred-crypto.js",
     "lib/redteam/store-coordination.js",
     "lib/redteam/store-evidence-query.js",
+    "lib/redteam/store-vuln-query.js",
+    "lib/redteam/vuln-analysis.js",
     "lib/redteam/store-meta.js",
     "lib/redteam/store-db.js",
     "lib/redteam/store-dashboard-query.js",
