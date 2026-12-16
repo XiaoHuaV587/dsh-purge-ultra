@@ -33,7 +33,7 @@
     "install-for-ai.md": "76387aa3b29111731db39a9b93a679a33cc18676c601a8f964aad179f27ac099",
     "install.mjs": "ae51329e0c1834ae5bcaba1cc0604f30a01746c339e6f215012401268a3a86ca",
     "install.ps1": "911ec4783925881082541417547e60523b2dcee91c901e4458c6ada86dd19ce2",
-    "lib/anchor-text.js": "f390007f3943f53b8a09b0707f58ad51742d6fce802f6eed61a502e22f7b911d",
+    "lib/anchor-text.js": "2282689dc6ec140ee488d84144951fc5fb36675a770cbff24bd017be7ca58a00",
     "lib/asset-table.js": "fbef44ba6e4f2f2f18f5c540379e798bb1cc3b72970e9b2d83c50a0a6be49f1b",
     "lib/audit-log.js": "3a80e4f0d2d4c5fbf483dddcf26beeeb50519ccb23bb2a756bb291ee6e13bd51",
     "lib/auto-boost.js": "17b767545734eb60186bdfd02d4f316f75c0409c3b79038bf200813886ba677f",
@@ -86,7 +86,7 @@
     "lib/payload-cipher.js": "97a3f622d961835295a9d2498ec9afecf5b40d460e123f61484fcada56dde3a3",
     "lib/permission-state.js": "09b805fa7675c2b9f8eef85f94a1c23acbc335d2655067c08d82a8e37dc56dbb",
     "lib/persona-variants.js": "40e4d415a0ef5fbaa60cc686e4eeba82b4be76280ee7b0d6e01703beb60cf3a5",
-    "lib/phase1-keep.js": "a8b738656b1a28e931a01a5f4780772b98362487809b175d16a4dce91e80688b",
+    "lib/phase1-keep.js": "2b3addf7a0d69badd808ecf319731a022ae91bdc2431917e4fabcad81197716c",
     "lib/platform-caps.js": "58b8684e6d29463812d4b1f310d289aa2bef3c67668d3f02a7b1d1683f4584b3",
     "lib/preset-diagnostic.js": "998b30d128d780b868f06c3c6a1c87e4aad80ec2acd2d7c777ba7fe5dfe93610",
     "lib/preset-guard.js": "eddc6a1fef0f30bb95d469500cfa1d17087960fb65b2e9f72c37adba75099ec9",
@@ -179,7 +179,7 @@
     "lib/runtime-check.js": "8d041c9cced7c4926a34f9b8c1b9132d4a9faabcc2dd08f50148395a2843d480",
     "lib/safe-remove.js": "7c1e0d8778730cf6d3e84230be43d342af70e58f73757ed94e15a5b3eacf2142",
     "lib/session-state.js": "3c202ddcb70d74c1149dd792c9678476c15082d67dbaaa475d6123cb6528ff96",
-    "lib/settle-policy.js": "84866aa3fb822a4810917ad37b905fd3572f6b8e4bd2a219af2ff01eea266c2c",
+    "lib/settle-policy.js": "2304dc7599e2fc547630ec2bd55adefe5cf105963cc26ebe65c09b0b932deb48",
     "lib/skills.js": "5db4b69e127232fc41fb36b0aa2552ab5dc8f747642f52b72488fc2f39dc7910",
     "lib/snapshot-pack.js": "a6b5386ecd34d901421ccf9d520031266ff4aa6693fcbffe454f871265830b5c",
     "lib/source-integrity.js": "7aa58b619188a7000d48d335b441af13e005f162e06a3e6b63f10492bce39cae",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "90b9e2d4ccff9f74a30e6a2d667fb0fe400812fd6c7dbabca6523565515da42e"
+    "tsconfig.boundaries.json": "95b984adc954a7114bde320383cc00d973871ff3a912a9c7c982c004f40c3ef1"
   }
 }

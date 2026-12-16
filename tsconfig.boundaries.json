@@ -71,6 +71,11 @@
     "lib/safe-remove.js",
     "lib/zip-extract.js",
     "lib/ps-process.js",
-    "lib/executor.js"
+    "lib/executor.js",
+    "lib/patch-retired-data.js",
+    "lib/table-read.js",
+    "lib/anchor-text.js",
+    "lib/settle-policy.js",
+    "lib/phase1-keep.js"
   ]
 }
