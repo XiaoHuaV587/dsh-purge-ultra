@@ -22,6 +22,7 @@ const ROOT = path.resolve(HERE, "..");
 const argv = process.argv.slice(2);
 const keep = argv.includes("--keep") ? "yes" : "no";
 
+/** @param {string} home @param {string[]} args @returns {string} */
 function run(home, args) {
   const r = execFileSync(process.execPath, [path.join(ROOT, "install.mjs"), ...args], {
     encoding: "utf8",
@@ -44,7 +45,9 @@ function mkHome() {
   return { home, profile };
 }
 
+/** @type {Array<{name:string,ok:boolean,detail:string}>} */
 const results = [];
+/** @param {string} name @param {boolean} ok @param {string} [detail] */
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
   console.log((ok ? "✓" : "✗") + " " + name + (detail ? "  " + detail : ""));
@@ -116,14 +119,14 @@ try {
 
     /* 6 · 切回不存在的版本要报错而不是装作成功 */
     let exitCode = 0;
-    try { run(home, ["--profile", "web", "--rollback", "9.9.9"]); } catch (e) { exitCode = e.status; }
+    try { run(home, ["--profile", "web", "--rollback", "9.9.9"]); } catch (e) { exitCode = /** @type {{status:number}} */ (e).status; }
     check("切到不存在的版本要失败", exitCode !== 0, "exit=" + exitCode);
   } finally {
     fs.writeFileSync(pkgPath, backupPkg);
     fs.writeFileSync(manifestPath, backupManifest);
   }
 } catch (e) {
-  check("整体流程未抛错", false, String((e && e.message) || e).slice(0, 120));
+  check("整体流程未抛错", false, String((e && /** @type {{message?:unknown}} */ (e).message) || e).slice(0, 120));
 } finally {
   if (keep === "no") {
     try { fs.rmSync(home, { recursive: true, force: true }); } catch { /* ignore */ }

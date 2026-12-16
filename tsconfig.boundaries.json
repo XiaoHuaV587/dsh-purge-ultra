@@ -122,6 +122,7 @@
     "test/install-safety.mjs",
     "scripts/import-all.mjs",
     "test/regression/store-meta-atomic.test.mjs",
-    "test/regression/audit-validate-score.test.mjs"
+    "test/regression/audit-validate-score.test.mjs",
+    "scripts/verify-versions.mjs"
   ]
 }
