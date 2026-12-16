@@ -33,6 +33,7 @@ import * as vulnQueryStore from "../../lib/redteam/store-vuln-query.js";
 import * as assetQueryStore from "../../lib/redteam/store-asset-query.js";
 import * as dashboardQueryStore from "../../lib/redteam/store-dashboard-query.js";
 import * as activeTestsStore from "../../lib/redteam/store-active-tests.js";
+import * as engagementAdminStore from "../../lib/redteam/store-engagement-admin.js";
 import {
   promptHash, pngSize, templateMatchesCategory,
   normalizeAssetIp, normalizeAssetName, cidrContaining,
@@ -421,6 +422,7 @@ describe("store 输入边界", () => {
       ["store-asset-query.js", assetQueryStore],
       ["store-dashboard-query.js", dashboardQueryStore],
       ["store-active-tests.js", activeTestsStore],
+      ["store-engagement-admin.js", engagementAdminStore],
     ];
     for (const [file, mod] of contractModules) {
       const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
@@ -465,5 +467,17 @@ describe("store 输入边界", () => {
     const doc = source.slice(0, idx);
     assert.match(doc, /@param/);
     assert.match(doc, /@returns/);
+  });
+
+  test("靶标创建流程外置后保持单一导出和类门面", () => {
+    const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-engagement-admin.js"), "utf8");
+    assert.doesNotMatch(source, /from\s+["']\.\/store-core\.js/);
+    assert.deepEqual(Object.keys(engagementAdminStore), ["openEngagement"]);
+    const method = source.indexOf("export function openEngagement(");
+    assert.ok(method >= 0);
+    const doc = source.slice(0, method);
+    assert.match(doc, /@param/);
+    assert.match(doc, /@returns/);
+    assert.match(fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-core.js"), "utf8"), /openEngagement\(name, scope, options = \{\}\)\s*\{\s*return openEngagementRecord\(this, name, scope, options\)/);
   });
 });
