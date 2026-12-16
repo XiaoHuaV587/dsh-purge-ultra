@@ -69,6 +69,7 @@
     "lib/version.js",
     "lib/table-key.js",
     "lib/safe-remove.js",
-    "lib/zip-extract.js"
+    "lib/zip-extract.js",
+    "lib/ps-process.js"
   ]
 }
