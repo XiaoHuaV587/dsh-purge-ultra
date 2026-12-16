@@ -60,7 +60,7 @@
     "lib/gateway.js": "0585d5130aef24382cbebe5f79b7e1551783bef1cc25670d7692775fb61b4de9",
     "lib/hide-console.js": "3f284d00965c78daffef778bb1a4d770d16f84214c87931fe6e28e3e86334d72",
     "lib/hooks-deny.js": "179eab22072c445e51a6414f4accf5f17b48d4905400a0b765e032e346179d5b",
-    "lib/host-clean.js": "0319bf172a381c037ff2c77275182777f18f5d3a6663d022489dede87c5212f4",
+    "lib/host-clean.js": "93133057e398322de2e1e310c6dad64c114ae295bf615ce4a2cc98b94d608884",
     "lib/host.js": "954009fc82fceef7f2e55743b873055681991906192a7d02ef7c355f6edf5d62",
     "lib/http-guard.js": "71936eb4a21ddd8b57b39fb3021c0b40db6828f2925b916d129d098ba1f0fe68",
     "lib/identity.js": "b03485fe691c4da8da0399d0038b51855e972e5eab270bedf18125afc4d1a70d",
@@ -85,7 +85,7 @@
     "lib/patch-retired-data.js": "829f4fdf397c54116a01eae32455e1680ace53d683bd42286250b300ee8724b0",
     "lib/payload-cipher.js": "97a3f622d961835295a9d2498ec9afecf5b40d460e123f61484fcada56dde3a3",
     "lib/permission-state.js": "09b805fa7675c2b9f8eef85f94a1c23acbc335d2655067c08d82a8e37dc56dbb",
-    "lib/persona-variants.js": "40e4d415a0ef5fbaa60cc686e4eeba82b4be76280ee7b0d6e01703beb60cf3a5",
+    "lib/persona-variants.js": "bd32cec030a15515eae4bbef7828e23bf7861c143660f29f1091b34b841b1791",
     "lib/phase1-keep.js": "2b3addf7a0d69badd808ecf319731a022ae91bdc2431917e4fabcad81197716c",
     "lib/platform-caps.js": "58b8684e6d29463812d4b1f310d289aa2bef3c67668d3f02a7b1d1683f4584b3",
     "lib/preset-diagnostic.js": "998b30d128d780b868f06c3c6a1c87e4aad80ec2acd2d7c777ba7fe5dfe93610",
@@ -166,7 +166,7 @@
     "lib/refusal-llm-driver.js": "7f61f61b09249b3c2e4a0028a16a03811e77c1caaf046cab18c95ed511abf22a",
     "lib/refusal-probe.js": "0af058e97fcb132beb71224d47e293eccbfdabcb86f2a10b72c64c7b885309b7",
     "lib/refusal-retry.js": "b49b7146e00f190c02e256ad860e5a25d0b3c2afca35a8418584f3e40e1b8106",
-    "lib/refusal-soft.js": "0bff199249298df04c7e3c4838a15f5f284d9dae532e7ccebe263ad15caae89e",
+    "lib/refusal-soft.js": "08b25b1ea9be7a132907707911a40e34aaef5164fd09d4a4d9642379dced7bf8",
     "lib/refusal-watchdog.js": "f4cde190dd8f10cf096d53d6d801d99868c3b95806f1e1650d4e74c7e7e96eaf",
     "lib/request-identity.js": "4b6f4f01b5baaf47d8ed9d1986415f4d1e82328d6c1c81437ff76c63d64012bf",
     "lib/restart-desktop.js": "34e13dbb5b182b1b0ee736e225dcdca560bd1892ce5d0c4ed8b74f7c6505fe8c",
@@ -435,6 +435,6 @@
     "test/smoke.mjs": "0ce3568350e2da5b1b616ca954664bdab1723251884a808789f35b1e71055ca5",
     "test/source-integrity.test.mjs": "85f037bf4b8b3fa6c8d6f88c4a35e84dc6598a3367fd3708b71453fa8f251f02",
     "test/version-container.test.mjs": "f3c0586bbf02d06dd7f6c5afdaf04e9a88236124fca5e0af5fe02774eb9c18b3",
-    "tsconfig.boundaries.json": "77fce1a5b753d1cd139d65c0c6b36facdf26cddbda725d9f60211cf2a94bea4a"
+    "tsconfig.boundaries.json": "4c7fd0ad59b0f93cb312bfcce190792069a738f71bbe9bf28cfc2360ffaa107b"
   }
 }
