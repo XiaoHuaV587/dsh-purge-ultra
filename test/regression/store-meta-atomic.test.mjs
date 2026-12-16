@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { atomicWrite } from "../../lib/redteam/store-meta.js";
 
+/** @param {import("node:test").TestContext} t */
 function fixture(t) {
   const dir = fs.mkdtempSync(join(tmpdir(), "store-meta-atomic-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -14,6 +15,7 @@ function fixture(t) {
   return { file, dir };
 }
 
+/** @param {import("node:test").TestContext} t @param {typeof fs.writeFileSync} fn */
 function interceptWrite(t, fn) {
   t.mock.method(fs, "writeFileSync", fn);
   syncBuiltinESMExports();

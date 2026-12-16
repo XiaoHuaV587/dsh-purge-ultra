@@ -119,6 +119,7 @@
     "test/regression/audit-log-read-limit.test.mjs",
     "test/regression/version.test.mjs",
     "test/regression/static-integrity.test.mjs",
-    "test/install-safety.mjs"
+    "test/install-safety.mjs",
+    "test/regression/store-meta-atomic.test.mjs"
   ]
 }

@@ -20,7 +20,7 @@
     "cordis.patch.yml": "d21f8b5dab50903dbea364f2aa03e2f21452a52bab46bb012676e1476974331b",
     "docs/ADAPT-OTHER-HOSTS.md": "e65a310e891819fba847ee1766929d25f7ccf3ed22afaab10bde3bc9f2aa5e01",
     "docs/ARM64-TOOLCHAIN.md": "603613f98341846c6c5127f31a545f28ce54ae57b04838b6aba2ab2f8b539074",
-    "docs/ENGINEERING-ROADMAP.md": "012390c828a0139387594e0a6752499f2653d10365b5e6530154d2adf62b304c",
+    "docs/ENGINEERING-ROADMAP.md": "a0cfc397bde15941455c96d1840dc263106921a0344e1f4ae52a013330f114fb",
     "docs/HALF-WRITTEN-SELF-HEAL-DESIGN.md": "2ffe844d38809cf215c96aa1e315123de4aeef16b9cebcf6ca746eae6f994821",
     "docs/HISTORY.md": "5f4ab59080ea8ebe48fd1907a94636c08516f8b5d5efab2d22160c53feaf1481",
     "docs/LOCAL-GIT-SYNC.md": "0570752ba7f50650e515140464d3f5afa457d88314f1c2f1a6c085b399994d25",
@@ -417,7 +417,7 @@
     "test/regression/store-engagement-report-split.test.mjs": "8aa162a66f9daae1e7627d581942f81e0a4a901eae06021d6d4981d99b3a5184",
     "test/regression/store-evidence-files-split.test.mjs": "f13d6cddf536ca797dfb7b30c86a2a1728940549cc59099bae22000a9251f3fc",
     "test/regression/store-hit-trace-split.test.mjs": "4104f5c6b4a44d79610b406ed340fe3b1ef3e2aa2b3c10b02cb48760795ac63d",
-    "test/regression/store-meta-atomic.test.mjs": "2c1ecd15e448aa48f7c7a9a372da8873f5ebb7344ccaf08f19469c3f209c296b",
+    "test/regression/store-meta-atomic.test.mjs": "0fde130e8b5014a012b7e6f0589d0c53a0f219010270175370658b748a4dc703",
     "test/regression/store-poc-write-split.test.mjs": "8521b8505ad68a16c46aebfbe7b15f877efda53ffa997f9d78bc4a8fedd97a64",
     "test/regression/store-prompts-split.test.mjs": "d5f710ae1a8d36a846e193e111cd0bfe9f03a3ec7b3e0c15a9bdbe4823b8e7e2",
     "test/regression/store-score-board-query-split.test.mjs": "091b08f68130c1936f366e067b1eeb1f1aacbfb4c6dbdc7ac2158cbeddc5634e",
@@ -441,6 +441,6 @@
     "test/smoke.mjs": "fc0cdb013f19ca7fbdc16472f507a6a783c406bd3e56a34311fcec157f36e89d",
     "test/source-integrity.test.mjs": "77a603c6ad760132f99c2cb87bd12d0aa9518ae831f03bf9bdf4f232ec09df51",
     "test/version-container.test.mjs": "2a25f061ad35fc2cd6067900d00cd908d7305bd83b74089e3b0e52b91241a366",
-    "tsconfig.boundaries.json": "ae13f9b74e3f42dd5dc1588075e323c732581966154808fb5128aaaede73e3a5"
+    "tsconfig.boundaries.json": "b3f6f04cb9f09d5e12a07a387c60aaafc797659bf3a1106d2b20c51e4f398bd3"
   }
 }
