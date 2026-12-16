@@ -76,6 +76,7 @@
     "lib/table-read.js",
     "lib/anchor-text.js",
     "lib/settle-policy.js",
-    "lib/phase1-keep.js"
+    "lib/phase1-keep.js",
+    "lib/capability-protocol.js"
   ]
 }
