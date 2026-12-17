@@ -28,26 +28,31 @@ const PLUGIN_ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)))
 const PLUGIN_NAME = "dsh-purge-ultra";
 
 const argv = process.argv.slice(2);
+/** @param {string} name @returns {string|undefined} */
 const opt = (name) => {
   const i = argv.indexOf(name);
   return i >= 0 ? argv[i + 1] : "";
 };
 const AI_BASE = opt("--ai-base");
 
+/** @type {Array<{name:string,ok:boolean,detail:string}>} */
 const results = [];
+/** @param {string} name @param {() => string|void} fn */
 function check(name, fn) {
   try {
     const detail = fn();
     results.push({ name, ok: true, detail: detail || "" });
   } catch (e) {
-    results.push({ name, ok: false, detail: String(e?.message || e) });
+    results.push({ name, ok: false, detail: String(/** @type {{message?:unknown}} */ (e)?.message || e) });
   }
 }
+/** @param {unknown} cond @param {string} msg @returns {asserts cond} */
 const assert = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
 
 /** 模拟一次安装：把插件挂进 profile 的 node_modules 并登记 bundle。 */
+/** @param {string} home @returns {{profileDir:string,pkgPath:string}} */
 function installIntoHome(home) {
   const profileDir = path.join(home, "profiles", "web");
   fs.mkdirSync(profileDir, { recursive: true });
@@ -78,11 +83,13 @@ function installIntoHome(home) {
   return { profileDir, pkgPath };
 }
 
+/** @param {string} home @returns {{dsh:{profile:{bundles:string[]}}}} */
 const readProfile = (home) =>
-  JSON.parse(fs.readFileSync(path.join(home, "profiles", "web", "package.json"), "utf8"));
+  /** @type {{dsh:{profile:{bundles:string[]}}}} */ (JSON.parse(fs.readFileSync(path.join(home, "profiles", "web", "package.json"), "utf8")));
 
 // ────────────────────────────────────────────────────────────────
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "purge-fresh-"));
+/** @type {{profileDir:string,pkgPath:string}|null} */
 let installed = null;
 
 try {
@@ -121,7 +128,7 @@ try {
 
   // 4 · 模块能加载
   check("模块可加载且导出 resolvePluginConfig", () => {
-    const link = path.join(installed.profileDir, "node_modules", PLUGIN_NAME, "lib", "index.js");
+    const link = path.join((/** @type {{profileDir:string,pkgPath:string}} */ (installed)).profileDir, "node_modules", PLUGIN_NAME, "lib", "index.js");
     assert(fs.existsSync(link), "lib/index.js 不可达");
     const out = execFileSync(
       process.execPath,
@@ -134,13 +141,14 @@ try {
 
   // 5 · CLI 能跑起来
   check("CLI --help 可执行", () => {
-    const bin = path.join(installed.profileDir, "node_modules", PLUGIN_NAME, "bin", "purge-ultra.js");
+    const bin = path.join((/** @type {{profileDir:string,pkgPath:string}} */ (installed)).profileDir, "node_modules", PLUGIN_NAME, "bin", "purge-ultra.js");
     assert(fs.existsSync(bin), "bin 不存在");
     let out = "";
     try {
       out = execFileSync(process.execPath, [bin, "--help"], { encoding: "utf8", timeout: 60000 });
     } catch (e) {
-      out = String(e.stdout || "") + String(e.stderr || "");
+      const err = /** @type {{stdout?:unknown,stderr?:unknown}} */ (e);
+      out = String(err.stdout || "") + String(err.stderr || "");
     }
     assert(out.length > 0, "无任何输出");
     return `${out.split("\n").length} 行输出`;
@@ -149,7 +157,7 @@ try {
   // 6 · 有宿主时验 status（无宿主则跳过）
   if (AI_BASE) {
     check("--status 在干净家里可执行", () => {
-      const bin = path.join(installed.profileDir, "node_modules", PLUGIN_NAME, "bin", "purge-ultra.js");
+      const bin = path.join((/** @type {{profileDir:string,pkgPath:string}} */ (installed)).profileDir, "node_modules", PLUGIN_NAME, "bin", "purge-ultra.js");
       const out = execFileSync(
         process.execPath,
         [bin, "--status", "--ai-base", AI_BASE],
@@ -166,6 +174,7 @@ try {
   // 7 · 干净家里不应残留宿主备份
   check("干净家目录无残留备份文件", () => {
     let count = 0;
+    /** @param {string} dir */
     const walk = (dir) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         const p = path.join(dir, e.name);

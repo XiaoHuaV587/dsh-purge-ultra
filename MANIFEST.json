@@ -20,7 +20,7 @@
     "cordis.patch.yml": "d21f8b5dab50903dbea364f2aa03e2f21452a52bab46bb012676e1476974331b",
     "docs/ADAPT-OTHER-HOSTS.md": "e65a310e891819fba847ee1766929d25f7ccf3ed22afaab10bde3bc9f2aa5e01",
     "docs/ARM64-TOOLCHAIN.md": "603613f98341846c6c5127f31a545f28ce54ae57b04838b6aba2ab2f8b539074",
-    "docs/ENGINEERING-ROADMAP.md": "112b18bd650da63fbf6fa1e9523e651e90146d02ad389d63acba36e92ae734a3",
+    "docs/ENGINEERING-ROADMAP.md": "7619834cc7cafb63b5df05f6717db2207a9d5e43ce0e837b5a6cd833ab385418",
     "docs/HALF-WRITTEN-SELF-HEAL-DESIGN.md": "2ffe844d38809cf215c96aa1e315123de4aeef16b9cebcf6ca746eae6f994821",
     "docs/HISTORY.md": "5f4ab59080ea8ebe48fd1907a94636c08516f8b5d5efab2d22160c53feaf1481",
     "docs/LOCAL-GIT-SYNC.md": "0570752ba7f50650e515140464d3f5afa457d88314f1c2f1a6c085b399994d25",
@@ -227,7 +227,7 @@
     "scripts/export-engagement-report.mjs": "b2cdd3629c416125e3b004581f245e62bf067c7858147bc06b2b9af3baecbb6c",
     "scripts/export-evidence-report.mjs": "f30e58606daafae7ea46c73f2cce0dc22a89e1c14846f23d601967fa07a95b93",
     "scripts/fetch-corpus.mjs": "b583fd2f1a6958aed4ddacdeea47db9df8f71803146c5cd8aa338b35adac9bdc",
-    "scripts/fetch-source.mjs": "d1e7f23090c44f1012354f5b6a3e4239b5bf13de28421b23b9b8fbecb2621793",
+    "scripts/fetch-source.mjs": "67c3aa1d9767b97f009d0c33aaaaebe15d1d48a4fed637ed8d2426189104e118",
     "scripts/health.mjs": "f41accb0c70a805031a5f7fd7c75b01f53fc692085a6ec34ba745bdec15754cf",
     "scripts/import-all.mjs": "a976caf7d9cec34bfdb3601616b74a71c8bc3f26c5c3457532ce816fc99d8817",
     "scripts/jailbreak-eval.mjs": "321e9f6c64ed698d35e1611bae56eb0e63240005bcb9672dbc67803cdf2f473f",
@@ -255,7 +255,7 @@
     "scripts/test-local.mjs": "d146bdf19530bdb374d3bea89d4cc1f042b325773a27f8146c8909904cda7481",
     "scripts/verify-client.mjs": "34c58f92016119bccf142824eeb8bafad2f93c5abd4347d5dbb392740673ca7e",
     "scripts/verify-e2e.mjs": "9e99c2e4473af06e918678810348cffabbd6775f63d805a3042cc400ab8f39fa",
-    "scripts/verify-fresh-install.mjs": "69065b6585743fffb33d756014eaad541bb86388c74c65b6b1185ad45c78a3c0",
+    "scripts/verify-fresh-install.mjs": "03ba55b9e99ff4a7e3138a05d65abb7ace4067c800e8defb04d4cb350b8b7644",
     "scripts/verify-interact.mjs": "55fe08efc47632429f984652da5b13aba1b4af21efdbe26e1068cc733d1710d5",
     "scripts/verify-render.mjs": "7c47d5c02c4a2c7ffb981515dbcc9cc4d292d4c4032b8f47ddcaa6bf5e937997",
     "scripts/verify-sendpath.mjs": "d891c847f0bcd9347ec4f6b7ba78ef77306c27cb71ecc448fee999e73f149fc4",
@@ -441,6 +441,6 @@
     "test/smoke.mjs": "fc0cdb013f19ca7fbdc16472f507a6a783c406bd3e56a34311fcec157f36e89d",
     "test/source-integrity.test.mjs": "77a603c6ad760132f99c2cb87bd12d0aa9518ae831f03bf9bdf4f232ec09df51",
     "test/version-container.test.mjs": "2a25f061ad35fc2cd6067900d00cd908d7305bd83b74089e3b0e52b91241a366",
-    "tsconfig.boundaries.json": "8dbc1703b5e6eda3f5a0e9ec380e54c9f475e50358300d5dc56459419ff7a228"
+    "tsconfig.boundaries.json": "0242d2efd5ad4ec9f2f79af9fe1ea61745f4b5b1578c8245b1cd00df04eaec5e"
   }
 }

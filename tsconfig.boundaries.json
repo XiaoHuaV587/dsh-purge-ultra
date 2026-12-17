@@ -125,6 +125,11 @@
     "test/regression/audit-validate-score.test.mjs",
     "scripts/verify-versions.mjs",
     "test/regression/ip-utils.test.mjs",
-    "test/regression/preset-merge.test.mjs"
+    "test/regression/preset-merge.test.mjs",
+    "scripts/fetch-source.mjs",
+    "scripts/verify-fresh-install.mjs",
+    "eslint.config.mjs",
+    "test/regression/ps-process-match.test.mjs",
+    "test/regression/ps-native-output.test.mjs"
   ]
 }

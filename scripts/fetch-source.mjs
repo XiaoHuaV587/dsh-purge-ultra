@@ -26,7 +26,9 @@ const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const REPO = "XiaoHuaV587/dsh-purge-ultra";
 const REF = "main";
 
+/** @typedef {{id:string,url:string}} Source */
 /** 源顺序：官方优先，镜像兜底。 */
+/** @type {Source[]} */
 export const SOURCES = [
   { id: "github", url: `https://github.com/${REPO}/archive/refs/heads/${REF}.tar.gz` },
   { id: "ghproxy", url: `https://ghproxy.net/https://github.com/${REPO}/archive/refs/heads/${REF}.tar.gz` },
@@ -34,6 +36,7 @@ export const SOURCES = [
 ];
 
 const argv = process.argv.slice(2);
+/** @param {string} n @returns {string|undefined} */
 const opt = (n) => {
   const i = argv.indexOf(n);
   return i >= 0 ? argv[i + 1] : "";
@@ -43,10 +46,12 @@ const outDir = opt("--out") || path.join(os.tmpdir(), "purge-src-fetch");
 const only = opt("--source");
 
 /** 只接受真·gzip（镜像挂掉常回 HTML 错误页）。 */
+/** @param {Buffer} buf @returns {boolean} */
 function looksLikeTarball(buf) {
   return buf.length > 1024 && buf[0] === 0x1f && buf[1] === 0x8b;
 }
 
+/** @param {Source} src @returns {Promise<Buffer>} */
 async function trySource(src) {
   const res = await fetch(src.url, { redirect: "follow", signal: AbortSignal.timeout(120000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -55,6 +60,7 @@ async function trySource(src) {
   return buf;
 }
 
+/** @param {Buffer} buf @param {string} dest */
 function extract(buf, dest) {
   const tgz = path.join(os.tmpdir(), `purge-src-${process.pid}.tgz`);
   fs.writeFileSync(tgz, buf);
@@ -101,7 +107,7 @@ for (const src of list) {
     console.log(`\n✓ 已落盘：${outDir}\n`);
     process.exit(0);
   } catch (e) {
-    console.log(`✗ ${String(e?.message || e).slice(0, 80)}`);
+    console.log(`✗ ${String(/** @type {{message?:unknown}} */ (e)?.message || e).slice(0, 80)}`);
   }
 }
 
