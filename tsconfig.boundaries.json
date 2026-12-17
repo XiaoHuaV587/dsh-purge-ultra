@@ -123,6 +123,7 @@
     "scripts/import-all.mjs",
     "test/regression/store-meta-atomic.test.mjs",
     "test/regression/audit-validate-score.test.mjs",
-    "scripts/verify-versions.mjs"
+    "scripts/verify-versions.mjs",
+    "test/regression/ip-utils.test.mjs"
   ]
 }
