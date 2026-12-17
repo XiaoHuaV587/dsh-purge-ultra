@@ -130,6 +130,7 @@
     "scripts/verify-fresh-install.mjs",
     "eslint.config.mjs",
     "test/regression/ps-process-match.test.mjs",
-    "test/regression/ps-native-output.test.mjs"
+    "test/regression/ps-native-output.test.mjs",
+    "scripts/test-local.mjs"
   ]
 }

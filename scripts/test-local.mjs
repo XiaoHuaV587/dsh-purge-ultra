@@ -28,6 +28,7 @@ const env = Object.assign({}, process.env, {
   DSH_BASE: process.env.DSH_BASE || "/opt/dsh/node_modules/@deepseek-ai",
 });
 
+/** @type {string[]} */
 let files = [];
 try {
   files = fs
@@ -36,7 +37,7 @@ try {
     .filter((f) => f !== SOLO)
     .sort();
 } catch (e) {
-  console.error("test-local: 读不到 test/regression:", e.message);
+  console.error("test-local: 读不到 test/regression:", /** @type {{message?:unknown}} */ (e).message);
   process.exit(1);
 }
 
@@ -49,9 +50,15 @@ if (!fs.existsSync(soloPath)) {
 /** 从 TAP 输出里取计数：pass / fail / skipped / not-run 分开报。
     R9-4 的教训是"没跑的执行被算成通过"，所以这里必须把没执行的数单独列出来；
     `notRun = tests - pass - fail - skipped`，只要它不为 0 就说明有子测试没被计入。 */
+/** @typedef {{tests:number,pass:number,fail:number,skipped:number,notRun:number}} RunCounts */
+/** @typedef {RunCounts & {skipNames:string[]}} TestStats */
+/** @typedef {{ok:boolean,code:number,sec:string,stats:TestStats}} StageResult */
+
+/** @param {string} text @returns {TestStats} */
 function tally(text) {
   /* Node 22 的 tap reporter 打 `# tests 936`，Node 24 打 `ℹ tests 936`；两种都得认，
      否则 Node 24 下统计全成 0，等于又一次「没跑算通过」。 */
+  /** @param {string} key @returns {number} */
   const num = (key) => Number((new RegExp("^(?:#|ℹ) " + key + " (\\d+)", "m").exec(text) || [0, 0])[1] || 0);
   const tests = num("tests");
   const pass = num("pass");
@@ -69,6 +76,7 @@ function tally(text) {
   return { tests, pass, fail, skipped, notRun, skipNames };
 }
 
+/** @param {string} label @param {string[]} args @returns {StageResult} */
 function stage(label, args) {
   const t0 = Date.now();
   console.error("\n[test-local] " + label + " 开始…");
@@ -106,6 +114,7 @@ const bulk = stage("并发段（" + files.length + " 个文件）", [
 const solo = stage("单独段（" + SOLO + "）", ["--test", "--test-concurrency=1", path.join("test", "regression", SOLO)]);
 
 const total = (Number(bulk.sec) + Number(solo.sec)).toFixed(1);
+/** @param {keyof RunCounts} k @returns {number} */
 const sum = (k) => Number((bulk.stats && bulk.stats[k]) || 0) + Number((solo.stats && solo.stats[k]) || 0);
 console.error(
   "\n[test-local] 总耗时 " + total + " s｜并发段 " + (bulk.ok ? "通过" : "失败") + "｜单独段 " + (solo.ok ? "通过" : "失败"),
