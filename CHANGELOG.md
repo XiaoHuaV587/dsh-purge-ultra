@@ -1,5 +1,10 @@
 ## Unreleased
 
+## 1.4.6（2026-12-19）
+
+- 全仓严格类型检查覆盖全部 354 个跟踪的 JS/MJS/CJS 文件；TypeScript 5.9.3 严格检查为 0 条诊断。类型契约与测试断言调整不改变生产运行逻辑。
+- 发布验收：全套回归 1151 项中 1132 项通过、19 项因宿主工具缺失跳过、0 项失败；严格类型检查通过。
+
 - 元数据写入使用独占临时文件，写入失败后清理残留。审计读取跳过非记录 JSON，正的小数限额至少取一条。知识库初始化失败时立即关闭数据库句柄，允许清理损坏的文件并恢复轮询。审计和源码清单校验模块纳入严格类型检查。
 
 - 集中备份按宿主路径区分同版本的同名文件，避免跨宿主覆盖。Dashboard 摘要仅在知识库存在时读取，SQL 查询异常会显示降级提示。摘要查询模块纳入严格类型检查。
@@ -17,9 +22,9 @@
 - 将提示词常量/纯字符串 helper 与四张补丁定义表分别抽到 `lib/prompt-constants.js`、`lib/patch-definitions.js`；补丁匹配、应用、回滚和退役判定仍留在核心引擎，对外 `ALL_PATCHES` 导出面不变。
 - 将 `store-core.js` 中无 SQLite / 文件系统 / 宿主依赖的纯规范化、URL 净化、Markdown 转义、CIDR 列表归一、图片尺寸、模板归类、资产 IP/主机名 helper 以及静态阶段/枚举元数据分别抽到 `lib/redteam/store-utils.js`、`lib/redteam/store-asset-normalize.js`、`lib/redteam/store-metadata-data.js`；元数据文件读写抽到 `lib/redteam/store-meta.js`，SQLite WAL 状态校验抽到 `lib/redteam/store-db.js`；老库凭据迁移和遗留得分点标记抽到 `lib/redteam/store-migrate.js`；协作任务账本 CRUD/状态流转抽到 `lib/redteam/store-coordination.js`，攻击链阶段纯判定抽到 `lib/redteam/store-stage.js`，POC 历史/复用/引用/检索/全表 code 集合/概览统计抽到 `lib/redteam/store-poc-query.js`，证据记录只读查询与审计 SQL 快照分别抽到 `lib/redteam/store-evidence-query.js`、`lib/redteam/store-evidence-audit.js`，得分报告候选计数/取行/剔除计数/资产范围只读 SQL 抽到 `lib/redteam/store-report-query.js`，漏洞列表过滤/计数/取行/HTTP 证据/观察/状态历史只读查询与漏洞统计 SQL 抽到 `lib/redteam/store-vuln-query.js`，资产发现时间线/核心统计/网段汇总/资产子记录批量预取/单资产行组装抽到 `lib/redteam/store-asset-query.js`；store-core 继续通过类门面委托并保持原有对外导出面。
 - 将补丁锚点用到的正则复制、转义、字符串字面量读取、词袋相似度和结构化常量替换纯 helper 抽到 `lib/anchor-text.js`；主匹配路径仍保留 exact/flex/struct/regex/alternative 形态，未把 93 条补丁全量迁到 AST 选择器。
-- 新拆分边界模块补齐 JSDoc 参数/返回值契约，回归用例锁定这些导出函数必须带 `@param` 与 `@returns`；遗留 `core.js`、`index.js`、`store-core.js` 查询/报告/证据/POC/知识库层仍未启用全仓 checkJs/TypeScript 严格类型检查。
+- 新拆分边界模块补齐 JSDoc 参数/返回值契约，回归用例锁定这些导出函数必须带 `@param` 与 `@returns`；严格类型检查已覆盖全仓跟踪 JS/MJS/CJS 文件。
 - 既有结构化常量锚点兜底保留；尚未把 93 条补丁的主匹配路径全量迁移到 AST 选择器。
-- 尚未落地：全仓严格类型检查、AST 主锚点迁移、剩余 store-core 查询/报告/证据/POC/知识库状态层拆分、真实 GitHub 在线更新端到端验收。
+- 尚未落地：AST 主锚点迁移、剩余 store-core 查询/报告/证据/POC/知识库状态层拆分、真实 GitHub 在线更新端到端验收。
 
 ## 1.4.5（2026-12-14）
 

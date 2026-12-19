@@ -338,7 +338,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   fs2.rmSync(base, { recursive: true, force: true });
 
   const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
-  ok('Web UI apply 错误带 rollback 明细', /rollback: \(e && e\.rollback\) \|\| null/.test(idxSrc));
+  ok('Web UI apply 错误带 rollback 明细', /rollback:\s*\(e\s*&&\s*\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?\(e\)\)\.rollback\)\s*\|\|\s*null/.test(idxSrc));
   ok('Web UI apply 错误带 hints', /hints,\n/.test(idxSrc));
 }
 
@@ -679,7 +679,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   /* R-11：面板路径也列出备份目录 */
   {
     const src = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
-    ok('R-11 面板显示备份路径', /已备份到 \$\{rec\.backup\}/.test(src));
+    ok('R-11 面板显示备份路径', /已备份到 \$\{[\s\S]{0,160}\(rec\)\)\.backup\}/.test(src));
   }
 }
 
@@ -931,7 +931,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     eq('N-06 beta.9 小于 beta.10', ver.compareVersions('1.0.0-beta.9', '1.0.0-beta.10'), -1);
     eq('N-06 versionIsNewer 不再判反', ver.versionIsNewer('1.0.0-beta.9', '1.0.0-beta.10'), false);
     const uiSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui.js'), 'utf8');
-    ok('N-06 ui 走共享版本比较', /compareVersions\(a, b\) < 0/.test(uiSrc));
+    ok('N-06 ui 走共享版本比较', /compareVersions\(a, b\)\)\s*<\s*0/.test(uiSrc));
   }
 
   /* N-04：worker-thread 定向修复真的写了 disabled */
@@ -1133,7 +1133,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 {
   const idx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
   ok('启动时有注入自检', /boot\.inject/.test(idx) && /personaOk/.test(idx));
-  ok('自检比较前掐空白', /const squash = \(t\) => String\(t \|\| ""\)\.replace/.test(idx));
+  ok('自检比较前掐空白', /const squash = \(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?t\) => String\(t \|\| ""\)\.replace/.test(idx));
   const bin = fs.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8');
   ok('CLI 有 --prompt-dump', /--prompt-dump/.test(bin));
   ok('prompt-dump 能给出人格与常驻约束', /personaBytes/.test(bin) && /postPromptBytes/.test(bin));
@@ -1429,7 +1429,7 @@ ok('回滚保护先比 state.hash', /looksLikePluginDefault\(diskRaw\)[\s\S]{0,2
 // ── 面板可见性 / 去重 / 可移植（v1.0.6） ───────────────────────────────
 const uiSrc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui.js'), 'utf8');
 ok('health 返回未落地补丁号', uiSrc.includes('unappliedIds'));
-ok('health 把 ok:true 的 error 也报出来', /reads\[key\]\.error/.test(uiSrc));
+ok('health 把 ok:true 的 error 也报出来', /const read = .*reads\[key\][\s\S]{0,800}String\(read\.error\)/.test(uiSrc));
 ok('界面显示未落地条数', client.includes('未落地'));
 const rtIdx = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'index.js'), 'utf8');
 ok('declare 成功态清历史 error', rtIdx.includes('delete next.error'));

@@ -4200,14 +4200,84 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 		}
 
 		/* __DSH_KERNEL_DRILL_BEGIN__ */
+		/** @typedef {{open?: boolean, tab?: string, [key: string]: unknown}} RtUiState */
+		/** @typedef {{op?: string, [key: string]: unknown}} RtApiRequest */
+		/** @typedef {{port: number, state?: string, proto?: string, service?: string, product?: string, version?: string, url?: string, title?: string, evidence?: string, provenance?: string}} RtPort */
+		/** @typedef {{vendor?: string, product?: string, version?: string, category?: string, evidence?: string, provenance?: string}} RtFingerprint */
+		/** @typedef {{attr?: string, value?: string, tool?: string, collected_at?: string, provenance?: string}} RtObservation */
+		/** @typedef {{id: string, ip?: string, scope?: string, state?: string, ports?: RtPort[], fingerprints?: RtFingerprint[], observations?: RtObservation[], priority?: string, potential?: string, test_status?: string, blocked_count?: number, discovered_at?: string, last_seen?: string, first_seen?: string, test_notes?: string, test_updated_at?: string, test_updated_by?: string, assess_reason?: string, test_surface?: string, names?: Array<{name: string}>, segment_cidr?: string, passive?: number, active?: number, assessed_at?: string, url?: string, title?: string, port_id?: string, service?: string, product?: string, version?: string, port?: number, host?: string, domain?: string, count?: number, assets?: RtAsset[], org?: string, registrable_domain?: string, primary_name?: string, open_ports?: number}} RtAsset */
+		/** @typedef {{id: string, ip: string, segment: string, state: string, names: string[]}} RtDomainAsset */
+		/** @typedef {{domain: string, count: number, assets: RtDomainAsset[]}} RtDomainGroup */
+		/** @typedef {{role: string, title?: string, content?: string, updated_at?: string}} RtRole */
+		/** @typedef {{name:string, description?:string, whenToUse?:string, library?:string, fromPlugin?:boolean, availability?:string, problems?:string[], source?:string, provider?:string, dir?:string, modelInvocable?:boolean, issues?:Array<RtSkillIssue>, needs_user?:string[], path?:string, content?:string}} RtSkillRow */
+		/** @typedef {{kind?:string, detail?:string, tools?:string[], other_root?:string}} RtSkillIssue */
+		/** @typedef {{id:string|number, label?:string, method?:string, status?:string|number|null, captured_at?:string, created_at?:string, request?:string, response?:string, note?:string}} RtHttpEvidence */
+		/** @typedef {{engagement?:string|number|null, refreshKey?:number}} RtFindingsProps */
+		/** @typedef {RtFindingsProps & {onDone?:()=>void}} RtImportProps */
+		/** @typedef {{always?:boolean,open?:boolean,tone?:string,onToggle?:(event:RtEvent)=>void,title?:unknown,count?:unknown,sub?:unknown,right?:unknown,children?:unknown}} RtSectionProps */
+		/** @typedef {{text?:unknown,label?:string}} RtClipProps */
+		/** @typedef {{embedded?:boolean}} RtPanelProps */
+		/** @typedef {{concurrency?:{max?:number,limit?:number,used?:number,source?:string},onSaved?:()=>void}} RtConcurrencyProps */
+		/** @typedef {{wide?:boolean}} RtWideProps */
+		/** @typedef {{x:number,y:number,w:number,h:number}} RtDockGeom */
+		/** @typedef {{id:string,name?:string}} RtEngagement */
+		/** @typedef {PointerEvent & {target:(EventTarget & {closest?:(selectors:string)=>Element|null})|null}} RtPanelPointerEvent */
+		/** @typedef {{id:string|number,name:string,kind:string,description?:string}} RtAttackFile */
+		/** @typedef {{folder:string,files:RtAttackFile[],count:number}} RtAttackFolder */
+		/** @typedef {{id:string|number,title?:string,kind?:string,cve?:string,component?:string,verified?:number,source?:string,hit_count?:number,category?:string,versions?:string,language?:string,tags?:string,created_at?:string,engagement_name?:string,engagement_id?:string|number,asset_target?:string,found_by_agent?:string,source_url?:string}} RtPocEntry */
+		/** @typedef {{code:string,n?:number,hint?:string,verified?:number}} RtPocCategory */
+		/** @typedef {{path?:string,name?:string,severity?:string,category?:string}} RtPocTemplateEntry */
+		/** @typedef {{dir?:string|null,total:number,matched?:number,offset?:number,items?:RtPocTemplateEntry[],byCategory?:RtPocCategory[]}} RtPocTemplates */
+		/** @typedef {{total?:number,verified?:number,reused?:number,uncategorized?:number,byCategory?:RtPocCategory[],byEngagement?:Array<{engagement:string,n:number}>}} RtPocStats */
+		/** @typedef {{platform?:string,toolkitDir?:string,nucleiTemplatesDir?:string,binDirs?:string[],tools?:Record<string,string>,env?:Record<string,string>,notes?:string}} RtPlatformConfig */
+		/** @typedef {{platform:string,toolkitDir:string,nucleiTemplatesDir:string,binDirsText:string,tools:Record<string,string>,env:Record<string,string>,notes:string}} RtEnvDraft */
+		/** @typedef {{id:string,label?:string,path?:string,source?:string,names?:string[]}} RtEnvTool */
+		/** @typedef {{id:string|number,target?:string,asset_ip?:string,self_created?:boolean,capped?:boolean,capped_reason?:string,service?:string,shot_count?:number,recorded_at?:string,evidence?:string}} RtScoreHitUi */
+		/** @typedef {{id:string|number,name:string,category?:string,points:number,description?:string,enabled:boolean,builtin?:boolean,src?:string,cap:number,rule?:unknown,tier?:string,hits:RtScoreHitUi[],counted:number,capped:number,scope_label?:string,cap_used:number|null,earned:number,self_created?:number,service_summary?:string,shots?:RtShot[],shot_total?:number}} RtScorePoint */
+		/** @typedef {{key:string,name?:string,capSum:number,points:number,counted:number,tiers:RtScorePoint[]}} RtScoreGroup */
+		/** @typedef {RtAsset & {vulns?:number,webshells?:number,tunnels?:number}} RtTestAsset */
+		/** @typedef {{id:string|number,shell_type?:string,status?:string,url?:string,privilege?:string,pass_key?:string,asset_ip?:string,secret_ref?:string,last_check?:string,latency_ms?:number|null,check_note?:string,note?:string}} RtSessionShell */
+		/** @typedef {{id:string|number,kind?:string,status?:string,legit?:boolean,listen?:string,entry?:string,entry_kind?:string,entry_kind_label?:string,reach?:string,command?:string,asset_ip?:string,check_note?:string,last_check?:string,latency_ms?:number|null,note?:string}} RtSessionTunnel */
+		/** @typedef {{id:string|number,title:string,status:string,role:string,open_children?:number,event_count?:number,updated_at?:string,assigned_session_id?:string|number,blocker?:string,result_summary?:string}} RtCoordTask */
+		/** @typedef {{id:string|number,event_type:string,created_at?:string,from_status?:string,to_status?:string,actor?:string,session_id?:string|number,details?:string}} RtCoordEvent */
+		/** @typedef {{id:string|number,title?:string,kind:string,source_table?:string,sha256?:string,external_ref?:string,captured_at?:string,created_at?:string,bytes?:number,asset_id?:string|number,vuln_id?:string|number,scan_run_id?:string|number,content?:unknown}} RtEvidence */
+		/** @typedef {{loading:boolean, error:string|null, total:number, items:RtVulnerability[], stats?:unknown}} RtFindingsState */
+		/** @typedef {{vuln_id?:string|number|null,kind?:string,name?:string,description?:string,path?:string}} RtFindingFile */
+		/** @typedef {{target?:string,files?:RtFindingFile[]}} RtFindingFileGroup */
+		/** @typedef {{id:string|number,host:string,username?:string,secret_type?:string,privilege?:string,secret_plain?:boolean,secret_value?:string,secret_error?:string,source?:string,tool?:string,secret_ref?:string,found_by_agent?:string,found_at?:string,note?:string}} RtCredential */
+		/** @typedef {{id:string|number,host?:string,username?:string,method?:string,privilege?:string,session_ref?:string}} RtAccessSession */
+		/** @typedef {{id:string|number,target?:string,asset_ip?:string,vuln_title?:string,vuln_cve?:string,nth_of_point:number,points?:number,recorded_at?:string,recorded_by?:string,evidence?:string,counted?:boolean,capped_reason?:string,point_name?:string,capped?:boolean,action?:{title?:string},action_inferred?:boolean}} RtScoreHit */
+		/** @typedef {{id:string|number,ip:string,scope?:string,segment_cidr?:string,open_ports?:number,vulns?:number,priority?:string,points?:number,hits?:number}} RtScoreAsset */
+		/** @typedef {{id:string|number,kind?:string,listen?:string,status?:string,reach?:string}} RtTunnel */
+		/** @typedef {{code:string,name:string,color:string,points:number,cumulative:number,goal:string,assets:RtScoreAsset[],items:RtScoreHit[],tunnels:RtTunnel[],tunnels_self_only?:unknown[],assetCount:number,hits:number,subtitle?:string,transition?:string,ordinal?:number}} RtScoreStage */
+		/** @typedef {{id:string|number,counted?:boolean,points:number,stage_code?:string}} RtScoreReportItem */
+		/** @typedef {{code:string,name:string,color:string,ordinal:number,points:number,cumulative:number,items:RtScoreReportItem[]}} RtScoreStageGroup */
+		/** @typedef {{id:string|number,method?:string,status?:string|number|null,url?:string,request?:string,response?:string,source?:string}} RtReportRequest */
+		/** @typedef {{id:string|number,title?:string,agent?:string,stage_code?:string,inferred?:boolean,recorded_at?:string,detail?:string,tool?:string,result?:string,evidence_ref?:string}} RtReportStep */
+		/** @typedef {{id:string|number,host?:string,username?:string,secret_type?:string,privilege?:string,source?:string,tool?:string}} RtReportCredential */
+		/** @typedef {{id:string|number,kind?:string,listen?:string,entry?:string,reach?:string,entry_kind?:string,legit?:boolean,status?:string,command?:string}} RtReportTunnel */
+		/** @typedef {{id:string|number,shell_type?:string,url?:string,pass_key?:string,privilege?:string,status?:string}} RtReportWebshell */
+		/** @typedef {{id:string|number,seq?:number,point_name?:string,points?:number,nth_of_point:number,target?:string,asset_ip?:string,gained?:string,how?:string,vuln?:{cve?:string,title?:string},evidence?:string,recorded_at?:string,recorded_by?:string,shots?:RtShot[],shot_total?:number,incomplete?:boolean,steps?:RtReportStep[],credentials?:RtReportCredential[],tunnels?:RtReportTunnel[],webshells?:RtReportWebshell[],gaps?:string[],requests?:RtReportRequest[],note?:string}} RtReportItem */
+		/** @typedef {{code:string,name:string,color:string,ordinal:number,points:number,cumulative:number,items:RtReportItem[]}} RtReportStage */
+		/** @typedef {{ok?: boolean, error?: string, message?: string, base64?: string, mime?: string, total?: number, asset?: RtAsset, items?: RtAsset[], stages?: RtReportStage[], errors?: string[], tasks?: Array<{id: string|number}>, events?: unknown[], engagements?: RtEngagement[], current?: string, engagement?: {id?: string}, config?: RtPlatformConfig & {path?:string}, webshells?: Array<{status?: string}>, tunnels?: Array<{status?: string}>, stats?: {probes?: number, open?: number, ms?: number}, persisted?: {ports?: number}, roles?: RtRole[], builtin?: boolean, reset?: string[], recent?: RtAsset[], days?: Array<{day: string, assets: number, internal: number, external: number}>, dayTotal?: number, span?: {total?: number, first?: string, last?: string}, [key: string]: unknown}} RtApiResponse */
+		/** @typedef {{id: string, kind: string, label?: string, note?: string, target?: string, captured_at?: string}} RtShot */
+		/** @typedef {{count?:number, at?:string|null}} RtUnreadEntry */
+		/** @typedef {[string, Array<[string, string]>]} RtTabGroup */
+		/** @typedef {{cidr: string, scope?: string, assets: number, live?: number, org?: string}} RtAssetSegment */
+		/** @typedef {{segments?: RtAssetSegment[], tests?: Record<string, number>, stats?: Record<string, number>}} RtAssetSnapshot */
+		/** @typedef {{loading: boolean, error: string | null, total: number, items: RtAsset[]}} RtAssetState */
+		/** @typedef {{id: string | number, severity: string, status: string, target?: string, asset_ip?: string, segment_cidr?: string, gained?: string, confidence?: number | null, source?: string, found_by_agent?: string, found_at?: string, evidence?: string, [key: string]: unknown}} RtVulnerability */
+		/** @template T @typedef {[T, (next: T | ((current: T) => T)) => void]} RtStateTuple */
+		/** @typedef {{key?: string, preventDefault: () => void, stopPropagation: () => void, target: {value: string, checked: boolean}, currentTarget?: {value: string, checked: boolean}}} RtEvent */
+		/** @typedef {{children?:unknown}} RtBoundaryProps */
+		/** @typedef {(id:string)=>any} RtModuleRequire */
+		/** @typedef {{load:(options:{id:string,factory:(require:RtModuleRequire)=>unknown})=>unknown}} RtModuleLoader */
+		/** @typedef {{effect:(effect:()=>void|(()=>void))=>unknown,slots:{inject:(name:string, factory:()=>unknown)=>unknown,register:(spec:{name:string,id:string,order:number,label?:string},render:(props:RtWideProps)=>unknown)=>unknown}}} RtHostContext */
 		// 内嵌演练台（源码在 lib/redteam，已并进本插件）
 		const __dshPurgeDrill = (() => {
 			var module = { exports: {} };
 			var exports = module.exports;
 
-    var module = { exports: {} }
-    var exports = module.exports
-    Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' })
 
     const React = require(/** @type {string} */ ('react'))
     const h = React.createElement
@@ -4802,17 +4872,17 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
     /* 扫描类按规模走，不设固定上限：网段一大 5 分钟根本不够，
        前端 abort 掉只会让人看着"超时"却不知道服务端还在扫。 */
     const SCAN_OPS = new Set(['probeTargets', 'scan'])
-    /** @param {{op?:unknown}} req */
+    /** @param {RtApiRequest} req */
     const apiTimeoutMs = (req) => {
       const op = String(req && req.op)
       if (SCAN_OPS.has(op)) return 3 * 60 * 60 * 1000
       return SLOW_OPS.has(op) ? 300000 : 30000
     }
-    /** @param {Record<string,unknown>} req */
+    /** @param {RtApiRequest} req @returns {Promise<RtApiResponse>} */
     const api = (req) => {
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null
       const timer = ctrl ? setTimeout(() => { try { ctrl.abort() } catch { /* ignore */ } }, apiTimeoutMs(req)) : null
-      /** @template T @param {T} v @returns {T} */
+      /** @param {RtApiResponse} v */
       const done = (v) => { if (timer) clearTimeout(timer); return v }
       return fetch('/redteam/api', {
         method: 'POST',
@@ -4843,10 +4913,9 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 
     /* 二次确认：同一动作 5 秒内点第二次才执行。
        不依赖 window.confirm —— 部分宿主会把它替换成同步返回 undefined 的实现。 */
-    /** @type {Map<string,number>} */
     const _armTimes = new Map()
     const ARM_MS = 5000
-    /** @param {string} key @param {()=>void} run */
+    /** @param {string} key @param {() => void} run */
     const armOrRun = (key, run) => {
       const now = Date.now()
       const prev = _armTimes.get(key) || 0
@@ -4860,12 +4929,15 @@ if (_armTimes.size > 64) {
       return true
     }
 
+    /** @type {RtUiState} */
     let ui = { open: true, tab: 'assets' }
+    /** @type {Set<(snapshot: RtUiState) => void>} */
     const subs = new Set()
-    const setUI = (/** @type {Partial<typeof ui>} */ patch) => {
+    /** @param {Partial<RtUiState>} patch */
+    const setUI = (patch) => {
       ui = Object.assign({}, ui, patch)
       const snap = Object.assign({}, ui)
-      for (const f of /** @type {Set<(snapshot:typeof ui)=>void>} */ (subs)) {
+      for (const f of Array.from(subs)) {
         try { f(snap) } catch { /* ignore subscriber errors */ }
       }
     }
@@ -4875,7 +4947,8 @@ if (_armTimes.size > 64) {
     const useUI = () => {
       const [st, setSt] = React.useState(() => Object.assign({}, ui))
       React.useEffect(() => {
-        const f = (/** @type {typeof ui} */ snap) => setSt(Object.assign({}, snap || ui))
+        /** @param {RtUiState} snap */
+        const f = (snap) => setSt(Object.assign({}, snap || ui))
         subs.add(f)
         setSt(Object.assign({}, ui))
         return () => { subs.delete(f) }
@@ -4884,7 +4957,7 @@ if (_armTimes.size > 64) {
     }
 
     /* 知识库归类（与 core.js 的 POC_CATEGORIES 一致；面板按它分组） */
-    /** @type {Record<string,string>} */
+    /** @type {Partial<Record<string, string>>} */
     const POC_CAT_NAME = {
       rce: '远程命令执行', deserialization: '反序列化', 'file-upload': '文件上传 getshell',
       sqli: 'SQL 注入', unauthorized: '未授权访问', 'auth-bypass': '认证绕过 / 越权',
@@ -4894,7 +4967,7 @@ if (_armTimes.size > 64) {
     }
     const POC_CAT_ORDER = Object.keys(POC_CAT_NAME)
     /* 角色 code → 中文（报告/知识库都要标"谁发现的"） */
-    /** @type {Record<string,string>} */
+    /** @type {Partial<Record<string, string>>} */
     const ROLE_LABEL = {
       plan: '主会话（指挥）', recon: '信息收集', assess: '资产梳理',
       'vuln-scan': '漏洞发现', exploit: '漏洞利用', internal: '内网渗透',
@@ -4902,9 +4975,9 @@ if (_armTimes.size > 64) {
 
     /** @param {unknown} s */
     const fmt = (s) => (s ? String(s).replace('T', ' ').slice(0, 16) : '—')
-    /** @type {Map<string,string|null>} */
+    /** @type {Map<string, string | null>} */
     const shotCache = new Map()
-    /** @type {Map<string,Promise<unknown>>} */
+    /** @type {Map<string, Promise<void>>} */
     const shotLoading = new Map()
     /* 第 4 轮 P2：读取失败单独记，不再把空串当成功缓存，导致图永远刷不出来。 */
     const shotFailed = new Set()
@@ -4914,13 +4987,13 @@ if (_armTimes.size > 64) {
         try { f(snap) } catch { /* ignore subscriber errors */ }
       }
     }
-    /** @param {string} eng @param {string|number} id */
+    /** @param {string} eng @param {string} id */
     const shotSrc = (eng, id) => (shotCache.has(eng + ':' + id) ? shotCache.get(eng + ':' + id) : null)
-    /** @param {string} eng @param {string|number} id */
+    /** @param {string} eng @param {string} id */
     const loadShot = (eng, id) => {
       const key = eng + ':' + id
       if (shotCache.has(key) || shotLoading.has(key)) return
-      const p = api({ op: 'shotData', engagement: eng, id: id }).then((/** @type {{ok?:boolean,base64?:string,mime?:string}|null} */ r) => {
+      const p = api({ op: 'shotData', engagement: eng, id: id }).then((r) => {
         if (!r || r.ok === false || !r.base64) {
           /* 失败缓存 null（不是 ''），并标 failed，渲染占位、可手动重试。 */
           shotCache.set(key, null)
@@ -4941,8 +5014,9 @@ if (_armTimes.size > 64) {
       })
       shotLoading.set(key, p)
     }
+    /** @type {Record<string, string>} */
     const SHOT_KIND = { screenshot: '现场截图', card: '记录生成的证据摘录' }
-    /** @param {{eng:string,shot:{id:string|number,kind?:string,label?:string,note?:string,target?:string,captured_at?:string},height?:number}} props */
+    /** @param {{eng: string, shot: RtShot, height?: number}} props */
     const ShotImage = ({ eng, shot, height }) => {
       const [zoom, setZoom] = React.useState(false)
       const key = eng + ':' + shot.id
@@ -4967,7 +5041,7 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-shot-cap' },
           h('span', { className: 'rt-tag ' + (card ? 'rt-tag-warn' : 'rt-tag-live'), title: card
             ? '由当日记录生成的证据摘录，不是现场截图 —— 报告里同样会标注'
-            : '现场截图' }, (/** @type {Record<string,string>} */ (SHOT_KIND))[shot.kind || ''] || shot.kind || '证据'),
+            : '现场截图' }, SHOT_KIND[shot.kind] || shot.kind || '证据'),
           h('span', { className: 'rt-shot-label', title: shot.label || shot.note || '' },
             shot.label || shot.target || ('#' + shot.id))),
         zoom
@@ -4979,7 +5053,7 @@ if (_armTimes.size > 64) {
                 + '　·　点击任意处关闭'))
           : null)
     }
-    /** @param {{eng:string,shots?:Array<{id:string|number,kind?:string,label?:string,note?:string,target?:string,captured_at?:string}>,total?:number,title?:string}} props */
+    /** @param {{eng: string, shots?: RtShot[], total?: number, title?: string}} props */
     const ShotStrip = ({ eng, shots, total, title }) => {
       const list = shots || []
       if (list.length === 0) return null
@@ -4996,7 +5070,7 @@ if (_armTimes.size > 64) {
       const t = String(s || '').replace('T', ' ')
       return t.length >= 16 ? t.slice(5, 16) : (t || '—')
     }
-    /** @param {string} p */
+    /** @param {unknown} p */
     const provLabel = (p) => (p === 'passive' ? '被动' : p === 'active' ? '主动' : '未知')
 
     /**
@@ -5012,20 +5086,21 @@ if (_armTimes.size > 64) {
      * @param options - `{ label?, expanded? }`：label 进 aria-label，expanded 进 aria-expanded。
      * @returns props 片段：role / tabIndex / onClick / onKeyDown / aria-*
      */
-    /** @param {(event:KeyboardEvent|MouseEvent)=>void} onActivate @param {{label?:string,expanded?:boolean}} [options] */
+    /** @param {(event?: RtEvent) => void} onActivate @param {{label?: string, expanded?: boolean}} [options] */
     const clickable = (onActivate, options = {}) => {
-      const props = /** @type {Record<string,unknown>} */ ({
+      /** @type {Record<string, unknown>} */
+      const props = {
         role: 'button',
         tabIndex: 0,
         onClick: onActivate,
-        onKeyDown: (/** @type {KeyboardEvent} */ e) => {
+        onKeyDown: (/** @type {RtEvent} */ e) => {
           /* Enter 与 Space 是按钮的标准激活键；Space 还要阻止页面滚动 */
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
             onActivate(e)
           }
         },
-      })
+      }
       if (options.label !== undefined) props['aria-label'] = String(options.label)
       if (options.expanded !== undefined) props['aria-expanded'] = options.expanded ? 'true' : 'false'
       return props
@@ -5071,7 +5146,7 @@ if (_armTimes.size > 64) {
      * @param label - 成功时提示里显示的名字。
      * @param onResult - 可选回调：`(ok, message) => void`；不传时返回 Promise<boolean>。
      */
-    /** @param {unknown} text @param {string} label @param {((ok:boolean,message:string)=>void)|undefined} [onResult] */
+    /** @param {unknown} text @param {string} label @param {((ok: boolean, message: string) => void) | undefined} onResult */
     const copyWithFeedback = async (text, label, onResult) => {
       const okFlag = await copyText(text)
       const message = okFlag ? '已复制：' + label : '复制失败（浏览器未授权剪贴板）—— 请手动选中文本复制'
@@ -5079,27 +5154,30 @@ if (_armTimes.size > 64) {
       return okFlag
     }
 
-    /** @param {{p?:string}} props */
+    /** @param {{p?: string}} props */
     function ProvTag(props) {
       if (!props.p) return h('span', { className: 'rt-tag' }, '未知')
       return h('span', { className: 'rt-tag rt-tag-' + props.p }, provLabel(props.p))
     }
 
+    /** @type {Record<string, string>} */
+    /** @type {Partial<Record<string, string>>} */
     const TEST_LABEL = { untested: '未测试', testing: '测试中', tested: '已测试', blocked: '被封禁', abandoned: '已放弃', no_surface: '无攻击面' }
+    /** @type {Record<string, string>} */
     const PRI_LABEL = { high: '高', medium: '中', low: '低' }
 
     /** 资产易打性徽章。 */
-    /** @param {{p?:string,title?:string}} props */
+    /** @param {{p?: string, title?: string}} props */
     function PriTag(props) {
       if (!props.p) return h('span', { className: 'rt-tag' }, '未评')
-      return h('span', { className: 'rt-pri rt-pri-' + props.p, title: props.title || '' }, (/** @type {Record<string,string>} */ (PRI_LABEL))[props.p] || props.p)
+      return h('span', { className: 'rt-pri rt-pri-' + props.p, title: props.title || '' }, PRI_LABEL[props.p] || props.p)
     }
 
     /** 资产测试状态徽章。 */
-    /** @param {{s?:string}} props */
+    /** @param {{s?: string}} props */
     function TestTag(props) {
       const st = props.s || 'untested'
-      return h('span', { className: 'rt-test rt-test-' + st }, (/** @type {Record<string,string>} */ (TEST_LABEL))[st] || st)
+      return h('span', { className: 'rt-test rt-test-' + st }, TEST_LABEL[st] || st)
     }
 
     /* ---------------------------------------------------------- 主动扫描 */
@@ -5107,7 +5185,7 @@ if (_armTimes.size > 64) {
      * 扫描条：TCP connect 探测，结果直接写进资产库（asset + port，provenance=active）。
      * 内外网一视同仁：扫哪里由使用者决定；只保留目标数/端口数/并发上限。
      */
-    /** @param {{engagement?:string,onDone?:()=>void}} props */
+    /** @param {{engagement?: string, onDone?: () => void}} props */
     function ScanBar(props) {
       const eng = props.engagement
       const [targets, setTargets] = React.useState('127.0.0.1')
@@ -5131,20 +5209,20 @@ if (_armTimes.size > 64) {
         h('span', { style: { fontWeight: 600 } }, '主动扫描'),
         h('input', {
           className: 'rt-input', style: { flex: '1 1 140px' }, placeholder: '目标：IP / CIDR / 域名',
-          value: targets, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setTargets(e.target.value),
-          onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') run() },
+          value: targets, onChange: (/** @type {RtEvent} */ e) => setTargets(e.target.value),
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') run() },
         }),
         h('input', {
           className: 'rt-input', style: { flex: '0 1 200px' }, placeholder: '端口：80,443 或 1-1024',
-          value: ports, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setPorts(e.target.value),
-          onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') run() },
+          value: ports, onChange: (/** @type {RtEvent} */ e) => setPorts(e.target.value),
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') run() },
         }),
         h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: run }, busy ? '扫描中…' : '扫描'),
         msg ? h('span', { className: 'rt-tag' + (msg.err ? ' rt-tag-warn' : ' rt-tag-live'), title: msg.err || msg.ok }, msg.err || msg.ok) : null)
     }
 
     /* ---------------------------------------------------------- 资产测绘 */
-    /** @param {{engagement?:string,snapshot?:{segments?:Array<{cidr:string,scope?:string,org?:string,live?:number,assets?:number}>,tests?:Record<string,number>,stats?:Record<string,number>}|null,refreshKey?:number,onRefresh?:()=>void,onData?:()=>void}} props */
+    /** @param {{engagement?: string, snapshot?: RtAssetSnapshot, refreshKey?: number, onRefresh?: () => void, onData?: () => void}} props */
     function AssetsTab(props) {
       const eng = props.engagement
       const snapshot = props.snapshot
@@ -5162,16 +5240,16 @@ if (_armTimes.size > 64) {
       const [scope, setScope] = React.useState('')
       const [assetState, setAssetState] = React.useState('')
       const [sort, setSort] = React.useState('priority')
-      const [showAll, setShowAll] = React.useState(null)
-      const [state, setState] = React.useState({ loading: false, error: null, total: 0, items: [] })
-      const [domains, setDomains] = React.useState(null)
-      const [web, setWeb] = React.useState(null)
+      const [showAll, setShowAll] = /** @type {RtStateTuple<string | null>} */ (React.useState(null))
+        const [state, setState] = /** @type {RtStateTuple<RtAssetState>} */ (React.useState({ loading: false, error: null, total: 0, items: [] }))
+      const [domains, setDomains] = /** @type {RtStateTuple<RtDomainGroup[] | null>} */ (React.useState(null))
+      const [web, setWeb] = /** @type {RtStateTuple<RtAsset[] | null>} */ (React.useState(null))
       /* 第 4 轮 P2：域名 / Web 两个子查询各自带序号。快速切 C 段、连点刷新时，
          先发的旧请求可能后到，把新结果覆盖成上一段的数据（列表闪一下又变回去）。 */
       const domSeq = React.useRef(0)
       const webSeq = React.useRef(0)
-      const [openId, setOpenId] = React.useState(null)
-      const [detail, setDetail] = React.useState(null)
+      const [openId, setOpenId] = /** @type {RtStateTuple<string | null>} */ (React.useState(null))
+      const [detail, setDetail] = /** @type {RtStateTuple<RtAsset | null>} */ (React.useState(null))
       /* 第 4 轮 P2：详情加载失败要能看见、能重试，不能静默停在「加载中…」。 */
       const [detailErr, setDetailErr] = React.useState(null)
       /* 左侧「外网 C 段 / 内网 C 段」两组各自折叠，状态按靶标记住 */
@@ -5182,7 +5260,7 @@ if (_armTimes.size > 64) {
       React.useEffect(() => {
         if (!eng) return
         const my = ++seq.current
-        setState((/** @type {{loading:boolean,error:string|null,total:number,items:unknown[]}} */ s) => Object.assign({}, s, { loading: true, error: null }))
+        setState((/** @type {RtAssetState} */ s) => Object.assign({}, s, { loading: true, error: null }))
         api({
           op: 'assets', engagement: eng, cidr: cidr || undefined, q: qApplied || undefined,
           service: service || undefined, port: port || undefined,
@@ -5195,7 +5273,7 @@ if (_armTimes.size > 64) {
             setState({ loading: false, error: (r && r.error) || '查询失败', total: 0, items: [] })
             return
           }
-          setState({ loading: false, error: null, total: r.total, items: r.items || [] })
+          setState({ loading: false, error: null, total: /** @type {number} */ (r.total), items: r.items || [] })
           /* C 段/统计可能因本轮采集新增：让外层重新拉一次快照，左侧分类立即更新 */
           if (onData) onData()
         }, (e) => {
@@ -5208,7 +5286,7 @@ if (_armTimes.size > 64) {
         const my = ++domSeq.current
         setDomains(null)
         api({ op: 'domains', engagement: eng, cidr: cidr || undefined })
-          .then((r) => { if (my === domSeq.current) setDomains((r && r.items) || []) }, () => { if (my === domSeq.current) setDomains([]) })
+          .then((r) => { if (my === domSeq.current) setDomains(/** @type {RtDomainGroup[]} */ (/** @type {unknown} */ ((r && r.items) || []))) }, () => { if (my === domSeq.current) setDomains([]) })
       }, [eng, view, cidr, refreshKey])
 
       React.useEffect(() => {
@@ -5221,16 +5299,19 @@ if (_armTimes.size > 64) {
 
 
       /* 第 4 轮 P2：详情请求单独抽出来，toggleRow 与错误页「重试」共用。 */
-      const fetchDetail = (/** @type {string|number} */ id) => {
+      /** @param {string} id */
+      const fetchDetail = (id) => {
         setDetailErr(null)
         api({ op: 'asset', engagement: eng, id: id }).then((r) => {
           if (!r || r.ok === false || !r.asset) { setDetailErr((r && r.error) || '详情加载失败'); return }
           /* 只在「仍是当前展开行」时落地，过期响应丢弃，避免详情串行。 */
-          setOpenId((/** @type {string|number|null} */ cur) => { if (cur === id) setDetail(r.asset); return cur })
+          setOpenId((/** @type {string | null} */ cur) => { if (cur === id) setDetail(/** @type {RtAsset} */ (r.asset)); return cur })
         }, (e) => setDetailErr(String((e && e.message) || e)))
       }
-      const retryDetail = (/** @type {string|number} */ id) => { setDetail(null); fetchDetail(id) }
-      const toggleRow = (/** @type {string|number} */ id) => {
+      /** @param {string} id */
+      const retryDetail = (id) => { setDetail(null); fetchDetail(id) }
+      /** @param {string} id */
+      const toggleRow = (id) => {
         if (openId === id) { setOpenId(null); setDetail(null); setDetailErr(null); return }
         setOpenId(id)
         setDetail(null)
@@ -5253,7 +5334,7 @@ if (_armTimes.size > 64) {
           h('span', { style: { flex: 1 } }, '当前测试')),
         h('div', { className: 'rt-seg-meta' }, '正在跑的扫描与探测')))
       /* C 段按内外网分组：先外网（互联网可达，通常是入口）再内网（打进去之后才看得到） */
-      /** @param {string} title @param {Array<{cidr:string,scope?:string,org?:string,live?:number,assets?:number}>} list @param {string} kind */
+      /** @param {string} title @param {RtAssetSegment[]} list @param {string} kind */
       const segBlock = (title, list, kind) => {
         /* 外网 / 内网两组各自可折叠（状态按靶标记住），默认展开 */
         const open = sideCollapse.isOpen('scope:' + kind, true)
@@ -5262,7 +5343,7 @@ if (_armTimes.size > 64) {
           key: 'h' + kind, className: 'rt-sidehead rt-sidehead-btn',
           role: 'button', tabIndex: 0, 'aria-expanded': open ? 'true' : 'false',
           onClick: () => { setView('list'); toggle() },
-          onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('list'); toggle(e) } },
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('list'); toggle(e) } },
         },
           h('span', { className: 'rt-sec-caret' }, open ? '▾' : '▸'),
           h('span', { className: 'rt-scope rt-scope-' + kind }, kind === 'internal' ? '内网' : '外网'),
@@ -5285,8 +5366,8 @@ if (_armTimes.size > 64) {
         }
         return out
       }
-      const segExternal = segs.filter((/** @type {{scope?:string}} */ x) => x.scope !== 'internal')
-      const segInternal = segs.filter((/** @type {{scope?:string}} */ x) => x.scope === 'internal')
+      const segExternal = segs.filter((x) => x.scope !== 'internal')
+      const segInternal = segs.filter((x) => x.scope === 'internal')
       if (segExternal.length) sideChildren.push(...segBlock('外网资产', segExternal, 'external'))
       if (segInternal.length) sideChildren.push(...segBlock('内网资产', segInternal, 'internal'))
       const side = h('div', { className: 'rt-side' }, sideChildren)
@@ -5294,32 +5375,32 @@ if (_armTimes.size > 64) {
       const toolbar = h('div', { className: 'rt-toolbar' },
         h('input', {
           className: 'rt-input', style: { flex: '1 1 150px' }, placeholder: '搜索 IP / 域名 / 指纹（回车）',
-          value: q, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setQ(e.target.value),
-          onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') setQApplied(q) },
+          value: q, onChange: (/** @type {RtEvent} */ e) => setQ(e.target.value),
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') setQApplied(q) },
         }),
         h('button', { className: 'rt-btn', onClick: () => setQApplied(q) }, '搜索'),
         h('input', {
           className: 'rt-input', style: { width: '78px' }, placeholder: '服务',
-          value: service, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setService(e.target.value),
+          value: service, onChange: (/** @type {RtEvent} */ e) => setService(e.target.value),
         }),
         h('input', {
           className: 'rt-input', style: { width: '60px' }, placeholder: '端口',
-          value: port, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setPort(e.target.value),
+          value: port, onChange: (/** @type {RtEvent} */ e) => setPort(e.target.value),
         }),
-        h('select', { className: 'rt-input', value: scope, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setScope(e.target.value) },
+        h('select', { className: 'rt-input', value: scope, onChange: (/** @type {RtEvent} */ e) => setScope(e.target.value) },
           h('option', { value: '' }, '内外网不限'),
           h('option', { value: 'external' }, '仅外网资产'),
           h('option', { value: 'internal' }, '仅内网资产')),
-        h('select', { className: 'rt-input', value: prov, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setProv(e.target.value) },
+        h('select', { className: 'rt-input', value: prov, onChange: (/** @type {RtEvent} */ e) => setProv(e.target.value) },
           h('option', { value: '' }, '来源不限'),
           h('option', { value: 'passive' }, '仅被动'),
           h('option', { value: 'active' }, '仅主动')),
-        h('select', { className: 'rt-input', value: priority, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setPriority(e.target.value) },
+        h('select', { className: 'rt-input', value: priority, onChange: (/** @type {RtEvent} */ e) => setPriority(e.target.value) },
           h('option', { value: '' }, '易打性不限'),
           h('option', { value: 'high' }, '易打（高）'),
           h('option', { value: 'medium' }, '一般（中）'),
           h('option', { value: 'low' }, '难打（低）')),
-        h('select', { className: 'rt-input', value: testStatus, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setTestStatus(e.target.value) },
+        h('select', { className: 'rt-input', value: testStatus, onChange: (/** @type {RtEvent} */ e) => setTestStatus(e.target.value) },
           h('option', { value: '' }, '测试状态不限'),
           h('option', { value: 'untested' }, '未测试'),
           h('option', { value: 'testing' }, '测试中'),
@@ -5338,12 +5419,13 @@ if (_armTimes.size > 64) {
       const tests = (snapshot && snapshot.tests) || {}
       const snapStats = (snapshot && snapshot.stats) || {}
       const noFilter = !testStatus && !priority && !scope && !prov && !assetState && !cidr
-      /** @param {string} key @param {string} label @param {number|undefined} value @param {boolean} active @param {()=>void} onClick */
+      /** @param {string} key @param {string} label @param {unknown} value @param {boolean} active @param {() => void} onClick */
       const conclItem = (key, label, value, active, onClick) => h('span', Object.assign({
         key: key, className: 'rt-concl-i' + (active ? ' on' : ''),
       }, clickable(onClick, { label: '按「' + label + '」筛选（' + (value || 0) + '）', expanded: active })),
         h('b', null, String(value || 0)), h('span', null, label))
-      const toggleTest = (/** @type {string} */ v) => { setTestStatus((/** @type {string} */ cur) => (cur === v ? '' : v)); setAssetState('') }
+      /** @param {string} v */
+      const toggleTest = (v) => { setTestStatus((/** @type {string} */ cur) => (cur === v ? '' : v)); setAssetState('') }
       const conclusion = h('div', { className: 'rt-concl' },
         conclItem('all', '台资产', snapStats.assets, noFilter, () => {
           setTestStatus(''); setPriority(''); setScope(''); setProv(''); setAssetState(''); setCidr(null)
@@ -5355,7 +5437,7 @@ if (_armTimes.size > 64) {
         conclItem('giveup', '放弃', (tests.abandoned || 0) + (tests.blocked || 0), testStatus === 'abandoned,blocked', () => toggleTest('abandoned,blocked')),
         h('div', { className: 'rt-spacer' }),
         h('select', {
-          className: 'rt-input', value: sort, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setSort(e.target.value),
+          className: 'rt-input', value: sort, onChange: (/** @type {RtEvent} */ e) => setSort(e.target.value),
         },
           h('option', { value: 'priority' }, '排序：易打性优先'),
           h('option', { value: 'todo' }, '排序：待测优先'),
@@ -5368,12 +5450,12 @@ if (_armTimes.size > 64) {
         h('span', null, '开放端口 / 服务'), h('span', null, '指纹'))
 
       const rowNodes = []
-      for (const it of state.items) {
-        const openPorts = it.ports.filter((/** @type {{state?:string}} */ p) => p.state === 'open')
-        const portText = openPorts.map((/** @type {{port:number,service?:string}} */ p) => p.port + (p.service ? '/' + p.service : '')).join(', ') || '—'
-        const fpText = it.fingerprints.map((/** @type {{vendor?:string,product?:string,version?:string}} */ f) => [f.vendor, f.product, f.version].filter(Boolean).join(' ')).join(' / ') || '—'
+      for (const it of /** @type {Array<RtAsset & {ports: RtPort[], fingerprints: RtFingerprint[]}>} */ (state.items)) {
+        const openPorts = it.ports.filter((p) => p.state === 'open')
+        const portText = openPorts.map((p) => p.port + (p.service ? '/' + p.service : '')).join(', ') || '—'
+        const fpText = it.fingerprints.map((f) => [f.vendor, f.product, f.version].filter(Boolean).join(' ')).join(' / ') || '—'
         /* 端口最多列 3 个，其余用 +N；主被动来源不再占列，进详情 */
-        const shownPorts = openPorts.slice(0, 3).map((/** @type {{port:number,service?:string}} */ p) => p.port + (p.service ? '/' + p.service : '')).join(', ')
+        const shownPorts = openPorts.slice(0, 3).map((p) => p.port + (p.service ? '/' + p.service : '')).join(', ')
         const morePorts = openPorts.length > 3 ? ' +' + (openPorts.length - 3) : ''
         rowNodes.push(h('div', Object.assign({
           key: 'r' + it.id, className: 'rt-row',
@@ -5408,7 +5490,7 @@ if (_armTimes.size > 64) {
         const fpRows = []
         const obsRows = []
         if (d) {
-          for (const p of (/** @type {Array<{state?:string,port:number,proto?:string,service?:string,product?:string,version?:string,url?:string,title?:string,provenance?:string}>} */ (d.ports || []))) {
+          for (const p of (d.ports || [])) {
             if (p.state !== 'open') continue
             portRows.push(h('div', { key: 'p' + p.port, className: 'rt-kv' },
               h('b', { className: 'rt-mono' }, p.port + '/' + p.proto),
@@ -5416,13 +5498,13 @@ if (_armTimes.size > 64) {
               p.url ? h('a', { className: 'rt-link', href: p.url, target: '_blank', rel: 'noreferrer', title: p.url }, p.title ? p.title : p.url) : null,
               h(ProvTag, { p: p.provenance })))
           }
-          for (const f of (/** @type {Array<{product?:string,version?:string,evidence?:string,category?:string,vendor?:string,provenance?:string}>} */ (d.fingerprints || []))) {
+          for (const f of (d.fingerprints || [])) {
             fpRows.push(h('div', { key: 'f' + (f.product || '') + (f.version || '') + (f.evidence || ''), className: 'rt-kv' },
               h('b', null, f.category || '—'),
               h('span', null, [f.vendor, f.product, f.version].filter(Boolean).join(' ') + (f.evidence ? '（' + f.evidence + '）' : '')),
               h(ProvTag, { p: f.provenance })))
           }
-          for (const o of (/** @type {Array<{attr?:string,value?:string,collected_at?:string,tool?:string,provenance?:string}>} */ (d.observations || []).slice(0, 8))) {
+          for (const o of (d.observations || []).slice(0, 8)) {
             obsRows.push(h('div', { key: 'o' + (o.attr || '') + (o.value || '') + (o.collected_at || ''), className: 'rt-kv' },
               h('b', null, o.attr || '—'),
               h('span', null, (o.value || '') + ' · ' + (o.tool || '未知工具') + ' · ' + fmt(o.collected_at)),
@@ -5452,7 +5534,7 @@ if (_armTimes.size > 64) {
                 clickable(() => setShowAll(all ? null : it.id), { label: all ? '收起资产详情' : '展开资产详情', expanded: all })),
                 all ? '收起全部 ▲' : '展开全部（端口 · 指纹 · 采集溯源 · 测试记录）▼'),
               all ? h('div', null,
-                h('div', { className: 'rt-kv' }, h('b', null, '主机名'), h('span', null, (/** @type {Array<{name:string}>} */ (d.names || [])).map((n) => n.name).join(', ') || '—')),
+                h('div', { className: 'rt-kv' }, h('b', null, '主机名'), h('span', null, (d.names || []).map((n) => n.name).join(', ') || '—')),
                 h('div', { className: 'rt-kv' }, h('b', null, '发现时间'),
                   h('span', { title: '本条资产第一次进入资产库的时刻（重复采集只刷新"最近采集"）' }, fmt(d.discovered_at)),
                   h('b', { style: { minWidth: 0, marginLeft: 8 } }, '最近采集'), h('span', null, fmt(d.last_seen)),
@@ -5492,11 +5574,11 @@ if (_armTimes.size > 64) {
       const domainPane = h('div', { className: 'rt-table' },
         domains === null ? h('div', { className: 'rt-empty' }, '加载中…')
           : domains.length
-          ? domains.map((/** @type {{domain:string,count:number,assets:Array<{id:string|number,ip:string,segment:string,state:string,names?:string[]}>}} */ g) => h('div', { key: g.domain },
+          ? domains.map((g) => h('div', { key: g.domain },
               h('div', { className: 'rt-section', style: { padding: '8px 10px 4px' } },
                 h('a', { className: 'rt-link', href: 'http://' + g.domain, target: '_blank', rel: 'noreferrer' }, g.domain),
                 h('span', { className: 'rt-tag', style: { marginLeft: 8 } }, g.count + ' 个资产')),
-              g.assets.map((/** @type {{id:string|number,ip:string,segment:string,state:string,names?:string[]}} */ a) => h('div', {
+              g.assets.map((a) => h('div', {
                 key: String(g.domain) + '\u0000' + a.id + '\u0000' + a.ip, className: 'rt-row',
                 style: { gridTemplateColumns: '150px 130px 70px 1fr', cursor: 'pointer' },
                 onClick: () => { setView('list'); setQ(''); setQApplied(a.ip) },
@@ -5511,7 +5593,7 @@ if (_armTimes.size > 64) {
       const webPane = h('div', { className: 'rt-table' },
         h('div', { className: 'rt-row head', style: { gridTemplateColumns: '1.6fr 1.2fr 130px 110px' } },
           h('span', null, 'URL（可点击）'), h('span', null, '标题'), h('span', null, '资产'), h('span', null, '服务')),
-        (/** @type {Array<{url?:string,port:number,ip:string,port_id:string|number,title?:string,segment_cidr:string,service?:string,product?:string,version?:string}>} */ (web || [])).map((w) => {
+        (web || []).map((w) => {
           const url = w.url || ('http' + (w.port === 443 || w.port === 8443 || w.port === 9443 ? 's' : '') + '://' + w.ip + (w.port === 80 || w.port === 443 ? '' : ':' + w.port))
           return h('div', {
             key: 'w' + w.port_id, className: 'rt-row',
@@ -5548,11 +5630,11 @@ if (_armTimes.size > 64) {
      *    （图谱画布的收尾与它挨着），bundle 自检的 "client.js 有资产「发现时间」视图"
      *    因此变红。恢复时把插入点固定成"资产测绘注释块之前"，避免再被别的删除波及。
      */
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {{engagement?: string, refreshKey?: number}} props */
     function DiscoveryView(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [data, setData] = React.useState(null)
+      const [data, setData] = /** @type {RtStateTuple<RtApiResponse | null>} */ (React.useState(null))
       const [err, setErr] = React.useState(null)
       const [day, setDay] = React.useState('')
       React.useEffect(() => {
@@ -5575,7 +5657,7 @@ if (_armTimes.size > 64) {
         if (Number.isNaN(d.getTime())) return String(s || '').slice(0, 10)
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
       }
-      const recent = (/** @type {Array<{id:string|number,discovered_at?:string,first_seen?:string,scope?:string,ip:string,primary_name?:string,open_ports?:number,priority?:string}>} */ (data.recent || [])).filter((a) => day === '' || localDayOf(a.discovered_at || a.first_seen || '') === day)
+      const recent = (data.recent || []).filter((a) => day === '' || localDayOf(/** @type {string} */ (a.discovered_at || a.first_seen)) === day)
       const dayTotal = day === '' ? 0 : Number(data.dayTotal || 0)
       return h('div', { className: 'rt-pane', style: { flex: 1, minHeight: 0 } },
         h('div', { className: 'rt-card' },
@@ -5592,7 +5674,7 @@ if (_armTimes.size > 64) {
                 clickable(() => setDay(''), { label: '清除按天筛选：' + day })), '清除筛选：' + day)
             : null),
           h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
-            (/** @type {Array<{day:string,assets:number,internal:number,external:number}>} */ (data.days || [])).map((d) => h('div', Object.assign({
+            (data.days || []).map((d) => h('div', Object.assign({
               key: d.day, className: 'rt-seg' + (day === d.day ? ' on' : ''), style: { marginBottom: 0, cursor: 'pointer' },
               title: d.day + '：新增 ' + d.assets + ' 台（内网 ' + d.internal + ' / 外网 ' + d.external + '）',
             }, clickable(() => setDay(day === d.day ? '' : d.day),
@@ -5614,13 +5696,12 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 智能体提示词 */
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {{engagement?: string, refreshKey?: number}} props */
     function PromptsTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      /** @type {[Array<{role:string,content:string,title:string,updated_at?:string}>,(value:Array<{role:string,content:string,title:string,updated_at?:string}>|((prev:Array<{role:string,content:string,title:string,updated_at?:string}>)=>Array<{role:string,content:string,title:string,updated_at?:string}>))=>void]} */
-      const [roles, setRoles] = React.useState([])
-      const [active, setActive] = React.useState(/** @type {string|null} */ (null))
+      const [roles, setRoles] = /** @type {RtStateTuple<RtRole[]>} */ (React.useState([]))
+      const [active, setActive] = /** @type {RtStateTuple<string | null>} */ (React.useState(null))
       const [draft, setDraft] = React.useState('')
       const [msg, setMsg] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
@@ -5630,7 +5711,7 @@ if (_armTimes.size > 64) {
         api(eng ? { op: 'prompts', engagement: eng } : { op: 'prompts' }).then((r) => {
           if (!r || r.ok === false) { setMsg({ err: (r && r.error) || '读取失败' }); return }
           setRoles(r.roles || [])
-          if (r.roles && r.roles.length) setActive((/** @type {string|null} */ cur) => cur || r.roles[0].role)
+          if (r.roles && r.roles.length) setActive((cur) => cur || (/** @type {RtRole[]} */ (r.roles))[0].role)
           if (r.builtin) setMsg({ ok: '当前为内置默认提示词（创建靶标后可按靶标保存修改）' })
         }, (e) => setMsg({ err: String((e && e.message) || e) }))
       }, [eng, refreshKey])
@@ -5655,7 +5736,8 @@ if (_armTimes.size > 64) {
       }
 
       /* 老靶标的提示词是旧版模板；这里可以把当前角色（或全部）恢复成内置最新版 */
-      const reset = (/** @type {boolean} */ all) => {
+      /** @param {boolean} all */
+      const reset = (all) => {
         if (!eng) { setMsg({ err: '请先创建靶标，再恢复默认提示词' }); return }
         /* 恢复内置版会覆盖当前角色稿（含你手改过的内容），且没有撤销。 */
         if (armOrRun('reset-prompts-' + (all ? 'all' : active), () => {})) {
@@ -5670,7 +5752,7 @@ if (_armTimes.size > 64) {
           api({ op: 'prompts', engagement: eng }).then((rr) => {
             if (rr && rr.ok) {
               setRoles(rr.roles || [])
-              const cur2 = (rr.roles || []).find((/** @type {{role:string,content?:string}} */ x) => x.role === active)
+              const cur2 = (rr.roles || []).find((x) => x.role === active)
               if (cur2) setDraft(cur2.content || '')
             }
           }, () => {})
@@ -5705,7 +5787,7 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-pane' },
             h('textarea', {
               className: 'rt-textarea', value: draft, spellCheck: false,
-              onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setDraft(e.target.value),
+              onChange: (/** @type {RtEvent} */ e) => setDraft(e.target.value),
               placeholder: '该角色的系统提示词（Markdown）',
             }),
             h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginTop: 6 } },
@@ -5716,9 +5798,7 @@ if (_armTimes.size > 64) {
     /** @param {{refreshKey?:number}} props */
     function SkillsTab(props) {
       const refreshKey = props.refreshKey || 0
-      /** @type {[Array<{name:string,description?:string,whenToUse?:string,library?:string,fromPlugin?:boolean,availability?:string,modelInvocable?:boolean,problems?:string[],issues?:Array<{kind?:string,detail?:string,tools?:string[],other_root?:string}>,needs_user?:string[],source?:string,provider?:string,dir?:string}>,(value:Array<{name:string,description?:string,whenToUse?:string,library?:string,fromPlugin?:boolean,availability?:string,modelInvocable?:boolean,problems?:string[],issues?:Array<{kind?:string,detail?:string,tools?:string[],other_root?:string}>,needs_user?:string[],source?:string,provider?:string,dir?:string}>|((prev:Array<{name:string,description?:string,whenToUse?:string,library?:string,fromPlugin?:boolean,availability?:string,modelInvocable?:boolean,problems?:string[],issues?:Array<{kind?:string,detail?:string,tools?:string[],other_root?:string}>,needs_user?:string[],source?:string,provider?:string,dir?:string}>)=>Array<{name:string,description?:string,whenToUse?:string,library?:string,fromPlugin?:boolean,availability?:string,modelInvocable?:boolean,problems?:string[],issues?:Array<{kind?:string,detail?:string,tools?:string[],other_root?:string}>,needs_user?:string[],source?:string,provider?:string,dir?:string}>))=>void]} */
       const [items, setItems] = React.useState([])
-      /** @type {[{byDir?:Array<{n:number,key:string}>,availability?:{summary?:{available?:number,broken?:number,unknown?:number},cached?:boolean,checked_at?:string,broken?:Array<{name:string,problems?:string[]}>},fromPlugin?:number,libraries?:{redteam?:number,official?:number},note?:string},(value:{byDir?:Array<{n:number,key:string}>,availability?:{summary?:{available?:number,broken?:number,unknown?:number},cached?:boolean,checked_at?:string,broken?:Array<{name:string,problems?:string[]}>},fromPlugin?:number,libraries?:{redteam?:number,official?:number},note?:string})=>void]} */
       const [meta, setMeta] = React.useState({})
       const [err, setErr] = React.useState(null)
       const [q, setQ] = React.useState('')
@@ -5729,7 +5809,8 @@ if (_armTimes.size > 64) {
       const [brokenOnly, setBrokenOnly] = React.useState(false)
 
       /* refresh=true 跳过后端 30 秒可用性缓存（技能正文/环境变量可能刚改过） */
-      const load = (/** @type {boolean} */ force) => {
+      /** @param {boolean} force */
+      const load = (force) => {
         setBusy(true)
         api({ op: 'skillCatalog', refresh: force === true }).then((r) => {
           setBusy(false)
@@ -5741,7 +5822,7 @@ if (_armTimes.size > 64) {
       }
       React.useEffect(load, [refreshKey])
 
-      /** @param {{name:string,library?:string}} skill */
+      /** @param {RtSkillRow} skill */
       const open = (skill) => {
         const name = skill && skill.name
         const key = (skill && skill.library ? skill.library : 'redteam') + ':' + name
@@ -5756,16 +5837,16 @@ if (_armTimes.size > 64) {
 
       const needle = q.trim().toLowerCase()
       let filtered = needle
-        ? items.filter((s) => (s.name + ' ' + s.description + ' ' + s.whenToUse).toLowerCase().indexOf(needle) >= 0)
+        ? items.filter((/** @type {RtSkillRow} */ s) => (s.name + ' ' + s.description + ' ' + s.whenToUse).toLowerCase().indexOf(needle) >= 0)
         : items
-      if (srcOnly) filtered = filtered.filter((s) => s.library !== 'official' && s.fromPlugin === true)
-      if (brokenOnly) filtered = filtered.filter((s) => s.library !== 'official' && (s.availability === 'broken' || s.availability === 'unknown'))
+      if (srcOnly) filtered = filtered.filter((/** @type {RtSkillRow} */ s) => s.library !== 'official' && s.fromPlugin === true)
+      if (brokenOnly) filtered = filtered.filter((/** @type {RtSkillRow} */ s) => s.library !== 'official' && (s.availability === 'broken' || s.availability === 'unknown'))
       /* 目录聚合：一眼看出"这么多技能是哪来的"（本项目/别的插件/自带根…） */
-      const dirs = (meta.byDir || []).filter((d) => d.n > 0).slice(0, 6)
+      const dirs = (meta.byDir || []).filter((/** @type {{n:number}} */ d) => d.n > 0).slice(0, 6)
       const availSummary = meta.availability ? meta.availability.summary : null
       const needRestart = err !== null && String(err).indexOf('unknown op') >= 0
 
-      /** @param {typeof items[number]} s */
+      /** @param {RtSkillRow} s */
       const renderSkill = (s) => h('div', Object.assign({
         key: (s.library || 'redteam') + ':' + s.name, className: 'rt-item' + (active === ((s.library || 'redteam') + ':' + s.name) ? ' on' : ''),
       }, clickable(() => open(s), { label: '查看技能 ' + s.name, expanded: active === ((s.library || 'redteam') + ':' + s.name) })),
@@ -5792,8 +5873,8 @@ if (_armTimes.size > 64) {
                  全量见点击后的详情面板（problems/issues 全量）。 */
               '⚠ ' + String((/** @type {string[]} */ (s.problems))[0]).slice(0, 60) + ((s.problems || []).length > 1 ? ' 等 ' + (s.problems || []).length + ' 条' : ''))
           : null))
-      const redteamRows = filtered.filter((s) => s.library !== 'official').map(renderSkill)
-      const officialRows = filtered.filter((s) => s.library === 'official').map(renderSkill)
+      const redteamRows = filtered.filter((/** @type {RtSkillRow} */ s) => s.library !== 'official').map(renderSkill)
+      const officialRows = filtered.filter((/** @type {RtSkillRow} */ s) => s.library === 'official').map(renderSkill)
       const listItems = []
       if (redteamRows.length > 0) {
         listItems.push(h('div', { key: 'head-redteam', className: 'rt-kb-sub', style: { margin: '8px 0 4px', fontWeight: 600 } }, '红队技能'))
@@ -5808,23 +5889,23 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-list' },
           h('input', {
             className: 'rt-input', style: { width: '100%', marginBottom: 8, boxSizing: 'border-box' },
-            placeholder: '过滤技能', value: q, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setQ(e.target.value),
+            placeholder: '过滤技能', value: q, onChange: (/** @type {RtEvent} */ e) => setQ(e.target.value),
           }),
           h('label', { className: 'rt-kb-check', style: { display: 'flex', margin: '0 0 6px' } },
-            h('input', { type: 'checkbox', checked: srcOnly, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setSrcOnly(e.target.checked) }),
+            h('input', { type: 'checkbox', checked: srcOnly, onChange: (/** @type {RtEvent} */ e) => setSrcOnly(e.target.checked) }),
             '只看本插件自带（' + (meta.fromPlugin || 0) + ' 个）'),
-          availSummary && ((availSummary.broken || 0) > 0 || (availSummary.unknown || 0) > 0)
+          availSummary && (availSummary.broken > 0 || availSummary.unknown > 0)
             ? h('label', {
                 className: 'rt-kb-check', style: { display: 'flex', margin: '0 0 8px' },
               },
-                h('input', { type: 'checkbox', checked: brokenOnly, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setBrokenOnly(e.target.checked) }),
+                h('input', { type: 'checkbox', checked: brokenOnly, onChange: (/** @type {RtEvent} */ e) => setBrokenOnly(e.target.checked) }),
                 '只看不可用/未知（' + ((availSummary.broken || 0) + (availSummary.unknown || 0)) + ' 个）')
             : null,
           availSummary
             ? h('div', { style: { display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 6 } },
                 h('span', { className: 'rt-avail rt-avail-available' }, '可用 ' + (availSummary.available || 0)),
-                (availSummary.broken || 0) > 0 ? h('span', { className: 'rt-avail rt-avail-broken' }, '不可用 ' + availSummary.broken) : null,
-                (availSummary.unknown || 0) > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null,
+                availSummary.broken > 0 ? h('span', { className: 'rt-avail rt-avail-broken' }, '不可用 ' + availSummary.broken) : null,
+                availSummary.unknown > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null,
                 h('span', Object.assign({
                   className: 'rt-tag', style: { cursor: 'pointer' },
                 }, clickable(() => load(true), { label: '重新检查技能可用性' })), '重查可用性'))
@@ -5850,7 +5931,7 @@ if (_armTimes.size > 64) {
                 h('div', { className: 'rt-kv' }, h('b', null, '何时使用'), h('span', null, detail.whenToUse || '—')),
                 h('div', { className: 'rt-kv' }, h('b', null, '来源'), h('span', null, (detail.provider || '—') + ' / ' + (detail.source || '—'))),
                 (() => {
-                  const s2 = items.find((x) => ((x.library || 'redteam') + ':' + x.name) === active)
+                  const s2 = items.find((/** @type {RtSkillRow} */ x) => ((x.library || 'redteam') + ':' + x.name) === active)
                   if (!s2) return null
                   if (s2.library === 'official') {
                     return h('div', { className: 'rt-kv' }, h('b', null, '类型'), h('span', null, '官方技能。由宿主按任务调用，不按红队工具路径检查。'))
@@ -5864,14 +5945,15 @@ if (_armTimes.size > 64) {
                       /* E-10：缺口按结构化 issues 逐条展开——原因分类（kind）、缺失工具名
                          （tools）、被同名覆盖时的另一来源（other_root）；issues 缺省时回退旧
                          problems 文本视图。多条缺口各自成行，不被第一条覆盖。 */
-                      const issues = /** @type {Array<{kind?:string,detail?:string,tools?:string[],other_root?:string}>} */ (Array.isArray(s2.issues) && s2.issues.length
+                      const issues = Array.isArray(s2.issues) && s2.issues.length
                         ? s2.issues
-                        : (s2.problems || []).map((/** @type {string} */ p) => ({ kind: '', detail: p })))
+                        : (s2.problems || []).map((/** @type {string} */ p) => ({ kind: '', detail: p }))
                       if (!issues.length) return null
+                      /** @type {Partial<Record<string, string>>} */
                       const KIND = { 'file-missing': '文件缺失', 'content-missing': '正文缺失', 'env-missing': '缺密钥', 'tool-missing': '缺工具', 'path-missing': '路径缺失', 'placeholder': '占位符未填', 'shadowed': '同名被覆盖', 'file-stale': '路径陈旧' }
                       return h('div', { className: 'rt-kv' }, h('b', null, avail === 'available' ? '未装上的外部工具' : '缺口'),
-                        h('span', null, issues.map((it, i) => {
-                          const label = it.kind ? '[' + ((/** @type {Record<string,string>} */ (KIND))[it.kind] || it.kind) + '] ' : ''
+                        h('span', null, issues.map((/** @type {RtSkillIssue} */ it, /** @type {number} */ i) => {
+                          const label = it.kind ? '[' + (KIND[it.kind] || it.kind) + '] ' : ''
                           const tools = (it.tools && it.tools.length) ? '（工具：' + it.tools.join('、') + '）' : ''
                           const src = it.other_root ? '（另一来源：' + it.other_root + '）' : ''
                           return h('div', { key: 'i' + i }, '· ' + label + String(it.detail || '') + tools + src)
@@ -5880,7 +5962,7 @@ if (_armTimes.size > 64) {
                     (s2.needs_user || []).length > 0
                       ? h('div', { className: 'rt-kv' }, h('b', null, '需要你提供'),
                           h('span', { style: { color: 'var(--dsw-alias-state-warn-primary, #f59e0b)' } },
-                            (s2.needs_user || []).map((x, i) => h('div', { key: 'n' + i }, '· ' + x))))
+                            s2.needs_user.map((/** @type {string} */ x, /** @type {number} */ i) => h('div', { key: 'n' + i }, '· ' + x))))
                       : null)
                 })(),
                 detail.path ? h('div', { className: 'rt-kv' }, h('b', null, '文件'), h('span', { className: 'rt-mono', style: { wordBreak: 'break-all' } }, detail.path)) : null,
@@ -5891,8 +5973,8 @@ if (_armTimes.size > 64) {
                 availSummary
                   ? h('div', { style: { fontSize: 12, marginBottom: 8, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' } },
                       h('span', { className: 'rt-avail rt-avail-available' }, '可用 ' + (availSummary.available || 0)),
-                      (availSummary.broken || 0) > 0 ? h('span', { className: 'rt-avail rt-avail-broken' }, '不可用 ' + availSummary.broken) : null,
-                      (availSummary.unknown || 0) > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null,
+                      availSummary.broken > 0 ? h('span', { className: 'rt-avail rt-avail-broken' }, '不可用 ' + availSummary.broken) : null,
+                      availSummary.unknown > 0 ? h('span', { className: 'rt-avail rt-avail-unknown' }, '未知 ' + availSummary.unknown) : null,
                       h('span', { style: { color: 'var(--dsw-alias-label-secondary)' } },
                         '（' + (meta.availability && meta.availability.cached ? '缓存于 ' : '检查于 ')
                         + (meta.availability && meta.availability.checked_at ? fmt(meta.availability.checked_at) : '—') + '）'))
@@ -5900,10 +5982,10 @@ if (_armTimes.size > 64) {
                 meta.availability && (meta.availability.broken || []).length > 0
                   ? h('div', { className: 'rt-hint' },
                       h('div', { style: { fontWeight: 600, marginBottom: 4 } }, '现在跑不起来的技能：'),
-                      (/** @type {Array<{name:string,problems?:string[]}>} */ (meta.availability.broken)).slice(0, 12).map((b) => h('div', { key: b.name },
+                      meta.availability.broken.slice(0, 12).map((/** @type {{name:string,problems?:string[]}} */ b) => h('div', { key: b.name },
                         '· ' + b.name + (b.problems && b.problems.length ? ' — ' + b.problems[0] + (b.problems.length > 1 ? ' 等 ' + b.problems.length + ' 条' : '') : ''))))
                   : null,
-                (meta.byDir || []).slice(0, 6).map((d) => h('div', { key: d.key, className: 'rt-mono', style: { fontSize: 11, marginBottom: 2, overflowWrap: 'anywhere' } },
+                (meta.byDir || []).slice(0, 6).map((/** @type {{n:number,key:string}} */ d) => h('div', { key: d.key, className: 'rt-mono', style: { fontSize: 11, marginBottom: 2, overflowWrap: 'anywhere' } },
                   d.n + ' 个 · ' + d.key)),
                 (meta.byDir || []).length > 6
                   ? h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
@@ -5914,10 +5996,12 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 漏洞战果 */
+    /** @type {Partial<Record<string, string>>} */
     const SEV_LABEL = { critical: '严重', high: '高危', medium: '中危', low: '低危', info: '信息' }
+    /** @type {Partial<Record<string, string>>} */
     const STATUS_LABEL = { candidate: '待验证', confirmed: '已确认', 'false-positive': '误报', exploited: '已利用', fixed: '已修复' }
     /** @param {string} s */
-    const sevClass = (s) => 'rt-sev rt-sev-' + ((/** @type {Record<string,string>} */ (SEV_LABEL))[s] ? s : 'info')
+    const sevClass = (s) => 'rt-sev rt-sev-' + (SEV_LABEL[s] ? s : 'info')
 
 
     /** 目标归并：按「scheme://host:port」聚合，避免带路径的 URL 把分组打散。 */
@@ -5955,7 +6039,7 @@ if (_armTimes.size > 64) {
     }
 
     /** 漏洞详情里的证据区：结构化证据文本 + 该漏洞的原始 HTTP 请求/响应记录。 */
-    /** @param {{evidence?:string,http_evidence?:Array<{id:string|number,label?:string,method?:string,status?:number|null,captured_at?:string,created_at?:string,request?:string,response?:string,note?:string}>}} v */
+    /** @param {{evidence?:string, http_evidence?:RtHttpEvidence[]}} v */
     function detailEvidence(v) {
       const evi = String(v.evidence || '').trim()
       const looksHttp = /^(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|HTTP\/)/m.test(evi) || /\n[A-Za-z-]+: /.test(evi)
@@ -5967,7 +6051,7 @@ if (_armTimes.size > 64) {
             h('div', { className: 'rt-spacer' }),
             h('button', {
               className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-              onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); copyText(evi) },
+              onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); copyText(evi) },
             }, '复制')),
           looksHttp ? h(HttpBlock, { text: evi }) : h('pre', { className: 'rt-evi-body' }, evi)))
       }
@@ -5994,7 +6078,7 @@ if (_armTimes.size > 64) {
       return h('div', { key: 'eviwrap' }, blocks)
     }
 
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function FindingsTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -6026,17 +6110,18 @@ if (_armTimes.size > 64) {
             setState({ loading: false, error: (r && r.error) || '查询失败', total: 0, items: [], stats: null })
             return
           }
-          setState({ loading: false, error: null, total: r.total, items: r.items || [], stats: r.stats || null })
+            setState({ loading: false, error: null, total: /** @type {number} */ (r.total), items: /** @type {RtVulnerability[]} */ (r.items || []), stats: r.stats || null })
         }, (e) => setState({ loading: false, error: String((e && e.message) || e), total: 0, items: [], stats: null }))
         /* 第 4 轮 P2：以前失败走 catch 静默，界面只剩「暂无」、错误被吞。区分失败与真空结果。 */
-        /** @param {Record<string,unknown>} req @param {(items:unknown[],response?:Record<string,unknown>)=>void} setter @param {string} what */
+        /** @param {string} what */
+        /** @param {RtApiRequest} req @param {(items:unknown[], response:RtApiResponse)=>void} setter @param {string} what */
         const pull = (req, setter, what) => api(req).then((r) => {
           if (!r || r.ok === false) {
-            setState((/** @type {{loading:boolean,error:string|null,total:number,items:unknown[],stats:unknown}} */ s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + ((r && r.error) || '未知错误')) }))
+            setState((/** @type {RtFindingsState} */ s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + ((r && r.error) || '未知错误')) }))
             return
           }
           setter(r.items || [], r)
-        }, (e) => setState((/** @type {{loading:boolean,error:string|null,total:number,items:unknown[],stats:unknown}} */ s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + String((e && e.message) || e)) })))
+        }, (e) => setState((/** @type {RtFindingsState} */ s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + String((e && e.message) || e)) })))
         /* R9-2：把「迁移失败」和「仍是明文」明明白白摆到界面上，别让用户以为机密已加密。 */
         pull({ op: 'credentials', engagement: eng }, (items, r) => { setCreds(items); setCredMig((r && r.migration) || null) }, '凭据')
         pull({ op: 'access', engagement: eng }, setAccesses, '访问会话')
@@ -6044,12 +6129,12 @@ if (_armTimes.size > 64) {
       }
       React.useEffect(load, [eng, sev, status, qApplied, refreshKey])
 
-      /** @param {string|number} id @param {'candidate'|'confirmed'|'false-positive'|'exploited'|'fixed'} next */
+      /** @param {string | number} id @param {string} next */
       const setVulnStatus = (id, next) => {
         setMsg(null)
         api({ op: 'updateVuln', engagement: eng, id: id, patch: { status: next } }).then((r) => {
           if (!r || r.ok === false) { setMsg({ err: (r && r.error) || '更新失败' }); return }
-          setMsg({ ok: '已更新为「' + ((/** @type {Record<string,string>} */ (STATUS_LABEL))[next] || next) + '」' })
+          setMsg({ ok: '已更新为「' + (STATUS_LABEL[next] || next) + '」' })
           load()
         }, (e) => setMsg({ err: String((e && e.message) || e) }))
       }
@@ -6057,7 +6142,7 @@ if (_armTimes.size > 64) {
       const stats = (state.stats && state.stats.bySeverity) ? state.stats : { bySeverity: {}, byStatus: {} }
       const needRestart = state.error !== null && String(state.error).indexOf('unknown op') >= 0
 
-      const allFiles = (/** @type {Array<{target?:string,files?:Array<Record<string,unknown>>}>} */ (files || [])).flatMap((g) => (g.files || []).map((f) => Object.assign({ target: g.target }, f)))
+      const allFiles = (files || []).flatMap((/** @type {RtFindingFileGroup} */ g) => (g.files || []).map((/** @type {RtFindingFile} */ f) => Object.assign({ target: g.target }, f)))
       const filesByVuln = new Map()
       const orphanFiles = []
       for (const f of allFiles) {
@@ -6069,7 +6154,7 @@ if (_armTimes.size > 64) {
 
       /* ── 结论行：只给结论，数字点一下就是筛选 ─────────────────────── */
       /* 第 4 轮 P2：onClick 为 null 时不挂 clickable，别再渲染成「看着能点、点了没反应」。 */
-      /** @param {string} key @param {string} label @param {unknown} value @param {boolean} active @param {(()=>void)|null} onClick */
+      /** @param {string} key @param {string} label @param {number} value @param {boolean} active @param {(() => void) | null} onClick */
       const concl = (key, label, value, active, onClick) => h('span',
         onClick
           ? Object.assign({ key: key, className: 'rt-concl-i' + (active ? ' on' : '') },
@@ -6092,25 +6177,25 @@ if (_armTimes.size > 64) {
         h('span', null, '拿到什么'), h('span', null, '状态'), h('span', null, '置信'))
 
       /* 单条漏洞（行 + 展开详情），聚合视图与平铺视图共用 */
-      /** @param {{id:string|number,severity:string,status:string,title?:string,cve?:string,target?:string,asset_ip?:string,gained?:string,confidence?:number|null,evidence?:string,http_evidence?:Array<{id:string|number,label?:string,method?:string,status?:number|null,captured_at?:string,created_at?:string,request?:string,response?:string,note?:string}>,segment_cidr?:string,source?:string,found_by_agent?:string,found_at?:string}} v @param {boolean} [compact] */
+      /** @param {RtVulnerability} v @param {boolean} [compact] */
       const vulnRows = (v, compact) => {
         const out = []
-        const gainedList = String(v.gained || '').split(/[、,;，；]/).map((/** @type {string} */ x) => x.trim()).filter(Boolean)
+        const gainedList = String(v.gained || '').split(/[、,;，；]/).map((x) => x.trim()).filter(Boolean)
         const open = openId === v.id
         out.push(h('div', {
           key: 'v' + v.id, className: 'rt-vrow', role: 'button', tabIndex: 0,
           style: compact ? { cursor: 'pointer', gridTemplateColumns: '58px minmax(0,1fr) 104px 68px' } : { cursor: 'pointer' },
           onClick: () => setOpenId(open ? null : v.id),
-          onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : v.id) } },
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : v.id) } },
         },
-          h('span', null, h('span', { className: sevClass(v.severity) }, (/** @type {Record<string,string>} */ (SEV_LABEL))[v.severity] || v.severity)),
+          h('span', null, h('span', { className: sevClass(v.severity) }, SEV_LABEL[v.severity] || v.severity)),
           h('span', { title: v.title || '' }, h('span', { className: 'rt-sec-caret' }, open ? '▾' : '▸'), (v.cve ? v.cve + ' ' : '') + (v.title || '')),
           compact ? null : h('span', { className: 'rt-mono', title: v.target || '' }, v.target || v.asset_ip || '—'),
           h('span', { title: v.gained || '' },
             gainedList.length
               ? h('span', { className: 'rt-gain', style: { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-block' } }, gainedList[0] + (gainedList.length > 1 ? ' +' + (gainedList.length - 1) : ''))
               : h('span', { style: { color: 'var(--dsw-alias-label-secondary)' } }, '—')),
-          h('span', null, h('span', { className: 'rt-tag' }, (/** @type {Record<string,string>} */ (STATUS_LABEL))[v.status] || v.status)),
+          h('span', null, h('span', { className: 'rt-tag' }, STATUS_LABEL[v.status] || v.status)),
           compact ? null : h('span', null, v.confidence === null || v.confidence === undefined ? '—' : Math.round(v.confidence * 100) + '%')))
         if (openId !== v.id) return out
         out.push(h('div', {
@@ -6130,7 +6215,7 @@ if (_armTimes.size > 64) {
             const mine = filesByVuln.get(Number(v.id)) || []
             return h('div', { className: 'rt-kv' }, h('b', null, '攻击文件'),
               mine.length
-                ? h('span', null, mine.map((/** @type {{kind?:string,name?:string,description?:string,path?:string}} */ f, /** @type {number} */ fi) => h('div', { key: 'af' + fi, style: { marginBottom: 3 } },
+              ? h('span', null, mine.map((/** @type {RtFindingFile} */ f, /** @type {number} */ fi) => h('div', { key: 'af' + fi, style: { marginBottom: 3 } },
                     '· ' + (f.kind ? '[' + f.kind + '] ' : '') + (f.name || '(未命名)')
                     + (f.description ? ' — ' + f.description : ''),
                     h('div', { className: 'rt-mono', style: { fontSize: 11, marginLeft: 12, color: 'var(--dsw-alias-label-secondary)', overflowWrap: 'anywhere' } }, f.path || ''))))
@@ -6138,30 +6223,32 @@ if (_armTimes.size > 64) {
                     '（无）用 redteam_attack_file_add 把这条漏洞打通的脚本/马/EXP 归档，并带上 vuln_id'))
           })(),
           h('div', { className: 'rt-actions' },
-            h('button', { className: 'rt-btn', onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'confirmed') } }, '确认'),
-            h('button', { className: 'rt-btn', onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'exploited') } }, '已利用'),
-            h('button', { className: 'rt-btn', onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'false-positive') } }, '误报'),
-            h('button', { className: 'rt-btn', onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'fixed') } }, '已修复')))))
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'confirmed') } }, '确认'),
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'exploited') } }, '已利用'),
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'false-positive') } }, '误报'),
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'fixed') } }, '已修复')))))
         return out
       }
 
       const rows = []
       if (grouped) {
         /* 按目标聚合成组：先看"哪台被打下什么"，再点进去看具体漏洞 */
+        /** @type {Map<string,RtVulnerability[]>} */
         const groups = new Map()
         for (const v of state.items) {
           const key = targetKeyOf(v)
           if (!groups.has(key)) groups.set(key, [])
-          groups.get(key).push(v)
+          const group = /** @type {RtVulnerability[]} */ (groups.get(key))
+          group.push(v)
         }
-        /** @type {Record<string,number>} */
+        /** @type {Partial<Record<string, number>>} */
         const SEV_RANK = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
         const list = Array.from(groups.entries()).map(([key, vs]) => ({
           key,
           vulns: vs,
-          top: vs.slice().sort((/** @type {{severity:string}} */ a, /** @type {{severity:string}} */ b) => (SEV_RANK[a.severity] ?? 9) - (SEV_RANK[b.severity] ?? 9))[0],
-          gained: Array.from(new Set(vs.flatMap((/** @type {{gained?:string}} */ v) => String(v.gained || '').split(/[、,;，；]/).map((/** @type {string} */ x) => x.trim()).filter(Boolean)))),
-          exploited: vs.filter((/** @type {{status?:string}} */ v) => v.status === 'exploited').length,
+          top: vs.slice().sort((a, b) => (SEV_RANK[a.severity] ?? 9) - (SEV_RANK[b.severity] ?? 9))[0],
+          gained: Array.from(new Set(vs.flatMap((v) => String(v.gained || '').split(/[、,;，；]/).map((x) => x.trim()).filter(Boolean)))),
+          exploited: vs.filter((v) => v.status === 'exploited').length,
         })).sort((a, b) => (SEV_RANK[a.top.severity] ?? 9) - (SEV_RANK[b.top.severity] ?? 9) || b.vulns.length - a.vulns.length)
         for (const g of list) {
           const key = 'target:' + g.key
@@ -6171,7 +6258,7 @@ if (_armTimes.size > 64) {
             title: g.key,
             count: g.vulns.length + ' 个漏洞',
             sub: [
-              (/** @type {Record<string,string>} */ (SEV_LABEL))[g.top.severity] || g.top.severity,
+              SEV_LABEL[g.top.severity] || g.top.severity,
               g.exploited ? '已利用 ' + g.exploited : null,
               g.top.asset_ip && g.top.asset_ip !== g.key ? '资产 ' + g.top.asset_ip : null,
             ].filter(Boolean).join(' · '),
@@ -6180,7 +6267,7 @@ if (_armTimes.size > 64) {
               : '未记录权限',
             open: collapse.isOpen(key, defOpen),
             onToggle: collapse.toggle(key, defOpen),
-          }, g.vulns.map((/** @type {Parameters<typeof vulnRows>[0]} */ v) => vulnRows(v, true))))
+          }, g.vulns.map((v) => vulnRows(v, true))))
         }
         if (!list.length && !state.loading && !state.error) {
           rows.push(h('div', { key: 'none', className: 'rt-empty' }, '暂无漏洞记录'))
@@ -6192,18 +6279,18 @@ if (_armTimes.size > 64) {
       const toolbar = h('div', { className: 'rt-toolbar' },
         h('input', {
           className: 'rt-input', style: { flex: '1 1 140px' }, placeholder: '搜索标题 / CVE / 目标（回车）',
-          value: q, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setQ(e.target.value),
-          onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') setQApplied(q) },
+          value: q, onChange: (/** @type {RtEvent} */ e) => setQ(e.target.value),
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') setQApplied(q) },
         }),
         h('button', { className: 'rt-btn', onClick: () => setQApplied(q) }, '搜索'),
-        h('select', { className: 'rt-input', value: sev, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setSev(e.target.value) },
+        h('select', { className: 'rt-input', value: sev, onChange: (/** @type {RtEvent} */ e) => setSev(e.target.value) },
           h('option', { value: '' }, '全部等级'),
           h('option', { value: 'critical' }, '严重'),
           h('option', { value: 'high' }, '高危'),
           h('option', { value: 'medium' }, '中危'),
           h('option', { value: 'low' }, '低危'),
           h('option', { value: 'info' }, '信息')),
-        h('select', { className: 'rt-input', value: status, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setStatus(e.target.value) },
+        h('select', { className: 'rt-input', value: status, onChange: (/** @type {RtEvent} */ e) => setStatus(e.target.value) },
           h('option', { value: '' }, '全部状态'),
           h('option', { value: 'candidate' }, '待验证'),
           h('option', { value: 'confirmed' }, '已确认'),
@@ -6226,7 +6313,7 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-section' }, '凭据 · ' + creds.length + (creds.length ? '（明文直显，注意屏幕分享/录屏）' : '')),
         credMigBar,
         creds.length
-          ? h('div', { style: { padding: '4px 10px 0' } }, creds.map((/** @type {{id:string|number,host:string,username?:string,secret_type?:string,privilege?:string,secret_plain?:boolean,secret_value?:string,secret_error?:string,source?:string,tool?:string,secret_ref?:string,found_by_agent?:string,found_at?:string,note?:string}} */ c) => h('div', { key: 'c' + c.id, className: 'rt-cred' },
+          ? h('div', { style: { padding: '4px 10px 0' } }, creds.map((/** @type {RtCredential} */ c) => h('div', { key: 'c' + c.id, className: 'rt-cred' },
               h('div', { className: 'rt-cred-head' },
                 h('span', { className: 'rt-cred-host' }, c.host),
                 c.username ? h('span', { className: 'rt-tag' }, c.username) : null,
@@ -6238,7 +6325,7 @@ if (_armTimes.size > 64) {
                 h('div', { className: 'rt-spacer' }),
                 h('button', {
                   className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-                  onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); copyText(String(c.secret_value || '')) },
+                  onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); copyText(String(c.secret_value || '')) },
                 }, '复制')),
               c.secret_value
                 ? h('div', { className: 'rt-secret' }, c.secret_value)
@@ -6257,7 +6344,7 @@ if (_armTimes.size > 64) {
       const accessSection = h('div', null,
         h('div', { className: 'rt-section' }, '已获得访问会话 · ' + accesses.length),
         accesses.length
-          ? accesses.map((/** @type {{id:string|number,host:string,username?:string,method?:string,privilege?:string,session_ref?:string}} */ a) => h('div', { key: 'a' + a.id, className: 'rt-vrow', style: { cursor: 'default', gridTemplateColumns: '1fr 110px 80px 80px 1fr' } },
+          ? accesses.map((/** @type {RtAccessSession} */ a) => h('div', { key: 'a' + a.id, className: 'rt-vrow', style: { cursor: 'default', gridTemplateColumns: '1fr 110px 80px 80px 1fr' } },
               h('span', { className: 'rt-mono' }, a.host),
               h('span', null, a.username || '—'),
               h('span', null, h('span', { className: 'rt-tag rt-tag-active' }, a.method || '—')),
@@ -6280,11 +6367,11 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-spacer' }),
           grouped ? h('button', {
             className: 'rt-btn',
-            onClick: () => collapse.setAll((state.items || []).map((/** @type {Parameters<typeof targetKeyOf>[0]} */ v) => 'target:' + targetKeyOf(v)), true),
+            onClick: () => collapse.setAll((state.items || []).map((/** @type {RtVulnerability} */ v) => 'target:' + targetKeyOf(v)), true),
           }, '全部展开') : null,
           grouped ? h('button', {
             className: 'rt-btn',
-            onClick: () => collapse.setAll((state.items || []).map((/** @type {Parameters<typeof targetKeyOf>[0]} */ v) => 'target:' + targetKeyOf(v)), false),
+            onClick: () => collapse.setAll((state.items || []).map((/** @type {RtVulnerability} */ v) => 'target:' + targetKeyOf(v)), false),
           }, '全部收起') : null,
           h('button', {
             className: 'rt-btn' + (grouped ? ' rt-btn-primary' : ''),
@@ -6308,25 +6395,21 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 攻击链 */
+    /** @type {Partial<Record<string, string>>} */
     const STAGE_LABEL = { recon: '信息收集', vuln: '漏洞发现', exploit: '漏洞利用', access: '获得权限', pivot: '内网突破', data: '敏感数据', other: '其他' }
 
     /* ---------------------------------------------------------- 攻击链（五阶段） */
-    /** @typedef {{id:string|number,target?:string,asset_ip?:string,vuln_title?:string,vuln_cve?:string,nth_of_point:number,points?:number,recorded_at?:string,recorded_by?:string,evidence?:string,counted?:boolean,capped?:boolean,capped_reason?:string,point_name?:string,action?:{title?:string}|null,action_inferred?:boolean}} ChainHit */
-    /** @typedef {{id:string|number,scope?:string,ip:string,segment_cidr?:string,open_ports?:number,vulns?:number,priority?:string|number,points?:number,hits?:number}} ChainAsset */
-    /** @typedef {{id:string|number,kind?:string,listen?:string,status?:string,reach?:string}} ChainTunnel */
-    /** @typedef {{code:string,color:string,assets:ChainAsset[],items:ChainHit[],tunnels:ChainTunnel[],tunnels_self_only?:ChainTunnel[],assetCount:number,hits:number,points:number,cumulative:number,name:string,subtitle?:string,goal:string,transition?:string}} ChainStage */
-    /** @typedef {{stages?:ChainStage[],summary?:{points?:number}|null}} ChainData */
     /**
      * 按攻击面位置串成一条链：
      * ① 信息收集 → ② 互联网资产权限 → ③ 边界突破 → ④ 内网资产权限 → ⑤ 靶标权限。
      * 每阶段只讲两件事：这一步拿到多少分（累计多少）、涉及的资产/隧道是哪些。
      * A = 竖向链（详细）；B = 横向链（一屏看完）。
      */
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function ChainTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [data, setData] = /** @type {[ChainData|null,(value:ChainData|null)=>void]} */ (React.useState(null))
+      const [data, setData] = React.useState(null)
       const [err, setErr] = React.useState(null)
       const [loading, setLoading] = React.useState(false)
       const [view, setView] = React.useState('A')
@@ -6343,14 +6426,14 @@ if (_armTimes.size > 64) {
       }
       React.useEffect(load, [eng, refreshKey])
 
-      const stages = (data && data.stages) || []
+      const stages = /** @type {RtScoreStage[]} */ ((data && data.stages) || [])
       const summary = (data && data.summary) || null
-      /** @param {string|number} id */
+      /** @param {string | number} id */
       const toggle = (id) => setOpenId((/** @type {string|number|null} */ cur) => (cur === id ? null : id))
       const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥']
 
       /* 单次得分的详情 */
-      /** @param {ChainHit} x */
+      /** @param {RtScoreHit} x */
       const hitDetail = (x) => h('div', { className: 'rt-flow-detail' },
         h('div', { className: 'rt-kv' }, h('b', null, '目标'), h('span', { className: 'rt-mono', style: { wordBreak: 'break-all' } }, x.target || '—')),
         x.asset_ip ? h('div', { className: 'rt-kv' }, h('b', null, '资产'), h('span', { className: 'rt-mono' }, x.asset_ip)) : null,
@@ -6360,13 +6443,13 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-kv' }, h('b', null, '记录'), h('span', null, fmt(x.recorded_at) + (x.recorded_by ? ' · ' + x.recorded_by : ''))),
         x.evidence ? h(Clip, { label: '结果与证据', text: x.evidence }) : null)
 
-      /** @param {ChainHit} x */
+      /** @param {RtScoreHit} x */
       const hitRow = (x) => h('div', {
         key: 'h' + x.id,
         className: 'rt-ap-hit' + (openId === x.id ? ' open' : ''),
         role: 'button', tabIndex: 0,
         onClick: () => toggle(x.id),
-        onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(x.id) } },
+        onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(x.id) } },
       },
         h('div', { className: 'rt-ap-hit-head' },
           h('span', { className: 'rt-ap-pts' + (x.counted ? '' : ' uncounted'), title: x.capped_reason || undefined },
@@ -6382,7 +6465,7 @@ if (_armTimes.size > 64) {
         openId === x.id ? hitDetail(x) : null)
 
       /* 资产行（信息收集阶段 / 各阶段涉及资产） */
-      /** @param {ChainAsset} a */
+      /** @param {RtScoreAsset} a */
       const assetRow = (a) => h('div', { key: 'a' + a.id, className: 'rt-ap-asset' },
         h('span', { className: 'rt-scope rt-scope-' + (a.scope === 'internal' ? 'internal' : 'external') },
           a.scope === 'internal' ? '内' : '外'),
@@ -6399,7 +6482,7 @@ if (_armTimes.size > 64) {
          那些是执行细节，混在链路里会淹没得分与资产信息。 */
 
       /* ── A：竖向攻击链 ─────────────────────────────────────────── */
-      /** @param {ChainStage} st @param {number} i */
+      /** @param {RtScoreStage} st @param {number} i */
       const stageA = (st, i) => {
         const isRecon = st.code === 'recon'
         const body = []
@@ -6422,7 +6505,7 @@ if (_armTimes.size > 64) {
             }
             body.push(h('div', { key: 'tl', className: 'rt-ap-tunnels' },
               st.tunnels.length
-                ? st.tunnels.map((t) => h('div', { key: 't' + t.id, className: 'rt-ap-tunnel' },
+                ? st.tunnels.map((/** @type {RtTunnel} */ t) => h('div', { key: 't' + t.id, className: 'rt-ap-tunnel' },
                     h('span', { className: 'rt-tag rt-tag-passive' }, t.kind || 'tunnel'),
                     h('span', { className: 'rt-mono', style: { fontWeight: 600 } }, t.listen || '—'),
                     h('span', {
@@ -6462,7 +6545,7 @@ if (_armTimes.size > 64) {
       }
 
       /* ── B：横向攻击链（一屏看完） ─────────────────────────────── */
-      /** @param {ChainStage} st @param {number} i */
+      /** @param {RtScoreStage} st @param {number} i */
       const stageB = (st, i) => h('div', { key: 'c' + st.code, className: 'rt-ap-col' },
         i > 0 ? h('span', { className: 'rt-ap-col-arrow' }, '▶') : null,
         h('div', { className: 'rt-hcol', style: { borderTopColor: st.color } },
@@ -6476,15 +6559,15 @@ if (_armTimes.size > 64) {
             st.code === 'boundary'
               ? h('div', null,
                   h('div', { className: 'rt-hcol-hit' }, h('span', { className: 'rt-hcol-pts' }, '+' + st.points), h('span', { className: 'rt-hcol-name' }, '隧道 ' + st.tunnels.length + ' 条')),
-                  st.tunnels.slice(0, 3).map((t) => h('div', { key: 't' + t.id, className: 'rt-hcol-sub' }, '▸ ' + (t.kind || '') + ' ' + (t.listen || ''))))
+                  st.tunnels.slice(0, 3).map((/** @type {RtTunnel} */ t) => h('div', { key: 't' + t.id, className: 'rt-hcol-sub' }, '▸ ' + (t.kind || '') + ' ' + (t.listen || ''))))
               : st.code === 'recon'
                 ? h('div', null,
                     h('div', { className: 'rt-hcol-hit' }, h('span', { className: 'rt-hcol-pts' }, st.assetCount), h('span', { className: 'rt-hcol-name' }, '台资产拿到分')),
-                    st.assets.slice(0, 6).map((a) => h('div', { key: 'a' + a.id, className: 'rt-hcol-sub', title: a.ip + '  +' + a.points + ' 分' },
+                    st.assets.slice(0, 6).map((/** @type {RtScoreAsset} */ a) => h('div', { key: 'a' + a.id, className: 'rt-hcol-sub', title: a.ip + '  +' + a.points + ' 分' },
                       (a.scope === 'internal' ? '内 ' : '外 ') + a.ip + '  +' + a.points)))
                 : h('div', null,
                     h('div', { className: 'rt-hcol-hit' }, h('span', { className: 'rt-hcol-pts' }, '+' + st.points), h('span', { className: 'rt-hcol-name' }, st.hits + ' 次命中')),
-                    st.items.slice(0, 6).map((x) => h('div', { key: 'c' + x.id, className: 'rt-hcol-sub', title: x.point_name + '  ' + (x.target || '') },
+                    st.items.slice(0, 6).map((/** @type {RtScoreHit} */ x) => h('div', { key: 'c' + x.id, className: 'rt-hcol-sub', title: x.point_name + '  ' + (x.target || '') },
                       h('span', { className: 'rt-hcol-pts' }, '+' + x.points), h('span', { className: 'rt-hcol-name' }, x.point_name))),
                     st.items.length > 6 ? h('div', { className: 'rt-hcol-none' }, '…另有 ' + (st.items.length - 6) + ' 次') : null,
                     st.assetCount ? h('div', { className: 'rt-hcol-none' }, '涉及 ' + st.assetCount + ' 台资产') : null))))
@@ -6507,52 +6590,41 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 得分复现报告 */
-    /** @typedef {{id:string|number,counted?:boolean,points?:number,[key:string]:unknown}} ScoreReportItem */
-    /** @typedef {{code:string,name:string,color?:string,ordinal?:number,points?:number,cumulative?:number,items:Array<{id:string|number}>}} ScoreChainStage */
-    /** @typedef {{code:string,name:string,color:string,ordinal:number,points:number,cumulative:number,items:ReportItem[]}} ScoreReportStageGroup */
-    /** @typedef {{request?:string,method?:string,url?:string,status?:number|null,source?:string,response?:string}} ReportRequest */
-    /** @typedef {{id:string|number,title?:string,agent?:string,stage_code?:string,inferred?:boolean,recorded_at?:string,detail?:string,tool?:string,result?:string,evidence_ref?:string}} ReportStep */
-    /** @typedef {{id:string|number,host?:string,username?:string,secret_type?:string,privilege?:string,source?:string,tool?:string}} ReportCredential */
-    /** @typedef {{id:string|number,kind?:string,listen?:string,entry?:string,reach?:string,entry_kind?:string,legit?:boolean,status?:string,command?:string}} ReportTunnel */
-    /** @typedef {{id:string|number,shell_type?:string,url?:string,pass_key?:string,privilege?:string,status?:string}} ReportWebshell */
-    /** @typedef {ScoreReportItem & {seq?:number,point_name?:string,nth_of_point:number,target?:string,asset_ip?:string,gained?:string,vuln?:{cve?:string,title?:string}|null,evidence?:string,recorded_at?:string,recorded_by?:string,shots?:unknown[],shot_total?:number,incomplete?:boolean,steps?:ReportStep[],credentials?:ReportCredential[],tunnels?:ReportTunnel[],webshells?:ReportWebshell[],gaps?:string[],requests?:ReportRequest[],note?:string,how?:string}} ReportItem */
-    /** @typedef {ScoreReportStageGroup} ReportStageGroup */
-    /** @typedef {{ok?:boolean,error?:string,items?:ReportItem[],stages?:ReportStageGroup[],summary?:{points?:number,count:number,missingRequests?:number,withRequests?:number,incomplete?:number,serviceCappedExcluded?:number,serviceCapped?:Array<{service?:string,point_name?:string}>}|null,markdown?:string,target?:string}} ReportData */
     /**
      * 报告分组兜底：host 只给平铺条目时，用 scoreChain 的阶段信息把条目按攻击链顺序分组。
      * 依据是两边共同的 score_hit id —— scoreChain 的每条 item 都带 stage_code，
      * scoreReport 的每条 item 带同样的 id。这样即使 host 侧版本较旧或阶段行缺失，
      * 报告页也能正常显示，而不是误报"还没有可交付的成果"。
      */
-    /** @param {ReportItem[]|undefined} reportItems @param {{stages?:ScoreChainStage[]}|null|undefined} chain @returns {ScoreReportStageGroup[]} */
+    /** @param {RtScoreReportItem[]} reportItems @param {{stages?:RtScoreStage[]}|null} chain */
     function groupByStage(reportItems, chain) {
-      /** @type {Map<string|number,ReportItem>} */
+      /** @type {Map<string|number,RtScoreReportItem>} */
       const byId = new Map((reportItems || []).map((x) => [x.id, x]))
-      /** @type {ScoreReportStageGroup[]} */
+      /** @type {RtScoreStageGroup[]} */
       const groups = []
       const stageList = (chain && chain.stages) || []
       stageList.forEach((st, si) => {
-        const items = /** @type {ReportItem[]} */ ((st.items || []).map((x) => byId.get(x.id)).filter(Boolean))
+        const items = /** @type {RtScoreReportItem[]} */ ((st.items || []).map((x) => byId.get(x.id)).filter(Boolean))
         if (items.length === 0) return
         groups.push({ code: st.code, name: st.name, color: st.color || '#64748b',
           ordinal: st.ordinal || si + 1, points: st.points || 0, cumulative: st.cumulative || 0, items })
       })
       /* scoreChain 完全没有阶段信息时，至少把得分归到「其他」，不要让条目凭空消失 */
-      const grouped = new Set(groups.reduce((/** @type {(string|number)[]} */ acc, g) => acc.concat(g.items.map((x) => x.id)), /** @type {(string|number)[]} */ ([])))
+      const grouped = new Set(groups.reduce((/** @type {Array<string|number>} */ acc, g) => acc.concat(g.items.map((x) => x.id)), []))
       const rest = (reportItems || []).filter((x) => !grouped.has(x.id))
       if (rest.length > 0) {
         groups.push({ code: 'other', name: '其他得分', color: '#64748b', ordinal: groups.length + 1,
-          points: rest.reduce((n, x) => n + (x.counted ? /** @type {number} */ (x.points) : 0), 0),
+          points: rest.reduce(/** @param {number} n */ (n, x) => n + (x.counted ? x.points : 0), 0),
           cumulative: 0, items: rest })
       }
       return groups
     }
 
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function ReportTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [data, setData] = /** @type {[ReportData|null,(value:ReportData|null)=>void]} */ (React.useState(null))
+      const [data, setData] = React.useState(null)
       const [err, setErr] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const [msg, setMsg] = React.useState(null)
@@ -6568,7 +6640,7 @@ if (_armTimes.size > 64) {
              否则报告页会误报"还没有可交付的成果"。分组数据取自 scoreChain。 */
           if ((!r.stages || r.stages.length === 0) && (r.items || []).length > 0) {
             api({ op: 'scoreChain', engagement: eng }).then((c) => {
-              setBusy(false); setErr(null); setData(Object.assign({}, r, { stages: groupByStage(r.items, c) }))
+              setBusy(false); setErr(null); setData(Object.assign({}, r, { stages: groupByStage(/** @type {RtScoreReportItem[]} */ (r.items), /** @type {{stages?:RtScoreStage[]}|null} */ (/** @type {unknown} */ (c))) }))
             }, () => { setBusy(false); setErr(null); setData(r) })
             return
           }
@@ -6584,7 +6656,6 @@ if (_armTimes.size > 64) {
         setMsg(okFlag ? { ok: message } : { err: message })
       })
       /** @param {string} text @param {string} label */
-      /** @param {string} text @param {string|undefined} label */
       const download = (text, label) => {
         try {
           const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' })
@@ -6596,17 +6667,17 @@ if (_armTimes.size > 64) {
           /* 立刻 revoke 会在部分浏览器里让 click 启动的下载断流,延后一拍 */
           setTimeout(() => { try { URL.revokeObjectURL(url) } catch { /* ignore */ } }, 1000)
           setMsg({ ok: '已下载：' + label })
-        } catch (e) { setMsg({ err: '下载失败：' + ((e && /** @type {{message?:string}} */ (e).message) || e) }) }
+        } catch (e) { setMsg({ err: '下载失败：' + ((/** @type {{message?:string}|null} */ (e) && /** @type {{message?:string}} */ (e).message) || e) }) }
       }
 
-      const items = (data && data.items) || []
-      const stages = (data && data.stages) || []
+      const items = /** @type {RtReportItem[]} */ ((data && data.items) || [])
+      const stages = /** @type {RtReportStage[]} */ ((data && data.stages) || [])
       const summary = (data && data.summary) || null
       const mdText = (data && data.markdown) || ''
       const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮', '⑯', '⑰', '⑱', '⑲', '⑳']
 
       /* 每项一条，平铺不折叠：目标 → 拿到什么 → 复现请求（可直接粘进 Yakit）→ 响应 */
-      /** @param {ReportItem} x */
+      /** @param {RtReportItem} x */
       const card = (x) => h('div', { key: 'r' + x.id, className: 'rt-rep' },
         h('div', { className: 'rt-rep-head' },
           h('span', { className: 'rt-rep-idx' }, String(x.seq)),
@@ -6616,7 +6687,7 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-spacer' }),
           h('button', {
             className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-            onClick: () => copy((x.requests || []).map((v) => v.request || '').filter(Boolean).join('\n\n'), '第 ' + x.seq + ' 项请求'),
+            onClick: () => copy((x.requests || []).map((/** @type {RtReportRequest} */ v) => v.request || '').filter(Boolean).join('\n\n'), '第 ' + x.seq + ' 项请求'),
           }, '复制请求')),
         h('div', { className: 'rt-rep-meta' },
           h('span', null, h('b', null, '目标 ')), h('span', { className: 'rt-mono' }, x.target || x.asset_ip || '—')),
@@ -6642,7 +6713,7 @@ if (_armTimes.size > 64) {
           (x.steps || []).length === 0
             ? h('div', { className: 'rt-rep-missing' },
                 '⚠️ 没有关联的攻击步骤：说不清这一步是怎么做的。请用 redteam_chain_add 补上动作（title / detail / tool / result），记分时也可以带 point_code + evidence 一次完成。')
-            : (x.steps || []).map((s, si) => h('div', { key: 's' + s.id, className: 'rt-rep-step' },
+            : (x.steps || []).map((/** @type {RtReportStep} */ s, /** @type {number} */ si) => h('div', { key: 's' + s.id, className: 'rt-rep-step' },
                 h('div', { className: 'rt-rep-step-head' },
                   h('span', { className: 'rt-rep-step-no' }, String(si + 1)),
                   h('span', { className: 'rt-rep-step-title' }, s.title || '(未命名动作)'),
@@ -6668,7 +6739,7 @@ if (_armTimes.size > 64) {
           (x.credentials || []).length
             ? h('div', { className: 'rt-rep-src' },
                 h('div', { className: 'rt-rep-src-title' }, '拿到的凭据（来源可追溯）'),
-                (x.credentials || []).map((c) => h('div', { key: 'c' + c.id, className: 'rt-kv' },
+                (x.credentials || []).map((/** @type {RtReportCredential} */ c) => h('div', { key: 'c' + c.id, className: 'rt-kv' },
                   h('b', { className: 'rt-mono', style: { minWidth: 120 } }, c.host || '—'),
                   h('span', null, (c.username || '(无用户名)') + ' / ' + (c.secret_type || 'password')
                     + (c.privilege ? ' · 权限 ' + c.privilege : '')
@@ -6679,7 +6750,7 @@ if (_armTimes.size > 64) {
           (x.tunnels || []).length
             ? h('div', { className: 'rt-rep-src' },
                 h('div', { className: 'rt-rep-src-title' }, '用到的隧道 / 通道'),
-                (x.tunnels || []).map((t) => h('div', { key: 't' + t.id, className: 'rt-kv' },
+                (x.tunnels || []).map((/** @type {RtReportTunnel} */ t) => h('div', { key: 't' + t.id, className: 'rt-kv' },
                   h('b', { className: 'rt-mono', style: { minWidth: 120 } }, (t.kind || 'socks5') + ' ' + (t.listen || '')),
                   h('span', null, '入口 ' + (t.entry || '未登记')
                     + (t.reach ? ' · 可达 ' + t.reach : '')
@@ -6691,15 +6762,15 @@ if (_armTimes.size > 64) {
           (x.webshells || []).length
             ? h('div', { className: 'rt-rep-src' },
                 h('div', { className: 'rt-rep-src-title' }, '用到的 WebShell'),
-                (x.webshells || []).map((w) => h('div', { key: 'w' + w.id, className: 'rt-kv' },
+                (x.webshells || []).map((/** @type {RtReportWebshell} */ w) => h('div', { key: 'w' + w.id, className: 'rt-kv' },
                   h('b', { className: 'rt-mono', style: { minWidth: 120 } }, w.shell_type || 'shell'),
                   h('span', null, (w.url || '') + (w.pass_key ? ' · 口令/密钥 ' + w.pass_key : '')
                     + (w.privilege ? ' · 权限 ' + w.privilege : '') + (w.status ? ' · ' + w.status : '')))))
             : null,
-          (x.gaps || []).length ? h('div', { className: 'rt-rep-missing' }, '⚠️ 复现缺口：' + /** @type {string[]} */ (x.gaps).join('；')) : null),
+          (x.gaps || []).length ? h('div', { className: 'rt-rep-missing' }, '⚠️ 复现缺口：' + (/** @type {string[]} */ (x.gaps)).join('；')) : null),
         (x.requests || []).length === 0
           ? h('div', { className: 'rt-rep-missing' }, '⚠️ 这一项没有原始请求记录，无法直接复现 —— 请用 redteam_http_evidence_add 补上')
-          : (x.requests || []).map((r, ri) => h('div', { key: 'q' + ri, className: 'rt-rep-req' },
+          : (x.requests || []).map((/** @type {RtReportRequest} */ r, /** @type {number} */ ri) => h('div', { key: 'q' + ri, className: 'rt-rep-req' },
               h('div', { className: 'rt-rep-req-head' },
                 h('span', null, '复现请求 ' + (ri + 1) + (r.source === 'auto' ? '（按目标路径自动匹配，请核对）' : '')),
                 h('span', { className: 'rt-tag' }, (r.method || 'GET') + ' ' + (r.status === null || r.status === undefined ? '' : r.status)),
@@ -6727,7 +6798,7 @@ if (_armTimes.size > 64) {
           summary && summary.serviceCappedExcluded
             ? h('span', {
                 className: 'rt-tag rt-tag-warn',
-                title: (summary.serviceCapped || []).map((x) => (x.service || '') + '｜' + (x.point_name || '')).join('\n')
+                title: (summary.serviceCapped || []).map((/** @type {{service?:string,point_name?:string}} */ x) => (x.service || '') + '｜' + (x.point_name || '')).join('\n')
                   || '同一资产同一端口的重复账号/数据库权限命中：服务已拿满，不计分、不进报告',
               }, '同服务已拿满不计分 ' + summary.serviceCappedExcluded)
             : null,
@@ -6741,9 +6812,9 @@ if (_armTimes.size > 64) {
           stages.length
             ? h('div', { className: 'rt-rep-list' },
                 h('div', { className: 'rt-rep-tools' },
-                  h('button', { className: 'rt-btn', onClick: () => collapse.setAll(stages.map((s) => 'st:' + s.code), true) }, '全部展开'),
-                  h('button', { className: 'rt-btn', onClick: () => collapse.setAll(stages.map((s) => 'st:' + s.code), false) }, '全部折叠')),
-                stages.map((st) => {
+                  h('button', { className: 'rt-btn', onClick: () => collapse.setAll(stages.map((/** @type {RtReportStage} */ s) => 'st:' + s.code), true) }, '全部展开'),
+                  h('button', { className: 'rt-btn', onClick: () => collapse.setAll(stages.map((/** @type {RtReportStage} */ s) => 'st:' + s.code), false) }, '全部折叠')),
+                stages.map((/** @type {RtReportStage} */ st) => {
                   const open = collapse.isOpen('st:' + st.code, true)
                   const toggle = collapse.toggle('st:' + st.code, true)
                   return h('div', { key: 'g' + st.code, className: 'rt-rep-group' },
@@ -6752,7 +6823,7 @@ if (_armTimes.size > 64) {
                       style: { borderLeftColor: st.color },
                       'aria-expanded': open ? 'true' : 'false',
                       onClick: toggle,
-                      onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e) } },
+                      onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e) } },
                     },
                       h('span', { className: 'rt-sec-caret' }, open ? '▾' : '▸'),
                       h('span', { className: 'rt-rep-no', style: { background: st.color } }, CIRCLED[st.ordinal - 1] || st.ordinal),
@@ -6774,16 +6845,14 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 攻击文件 */
-    /** @typedef {{id:string|number,name:string,kind:string,description?:string}} AttackFile */
-    /** @typedef {{folder:string,files:AttackFile[],count:number}} AttackFileFolder */
-    /** @type {Record<string,string>} */
+    /** @type {Partial<Record<string, string>>} */
     const FILE_KIND = { poc: 'POC', exp: 'EXP', script: '脚本', wordlist: '字典', other: '其他' }
 
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function AttackFilesTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [folders, setFolders] = /** @type {[AttackFileFolder[],(value:AttackFileFolder[])=>void]} */ (React.useState([]))
+      const [folders, setFolders] = /** @type {RtStateTuple<RtAttackFolder[]>} */ (React.useState([]))
       const [err, setErr] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const collapse = useCollapse('files:' + eng)
@@ -6796,12 +6865,12 @@ if (_armTimes.size > 64) {
           setBusy(false)
           if (!r || r.ok === false) { setErr((r && r.error) || '读取失败'); return }
           setErr(null)
-          setFolders(r.items || [])
+          setFolders(/** @type {RtAttackFolder[]} */ (/** @type {unknown} */ (r.items || [])))
         }, (e) => { setBusy(false); setErr(String((e && e.message) || e)) })
       }
       React.useEffect(load, [eng, refreshKey])
 
-      /** @param {AttackFile} f */
+      /** @param {RtAttackFile} f */
       const openFile = (f) => {
         if (detail && detail.id === f.id) { setDetail(null); return }
         setDetail(null)
@@ -6820,7 +6889,7 @@ if (_armTimes.size > 64) {
             key: 'a' + f.id, className: 'rt-vrow', style: { gridTemplateColumns: '18px 1.2fr 60px 1.6fr', cursor: 'pointer' },
             role: 'button', tabIndex: 0,
             onClick: () => openFile(f),
-            onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFile(f) } },
+            onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFile(f) } },
           },
             h('span', { className: 'rt-sec-caret' }, detail && detail.id === f.id ? '▾' : '▸'),
             h('span', { className: 'rt-mono' }, f.name),
@@ -6842,7 +6911,7 @@ if (_armTimes.size > 64) {
         }, fileNodes.length ? fileNodes : h('div', { className: 'rt-atest-meta' }, '（空）')))
       }
 
-      const total = folders.reduce((n, f) => n + f.count, 0)
+      const total = folders.reduce(/** @param {number} n @param {{ count: number }} f */ (n, f) => n + f.count, 0)
       return h('div', { className: 'rt-main' },
         h('div', { className: 'rt-toolbar' },
           h('span', { style: { fontWeight: 600 } }, '攻击文件'),
@@ -6862,23 +6931,16 @@ if (_armTimes.size > 64) {
      * 命中就展开拿全文（可直接复制去用），没有就说明要去互联网找或自己搓，验证后回填。
      * 这里是**全局**的：不随靶标切换，一个靶标沉淀的通用 POC 后面所有靶标都能用。
      */
-    /** @type {Record<string,string>} */
+    /** @type {Partial<Record<string, string>>} */
     const POC_KIND_LABEL = { poc: 'POC', exp: 'EXP', script: '脚本', template: '模板', payload: '载荷' }
-    /** @type {Record<string,string>} */
+    /** @type {Partial<Record<string, string>>} */
     const POC_SOURCE_LABEL = { web: '互联网', self: '手搓', manual: '人工', 'nuclei-template': 'nuclei 模板', kb: '知识库' }
-    /** @typedef {{id:string|number,kind:string,source:string,title:string,cve?:string,component?:string,verified:number,hit_count?:number,category:string,versions?:string,language?:string,tags?:string,created_at?:string,engagement_name?:string,engagement_id?:string,asset_target?:string,found_by_agent?:string,source_url?:string,usage?:string,description?:string,verified_note?:string,used_on?:string,path?:string,content?:string}} KnowledgeItem */
-    /** @typedef {{code:string,n:number,hint?:string,verified?:number}} KnowledgeCategoryCount */
-    /** @typedef {{engagement:string,n:number}} KnowledgeEngagementCount */
-    /** @typedef {{severity?:string,category?:string,path:string,name:string}} KnowledgeTemplate */
-    /** @typedef {{dir?:string|null,total:number,matched?:number,offset?:number,items?:KnowledgeTemplate[],byCategory?:KnowledgeCategoryCount[]}} KnowledgeTemplates */
-    /** @typedef {{total:number,verified:number,reused:number,uncategorized?:number,byCategory?:KnowledgeCategoryCount[],byEngagement?:KnowledgeEngagementCount[]}} KnowledgeStats */
-    /** @typedef {{items?:KnowledgeItem[],stats?:KnowledgeStats,templates?:KnowledgeTemplates,dbPath?:string,root?:string}} KnowledgeData */
 
     /**
      * 知识库批量导入条：把本机 nuclei 模板库一次性收进知识库。
      * 只读模板、写 knowledge.db，不碰靶标库。
      */
-    /** @param {{onDone?:()=>void}} props */
+    /** @param {RtImportProps} props */
     function PocImportBar(props) {
       const [busy, setBusy] = React.useState(false)
       const [msg, setMsg] = React.useState(null)
@@ -6909,10 +6971,10 @@ if (_armTimes.size > 64) {
         msg ? h('span', { className: 'rt-tag' + (msg.err ? ' rt-tag-warn' : ' rt-tag-live'), title: msg.err || msg.ok }, msg.err || msg.ok) : null)
     }
 
-    /** @param {{refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function KnowledgeTab(props) {
       const refreshKey = props.refreshKey || 0
-      const [data, setData] = /** @type {[KnowledgeData|null,(value:KnowledgeData|null)=>void]} */ (React.useState(null))
+      const [data, setData] = React.useState(null)
       const [err, setErr] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const [msg, setMsg] = React.useState(null)
@@ -6924,12 +6986,12 @@ if (_armTimes.size > 64) {
       const [grouped, setGrouped] = React.useState(true)
       const [verifiedOnly, setVerifiedOnly] = React.useState(false)
       const [openId, setOpenId] = React.useState(null)
-      const [detail, setDetail] = /** @type {[KnowledgeItem|null,(value:KnowledgeItem|null)=>void]} */ (React.useState(null))
+      const [detail, setDetail] = React.useState(null)
       const [detailBusy, setDetailBusy] = React.useState(false)
       const [tplOffset, setTplOffset] = React.useState(0)
       const tplPageSize = 40
 
-      /** @param {{templateOffset?:number,q?:string,kind?:string,category?:string,engagement?:string,asset_target?:string,verified?:boolean}|undefined} [over] */
+      /** @param {Record<string, unknown>} [over] */
       const query = (over) => {
         const extra = over || {}
         const offset = Object.prototype.hasOwnProperty.call(extra, 'templateOffset') ? extra.templateOffset : 0
@@ -6954,7 +7016,7 @@ if (_armTimes.size > 64) {
       /* 首次进入与刷新键变化时拉全量（检索是显式动作，避免边打字边打接口） */
       React.useEffect(() => { query({ q: undefined, kind: undefined, category: undefined, engagement: undefined, asset_target: undefined, verified: undefined }) }, [refreshKey])
 
-      /** @param {string|number} id */
+      /** @param {string | number} id */
       const open = (id) => {
         if (openId === id) { setOpenId(null); setDetail(null); return }
         setOpenId(id); setDetail(null); setDetailBusy(true)
@@ -6970,7 +7032,7 @@ if (_armTimes.size > 64) {
       const copy = (text, label) => copyWithFeedback(text, label, (okFlag, message) => {
         setMsg(okFlag ? { ok: message } : { err: message })
       })
-      /** @param {KnowledgeItem} row */
+      /** @param {RtPocEntry} row */
       const useIt = (row) => {
         /* 必须校验 ok：以前 .then 里不判 ok === false，后端拒绝（如 POC 不存在）也提示"已记一次复用"。
            第 4 轮 P2：query() 一开头就 setMsg(null)，先提示再刷新会把提示自己冲掉 —— 改成先刷新、后提示。 */
@@ -6981,11 +7043,11 @@ if (_armTimes.size > 64) {
         }, (e) => setMsg({ err: String((e && e.message) || e) }))
       }
 
-      const stats = /** @type {KnowledgeStats} */ ((data && data.stats) || { total: 0, verified: 0, reused: 0, byKind: [], bySource: [] })
-      const items = (data && data.items) || []
-      const tpl = /** @type {KnowledgeTemplates} */ ((data && data.templates) || { dir: null, total: 0, matched: 0, offset: 0, items: [], byCategory: [] })
+      const stats = /** @type {RtPocStats} */ ((data && data.stats) || { total: 0, verified: 0, reused: 0, byKind: [], bySource: [] })
+      const items = /** @type {RtPocEntry[]} */ ((data && data.items) || [])
+      const tpl = /** @type {RtPocTemplates} */ ((data && data.templates) || { dir: null, total: 0, matched: 0, offset: 0, items: [], byCategory: [] })
       const tplByCat = new Map((tpl.byCategory || []).map((c) => [c.code, c.n || 0]))
-      /** @param {KnowledgeCategoryCount} c */
+      /** @param {RtPocCategory} c */
       const catShown = (c) => (c.n || 0) + (tplByCat.get(c.code) || 0)
       const tplItems = tpl.items || []
       const tplMatched = tpl.matched != null ? tpl.matched : tpl.total
@@ -6997,7 +7059,7 @@ if (_armTimes.size > 64) {
         query({ templateOffset: offset })
       }
 
-      /** @param {KnowledgeItem} x */
+      /** @param {RtPocEntry} x */
       const card = (x) => {
         const isOpen = openId === x.id
         const d = isOpen && detail && detail.id === x.id ? detail : null
@@ -7005,10 +7067,10 @@ if (_armTimes.size > 64) {
           h('div', {
             className: 'rt-kb-head', role: 'button', tabIndex: 0, 'aria-expanded': isOpen ? 'true' : 'false',
             onClick: () => open(x.id),
-            onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(x.id) } },
+            onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(x.id) } },
           },
             h('span', { className: 'rt-sec-caret' }, isOpen ? '▾' : '▸'),
-            h('span', { className: 'rt-kb-kind k-' + (x.kind || 'poc') }, POC_KIND_LABEL[x.kind] || x.kind || 'POC'),
+            h('span', { className: 'rt-kb-kind k-' + (x.kind || 'poc') }, POC_KIND_LABEL[/** @type {string} */ (x.kind)] || x.kind || 'POC'),
             h('span', { className: 'rt-kb-title' }, x.title),
             x.cve ? h('span', { className: 'rt-tag rt-tag-passive' }, x.cve) : null,
             x.component ? h('span', { className: 'rt-tag' }, x.component) : null,
@@ -7016,7 +7078,7 @@ if (_armTimes.size > 64) {
               ? h('span', { className: 'rt-tag rt-tag-live' }, '已验证')
               : h('span', { className: 'rt-tag rt-tag-warn' }, '未验证'),
             h('div', { className: 'rt-spacer' }),
-            h('span', { className: 'rt-tag' }, POC_SOURCE_LABEL[x.source] || x.source || '—'),
+            h('span', { className: 'rt-tag' }, POC_SOURCE_LABEL[/** @type {string} */ (x.source)] || x.source || '—'),
             x.hit_count ? h('span', { className: 'rt-tag' }, '复用 ' + x.hit_count) : null),
           /* 来源行：归类 · 影响版本 · 建立时间 · 来源靶标 · 发现资产 —— 一条知识"什么时候、
              在哪个单位的哪台资产上发现的"一眼可见 */
@@ -7042,7 +7104,7 @@ if (_armTimes.size > 64) {
                   h('div', { className: 'rt-kb-actions' },
                     h('button', { className: 'rt-btn', disabled: !d.content, onClick: () => copy(d.content || '', 'POC 正文') }, '复制正文'),
                     h('button', { className: 'rt-btn', onClick: () => useIt(x) }, '记一次复用'),
-                    d.source_url ? h('button', { className: 'rt-btn', onClick: () => copy(/** @type {string} */ (d.source_url), '来源链接') }, '复制来源') : null),
+                    d.source_url ? h('button', { className: 'rt-btn', onClick: () => copy(d.source_url, '来源链接') }, '复制来源') : null),
                   d.content
                     ? h('pre', { className: 'rt-rep-http' }, d.content.length > 12000 ? d.content.slice(0, 12000) + '\n…（已截断，完整内容见落盘文件）' : d.content)
                     : h('div', { className: 'rt-empty' }, '这条只有元数据，没有正文 —— 拿到正文后用 redteam_poc_update 补上'))
@@ -7084,25 +7146,25 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-kb-filter' },
           h('input', {
             className: 'rt-input', style: { flex: 1, minWidth: 140 }, placeholder: '搜 CVE / 组件 / 关键字（正文也会搜）',
-            value: q, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setQ(e.target.value),
-            onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') query() },
+            value: q, onChange: (/** @type {RtEvent} */ e) => setQ(e.target.value),
+            onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') query() },
           }),
-          h('select', { className: 'rt-input', style: { maxWidth: 120 }, value: category, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => { setCategory(e.target.value); query({ category: e.target.value || undefined }) } },
+          h('select', { className: 'rt-input', style: { maxWidth: 120 }, value: category, onChange: (/** @type {RtEvent} */ e) => { setCategory(e.target.value); query({ category: e.target.value || undefined }) } },
             h('option', { value: '' }, '全部归类'),
             POC_CAT_ORDER.map((k) => h('option', { key: k, value: k }, POC_CAT_NAME[k]))),
-          h('select', { className: 'rt-input', style: { maxWidth: 120 }, value: engagement, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => { setEngagement(e.target.value); query({ engagement: e.target.value || undefined }) } },
+          h('select', { className: 'rt-input', style: { maxWidth: 120 }, value: engagement, onChange: (/** @type {RtEvent} */ e) => { setEngagement(e.target.value); query({ engagement: e.target.value || undefined }) } },
             h('option', { value: '' }, '全部来源靶标'),
             (stats.byEngagement || []).map((e) => h('option', { key: e.engagement, value: e.engagement }, e.engagement + '（' + e.n + '）'))),
           h('input', {
             className: 'rt-input', style: { width: 120 }, placeholder: '发现资产筛选',
-            value: assetTarget, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setAssetTarget(e.target.value),
-            onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') query() },
+            value: assetTarget, onChange: (/** @type {RtEvent} */ e) => setAssetTarget(e.target.value),
+            onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') query() },
           }),
-          h('select', { className: 'rt-input', style: { maxWidth: 110 }, value: kind, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => { setKind(e.target.value); query({ kind: e.target.value || undefined }) } },
+          h('select', { className: 'rt-input', style: { maxWidth: 110 }, value: kind, onChange: (/** @type {RtEvent} */ e) => { setKind(e.target.value); query({ kind: e.target.value || undefined }) } },
             h('option', { value: '' }, '全部类型'),
             Object.keys(POC_KIND_LABEL).map((k) => h('option', { key: k, value: k }, POC_KIND_LABEL[k]))),
           h('label', { className: 'rt-kb-check' },
-            h('input', { type: 'checkbox', checked: verifiedOnly, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => { setVerifiedOnly(e.target.checked); query({ verified: e.target.checked || undefined }) } }),
+            h('input', { type: 'checkbox', checked: verifiedOnly, onChange: (/** @type {RtEvent} */ e) => { setVerifiedOnly(e.target.checked); query({ verified: e.target.checked || undefined }) } }),
             '只看已验证'),
           h('button', { className: 'rt-btn rt-btn-primary', onClick: () => query() }, '检索')),
         msg ? h('div', { className: msg.err ? 'rt-err' : 'rt-foot' }, msg.err || msg.ok) : null,
@@ -7120,21 +7182,18 @@ if (_armTimes.size > 64) {
           (() => {
             if (!grouped) return items.map(card)
             /* 分组渲染：按内置归类顺序，未知归类挂到末尾的「其它」 */
-            /** @type {Map<string,KnowledgeItem[]>} */
-            const buckets = new Map()
+            const buckets = /** @type {Map<string,RtPocEntry[]>} */ (new Map())
             for (const x of items) {
-              const code = POC_CAT_NAME[x.category] ? x.category : 'other'
-              if (!buckets.has(code)) {
-                buckets.set(code, [])
-              }
-              const bucket = /** @type {KnowledgeItem[]} */ (buckets.get(code))
+              const code = /** @type {string} */ (POC_CAT_NAME[/** @type {string} */ (x.category)] ? x.category : 'other')
+              if (!buckets.has(code)) buckets.set(code, [])
+              const bucket = /** @type {RtPocEntry[]} */ (buckets.get(code))
               bucket.push(x)
             }
             const order = POC_CAT_ORDER.filter((c) => buckets.has(c))
             for (const code of buckets.keys()) if (!order.includes(code)) order.push(code)
             const out = []
             for (const code of order) {
-              const list = /** @type {KnowledgeItem[]} */ (buckets.get(code))
+              const list = /** @type {RtPocEntry[]} */ (buckets.get(code))
               out.push(h('div', { key: 'g' + code, className: 'rt-kb-cat' },
                 h('span', { className: 'rt-kb-cat-name' }, POC_CAT_NAME[code] || code),
                 h('span', { className: 'rt-tag' }, list.length + ' 条'),
@@ -7196,21 +7255,17 @@ if (_armTimes.size > 64) {
      * 借鉴 Z3r0 的「系统配置」思路：路径与密钥进集中配置，不靠 bash/ps1。
      * 落盘 $DSH_HOME/redteam/config.json —— 用户填工具绝对路径或整包搜索目录。
      */
-    /** @typedef {{platform:string,toolkitDir:string,nucleiTemplatesDir:string,binDirsText:string,tools:Record<string,string>,env:Record<string,string>,notes:string}} EnvDraft */
-    /** @typedef {{id:string,label?:string,path?:string,source?:string,names?:string[]}} EnvToolInfo */
-    /** @typedef {{platform?:string,toolkitDir?:string,nucleiTemplatesDir?:string,binDirs?:string[],tools?:Record<string,string>,env?:Record<string,string>,notes?:string,envAdaptSkip?:boolean,path?:string}} EnvConfigView */
-    /** @typedef {{config?:EnvConfigView,runtime?:{effective?:string},adapt?:{kali?:boolean,ready?:boolean,reason?:string,message?:string},tools?:{items?:EnvToolInfo[]},toolkitDir?:string,nucleiTemplatesDir?:string,hint?:string,egress?:{http_proxy?:string,https_proxy?:string,all_proxy?:string,no_proxy?:string,note?:string}}} EnvResponse */
-    /** @param {{refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function EnvTab(props) {
       const refreshKey = props.refreshKey || 0
-      const [data, setData] = /** @type {[EnvResponse|null,(value:EnvResponse|null)=>void]} */ (React.useState(null))
-      const [draft, setDraft] = /** @type {[EnvDraft|null,(value:EnvDraft|null|((current:EnvDraft|null)=>EnvDraft|null))=>void]} */ (React.useState(null))
+      const [data, setData] = React.useState(null)
+      const [draft, setDraft] = React.useState(null)
       const [err, setErr] = React.useState(null)
       const [msg, setMsg] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const [folderPath, setFolderPath] = React.useState('')
 
-      /** @param {EnvResponse} r */
+      /** @param {{config?:RtPlatformConfig}|null} r */
       const applyDraftFrom = (r) => {
         const c = (r && r.config) || {}
         setDraft({
@@ -7287,13 +7342,13 @@ if (_armTimes.size > 64) {
       }
 
       /** @param {string} id @param {string} value */
-      const setTool = (id, value) => setDraft((d) => d ? Object.assign({}, d, { tools: Object.assign({}, d.tools, { [id]: value }) }) : d)
+      const setTool = (id, value) => setDraft(/** @param {RtEnvDraft|null} d */ (d) => d ? Object.assign({}, d, { tools: Object.assign({}, d.tools, { [id]: value }) }) : d)
       /** @param {string} key @param {string} value */
-      const setEnv = (key, value) => setDraft((d) => d ? Object.assign({}, d, { env: Object.assign({}, d.env, { [key]: value }) }) : d)
+      const setEnv = (key, value) => setDraft(/** @param {RtEnvDraft|null} d */ (d) => d ? Object.assign({}, d, { env: Object.assign({}, d.env, { [key]: value }) }) : d)
 
       const runtime = (data && data.runtime) || {}
       const adapt = (data && data.adapt) || {}
-      const tools = (data && data.tools && data.tools.items) || []
+      const tools = /** @type {RtEnvTool[]} */ ((data && data.tools && data.tools.items) || [])
       const found = tools.filter((t) => t.path).length
       const defaultToolkit = (data && data.toolkitDir) || '$DSH_HOME/redteam/toolkit'
       const defaultNuclei = (data && data.nucleiTemplatesDir) || (defaultToolkit + '/nuclei-templates')
@@ -7324,8 +7379,8 @@ if (_armTimes.size > 64) {
               className: 'rt-input', style: { flex: 1 },
               placeholder: '例如 D:\\pentest-tools 或 /opt/toolkit',
               value: folderPath,
-              onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setFolderPath(e.target.value),
-              onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') assignFolder() },
+              onChange: (/** @type {RtEvent} */ e) => setFolderPath(e.target.value),
+              onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') assignFolder() },
             }),
             h('button', {
               className: 'rt-btn rt-btn-primary', disabled: busy,
@@ -7347,7 +7402,7 @@ if (_armTimes.size > 64) {
                 h('select', {
                   className: 'rt-input', style: { display: 'block', width: '100%', marginTop: 4 },
                   value: draft.platform,
-                  onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setDraft(Object.assign({}, draft, { platform: e.target.value })),
+                  onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { platform: e.target.value })),
                 },
                   h('option', { value: 'auto' }, 'auto（跟随本机，默认）'),
                   h('option', { value: 'windows' }, 'windows'),
@@ -7357,21 +7412,21 @@ if (_armTimes.size > 64) {
                   className: 'rt-input', style: { display: 'block', width: '100%', marginTop: 4 },
                   placeholder: '默认：' + defaultToolkit,
                   value: draft.toolkitDir,
-                  onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setDraft(Object.assign({}, draft, { toolkitDir: e.target.value })),
+                  onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { toolkitDir: e.target.value })),
                 })),
               h('label', { style: { fontSize: 12 } }, 'nuclei 模板目录（留空＝自动：toolkit/nuclei-templates）',
                 h('input', {
                   className: 'rt-input', style: { display: 'block', width: '100%', marginTop: 4 },
                   placeholder: '默认：' + defaultNuclei,
                   value: draft.nucleiTemplatesDir,
-                  onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setDraft(Object.assign({}, draft, { nucleiTemplatesDir: e.target.value })),
+                  onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { nucleiTemplatesDir: e.target.value })),
                 })),
               h('label', { style: { fontSize: 12 } }, '工具搜索目录 binDirs（留空＝只搜 toolkit + PATH；每行一个）',
                 h('textarea', {
                   className: 'rt-input', rows: 4, style: { display: 'block', width: '100%', marginTop: 4, fontFamily: 'var(--dsw-font-mono, monospace)' },
                   placeholder: '可选。例如：' + String.fromCharCode(10) + 'D:\\tools' + String.fromCharCode(10) + 'D:\\pentest-bin',
                   value: draft.binDirsText,
-                  onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setDraft(Object.assign({}, draft, { binDirsText: e.target.value })),
+                  onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { binDirsText: e.target.value })),
                 })))),
           h('div', { className: 'rt-card' },
             h('h4', null, '密钥与 VPS（留空＝不覆盖；进程环境变量优先）'),
@@ -7382,7 +7437,7 @@ if (_armTimes.size > 64) {
                   type: k === 'FOFA_KEY' ? 'password' : 'text',
                   placeholder: k === 'REDTEAM_VPS_KEY' ? '留空；需要时填私钥绝对路径' : (k === 'REDTEAM_VPS_HOST' ? '留空；需要时填 user@host' : '留空；测绘时再填'),
                   value: (draft.env && draft.env[k]) || '',
-                  onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setEnv(k, e.target.value),
+                  onChange: (/** @type {RtEvent} */ e) => setEnv(k, e.target.value),
                 }))))),
           h('div', { className: 'rt-card' },
             h('h4', null, '工具可执行文件（留空＝自动查找）'),
@@ -7398,7 +7453,7 @@ if (_armTimes.size > 64) {
                 className: 'rt-input', style: { width: '100%' },
                 placeholder: '留空自动找：' + (t.names || []).slice(0, 3).join(' / '),
                 value: (draft.tools && draft.tools[t.id]) || '',
-                onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setTool(t.id, e.target.value),
+                onChange: (/** @type {RtEvent} */ e) => setTool(t.id, e.target.value),
               }),
               t.path ? h('div', { className: 'rt-mono', style: { fontSize: 10.5, marginTop: 2, opacity: 0.8 } }, t.path) : null))),
           h('div', { className: 'rt-card' },
@@ -7407,7 +7462,7 @@ if (_armTimes.size > 64) {
               className: 'rt-input', rows: 3, style: { width: '100%' },
               placeholder: '可选。例如：工具来自某某绿色包',
               value: draft.notes,
-              onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setDraft(Object.assign({}, draft, { notes: e.target.value })),
+              onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { notes: e.target.value })),
             })),
           h('div', { className: 'rt-foot' },
             h('span', null,
@@ -7416,9 +7471,7 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 得分目标 */
-    /** @typedef {{id:string|number,target?:string,asset_ip?:string,evidence?:string,recorded_at?:string,self_created?:boolean,capped?:boolean,capped_reason?:string,service?:string,shot_count?:number}} ScoreHit */
-    /** @typedef {{id:string|number,name:string,category?:string,points:number,description?:string,enabled:boolean,builtin?:boolean,src?:number|null,cap?:number,rule?:string,tier?:string,scope_label?:string,counted:number,capped:number,cap_used:number|null,earned:number,hits:ScoreHit[],self_created?:number,service_summary?:string,shots?:unknown[],shot_total?:number}} ScorePoint */
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function ScoreTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -7444,7 +7497,7 @@ if (_armTimes.size > 64) {
       /* builtin 要一路带到表单：内置得分点的分值/名称/口径由《得分规则》锁定，
          界面必须把输入框置灰并说明原因 —— 以前是「能改、提示已保存、刷新后变回去」，
          用户以为是 bug。 */
-      /** @param {ScorePoint} p */
+      /** @param {RtScorePoint} p */
       const startEdit = (p) => setForm({
         id: p.id, name: p.name, category: p.category || '', points: p.points,
         description: p.description || '', enabled: p.enabled, builtin: p.builtin === true,
@@ -7452,7 +7505,7 @@ if (_armTimes.size > 64) {
       })
       const startNew = () => { setForm({ name: '', category: '', points: 10, description: '', enabled: true, builtin: false }); setMsg(null) }
       /** @param {string} k @param {unknown} v */
-      const setField = (k, v) => setForm((/** @type {Record<string,unknown>|null} */ f) => Object.assign({}, f, { [k]: v }))
+      const setField = (k, v) => setForm(/** @param {Partial<RtScorePoint>|null} f */ (f) => Object.assign({}, f, { [k]: v }))
 
       const save = () => {
         if (!form || !form.name) { setMsg({ err: '名称不能为空' }); return }
@@ -7495,13 +7548,13 @@ if (_armTimes.size > 64) {
 
       /* 第 4 轮 P2：兜底对象以前没有 countedHits，数据没回来时面板上会印出 "命中 undefined 次"。 */
       const summary = (data && data.summary) || { achievedPoints: 0, pointCount: 0, hitPointCount: 0, hitCount: 0, countedHits: 0, selfCreatedHits: 0, serviceCappedHits: 0 }
-      const items = (data && data.items) || []
+      const items = /** @type {RtScorePoint[]} */ ((data && data.items) || [])
 
       /* 按合并版的 8 个类别分组渲染（后端 ruleGroups 已排好序、组内按分值升序）。
          兼容：后端没给 ruleGroups（老 host）时退回平铺。 */
-      const groups = (data && data.ruleGroups && data.ruleGroups.length)
+      const groups = /** @type {RtScoreGroup[]} */ ((data && data.ruleGroups && data.ruleGroups.length)
         ? data.ruleGroups
-        : [{ key: 'all', name: '', capSum: 0, points: 0, counted: 0, tiers: items }]
+        : [{ key: 'all', name: '', capSum: 0, points: 0, counted: 0, tiers: items }])
       const rows = []
       for (const g of groups) {
         if (g.name) {
@@ -7521,7 +7574,7 @@ if (_armTimes.size > 64) {
         rows.push(h('div', {
           key: 'sp' + p.id, className: 'rt-score-row', role: 'button', tabIndex: 0,
           onClick: () => setOpenId(open ? null : p.id),
-          onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : p.id) } },
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : p.id) } },
         },
           h('span', { className: 'rt-sec-caret' }, open ? '▾' : '▸'),
           h('span', null, h('span', {
@@ -7544,7 +7597,7 @@ if (_armTimes.size > 64) {
             : h('span', { style: { color: 'var(--dsw-alias-label-secondary)' } }, '—'))))
         if (!open) continue
         /* 命中记录：一行一条 —— 第一行给"序号 + 资产 + 时间 + 复制"，内容另起一行自适应换行 */
-        const hitNodes = p.hits.map((/** @type {ScoreHit} */ hh, /** @type {number} */ hi) => h('div', {
+        const hitNodes = p.hits.map((hh, hi) => h('div', {
           key: 'h' + hh.id,
           className: 'rt-hit-row' + (hh.self_created ? ' self-created' : '') + (hh.capped ? ' service-capped' : ''),
         },
@@ -7561,7 +7614,7 @@ if (_armTimes.size > 64) {
           h('span', { className: 'rt-hit-time' }, fmt(hh.recorded_at)),
           h('button', {
             className: 'rt-btn', style: { padding: '0 5px', fontSize: 10.5 },
-            onClick: (/** @type {MouseEvent} */ e) => {
+            onClick: (/** @type {RtEvent} */ e) => {
               e.stopPropagation()
               copyText((hh.asset_ip || hh.target || '') + '  ' + (hh.evidence || ''))
             },
@@ -7593,7 +7646,7 @@ if (_armTimes.size > 64) {
                 h('span', { style: { color: 'var(--dsw-alias-label-secondary)' } },
                   '还没有 —— 拿下成果后用 redteam_score_hit 记分：写明目标资产 + 拿到的账号密码/权限')),
           h('div', { className: 'rt-actions' },
-            h('button', { className: 'rt-btn', onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); startEdit(p) } }, '编辑')))))
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); startEdit(p) } }, '编辑')))))
         }
       }
 
@@ -7644,13 +7697,13 @@ if (_armTimes.size > 64) {
               className: 'rt-input', placeholder: '名称（必填）', value: form.name,
               readOnly: form.builtin === true,
               title: form.builtin ? '内置得分点的名称由规则锁定' : '',
-              onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setField('name', e.target.value),
+              onChange: (/** @type {RtEvent} */ e) => setField('name', e.target.value),
             }),
             h('input', {
               className: 'rt-input', placeholder: '分类，如 账号权限', value: form.category,
               readOnly: form.builtin === true,
               title: form.builtin ? '内置得分点的分类由规则锁定（决定它属于面板哪一组）' : '',
-              onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setField('category', e.target.value),
+              onChange: (/** @type {RtEvent} */ e) => setField('category', e.target.value),
             }),
             h('input', {
               className: 'rt-input', type: 'number', placeholder: '单次分值',
@@ -7658,9 +7711,9 @@ if (_armTimes.size > 64) {
               title: form.builtin
                 ? '内置得分点的分值由《得分规则》锁定，不能在这里改'
                 : '这一类的单次分值；每命中一次就按这个分值累加（受该条规则上限约束）',
-              value: form.points, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setField('points', Number(e.target.value)),
+              value: form.points, onChange: (/** @type {RtEvent} */ e) => setField('points', Number(e.target.value)),
             }),
-            h('select', { className: 'rt-input', value: form.enabled ? '1' : '0', onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setField('enabled', e.target.value === '1') },
+            h('select', { className: 'rt-input', value: form.enabled ? '1' : '0', onChange: (/** @type {RtEvent} */ e) => setField('enabled', e.target.value === '1') },
               h('option', { value: '1' }, '启用'),
               h('option', { value: '0' }, '停用'))),
           h('input', {
@@ -7668,7 +7721,7 @@ if (_armTimes.size > 64) {
             placeholder: '得分条件说明', value: form.description,
             readOnly: form.builtin === true,
             title: form.builtin ? '内置得分点的条款正文由规则锁定' : '',
-            onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setField('description', e.target.value),
+            onChange: (/** @type {RtEvent} */ e) => setField('description', e.target.value),
           }),
           h('div', { className: 'rt-actions' },
             h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: save }, '保存'),
@@ -7695,7 +7748,7 @@ if (_armTimes.size > 64) {
      * 只记录用户显式点过的键；没点过的用调用方给的默认值。
      */
     const COLLAPSE_KEY = 'rt-collapse:'
-    /** @param {string} prefix @returns {Record<string,boolean>} */
+    /** @param {string} prefix */
     const collapseLoad = (prefix) => {
       try {
         const raw = window.localStorage.getItem(COLLAPSE_KEY + prefix)
@@ -7703,7 +7756,7 @@ if (_armTimes.size > 64) {
         return parsed && typeof parsed === 'object' ? parsed : {}
       } catch (e) { return {} }
     }
-    /** @param {string} prefix @param {Record<string,boolean>} value */
+    /** @param {string} prefix @param {Record<string, boolean>} value */
     const collapseSave = (prefix, value) => {
       try { window.localStorage.setItem(COLLAPSE_KEY + prefix, JSON.stringify(value)) } catch (e) { /* 隐私模式等 */ }
     }
@@ -7713,14 +7766,14 @@ if (_armTimes.size > 64) {
     function useCollapse(prefix) {
       const [state, setState] = React.useState(() => collapseLoad(prefix))
       React.useEffect(() => { setState(collapseLoad(prefix)) }, [prefix])
-      /** @param {Record<string,boolean>} next */
+      /** @param {Record<string, boolean>} next */
       const write = (next) => { collapseSave(prefix, next); setState(next) }
-      /** @param {string} key @param {boolean} [defaultOpen] @returns {boolean} */
+      /** @param {string} key @param {boolean} defaultOpen */
       const isOpen = (key, defaultOpen) => {
         const v = state[key]
         return v === undefined ? defaultOpen !== false : v === true
       }
-      /** @param {string} key @param {boolean} [defaultOpen] @returns {(e?:{stopPropagation?:()=>void})=>void} */
+      /** @param {string} key @param {boolean} defaultOpen @returns {(e?: RtEvent) => void} */
       const toggle = (key, defaultOpen) => (e) => {
         if (e && e.stopPropagation) e.stopPropagation()
         write(Object.assign({}, state, { [key]: !isOpen(key, defaultOpen) }))
@@ -7738,7 +7791,7 @@ if (_armTimes.size > 64) {
      * 统一折叠头（L1）：▾ 固定在最左、标题加粗、计数紧跟、右侧放时间或操作，
      * 内容缩进 12px 并带一条竖引导线。always=true 表示"常显"（不可折叠）。
      */
-    /** @param {{always?:boolean,open?:boolean,tone?:string,onToggle?:(e?:unknown)=>void,title?:string,count?:string|number|null,sub?:string,right?:unknown,children?:unknown}} props */
+    /** @param {RtSectionProps} props */
     function Section(props) {
       const always = props.always === true
       const open = always || props.open === true
@@ -7748,7 +7801,7 @@ if (_armTimes.size > 64) {
         tabIndex: always ? undefined : 0,
         'aria-expanded': always ? undefined : (open ? 'true' : 'false'),
         onClick: always ? undefined : props.onToggle,
-        onKeyDown: always ? undefined : (/** @type {KeyboardEvent} */ e) => {
+        onKeyDown: always ? undefined : (/** @type {RtEvent} */ e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (props.onToggle) props.onToggle(e) }
         },
       },
@@ -7762,7 +7815,7 @@ if (_armTimes.size > 64) {
     }
 
     /** 长文本折叠（L3）：固定预览高度 + 渐隐 + 展开/复制。 */
-    /** @param {{text?:unknown,label?:string}} props */
+    /** @param {RtClipProps} props */
     function Clip(props) {
       const [open, setOpen] = React.useState(false)
       const text = String(props.text === undefined || props.text === null ? '' : props.text)
@@ -7773,17 +7826,17 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-spacer' }),
           h('button', {
             className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-            onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); copyText(text) },
+            onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); copyText(text) },
           }, '复制'),
           h('button', {
             className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-            onClick: (/** @type {MouseEvent} */ e) => { e.stopPropagation(); setOpen((/** @type {boolean} */ v) => !v) },
+            onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setOpen((/** @type {boolean} */ v) => !v) },
           }, open ? '收起' : '展开')),
         h('div', { className: 'rt-clip-body' }, text))
     }
 
     /* ---------------------------------------------------------- 当前测试（实时） */
-    /** @type {Record<string,string>} */
+    /** @type {Partial<Record<string, string>>} */
     const TEST_STATUS_LABEL = {
       untested: '未测试', testing: '测试中', tested: '已测试',
       blocked: '被封禁', abandoned: '已放弃', no_surface: '无攻击面',
@@ -7793,7 +7846,7 @@ if (_armTimes.size > 64) {
      * 当前测试页：agent 正在打哪台、打到哪一步、还有什么在排队。
      * 5 秒轮询自动刷新；三个区块可折叠，其中「正在测」始终完整展开。
      */
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function TestingTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -7836,13 +7889,13 @@ if (_armTimes.size > 64) {
         return () => clearInterval(timer)
       }, [eng, auto, refreshKey])
 
-      const testing = (data && data.testing) || []
-      const recent = (data && data.recent) || []
-      const queue = (data && data.queue) || []
+      const testing = /** @type {RtTestAsset[]} */ ((data && data.testing) || [])
+      const recent = /** @type {RtTestAsset[]} */ ((data && data.recent) || [])
+      const queue = /** @type {RtTestAsset[]} */ ((data && data.queue) || [])
       const stats = (data && data.stats) || {}
 
       /* 一台资产一张卡：一眼看清"打的是谁、打到哪、拿到什么" */
-      /** @param {{id:string|number,scope?:string,segment_cidr?:string,open_ports?:number,vulns?:number,webshells?:number,tunnels?:number,priority?:string,blocked_count?:number,test_notes?:string,ip:string,test_status:string,test_updated_at?:string,test_updated_by?:string,test_surface?:string,potential?:string}} a @param {boolean} past */
+      /** @param {RtTestAsset} a @param {boolean} past */
       const card = (a, past) => {
         const chips = []
         chips.push(h('span', { key: 'sc', className: 'rt-scope rt-scope-' + (a.scope === 'internal' ? 'internal' : 'external') },
@@ -7861,7 +7914,7 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-atest-head' },
             past ? null : h('span', { className: 'rt-live-dot' }),
             h('span', { className: 'rt-atest-ip' }, a.ip),
-            h('span', { className: 'rt-tag ' + (a.test_status === 'testing' ? 'rt-tag-live' : '') }, TEST_STATUS_LABEL[a.test_status] || a.test_status),
+            h('span', { className: 'rt-tag ' + (a.test_status === 'testing' ? 'rt-tag-live' : '') }, TEST_STATUS_LABEL[/** @type {string} */ (a.test_status)] || a.test_status),
             h('div', { className: 'rt-spacer' }),
             h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
               fmt(a.test_updated_at) + (a.test_updated_by ? ' · ' + a.test_updated_by : ''))),
@@ -7872,7 +7925,7 @@ if (_armTimes.size > 64) {
       }
 
 
-      /** @param {string} label @param {unknown} value @param {string} tone */
+      /** @param {string} label @param {number | undefined} value @param {string} tone */
       const concl = (label, value, tone) => h('span', { key: label, className: 'rt-concl-i', style: { cursor: 'default' } },
         h('b', null, String(value || 0)), h('span', null, label))
       const conclusion = h('div', { className: 'rt-concl' },
@@ -7906,7 +7959,7 @@ if (_armTimes.size > 64) {
         open: collapse.isOpen('testing:' + eng, true),
         onToggle: collapse.toggle('testing:' + eng, true),
       }, testing.length
-        ? testing.map((/** @type {Parameters<typeof card>[0]} */ a) => card(a, false))
+        ? testing.map((a) => card(a, false))
         : h('div', { className: 'rt-atest-meta', style: { paddingBottom: 4 } }, '当前没有资产处于「测试中」')))
 
       /* 最近动过（默认折叠，可记忆） */
@@ -7915,7 +7968,7 @@ if (_armTimes.size > 64) {
         sub: '已测过的资产',
         open: collapse.isOpen('recent:' + eng, false),
         onToggle: collapse.toggle('recent:' + eng, false),
-      }, recent.length ? recent.map((/** @type {Parameters<typeof card>[0]} */ a) => card(a, true)) : h('div', { className: 'rt-atest-meta' }, '暂无')))
+      }, recent.length ? recent.map((a) => card(a, true)) : h('div', { className: 'rt-atest-meta' }, '暂无')))
 
       /* 待测队列（默认折叠，可记忆） */
       body.push(h(Section, {
@@ -7925,7 +7978,7 @@ if (_armTimes.size > 64) {
         open: collapse.isOpen('queue:' + eng, false),
         onToggle: collapse.toggle('queue:' + eng, false),
       }, queue.length
-        ? queue.map((/** @type {Parameters<typeof card>[0]} */ a) => card(a, true)).concat([
+        ? queue.map((a) => card(a, true)).concat([
             h('div', { key: 'queueHint', className: 'rt-atest-meta', style: { paddingTop: 4 } },
               '完整清单（含筛选与排序）见「资产测绘」页')])
         : h('div', { className: 'rt-atest-meta' }, '没有待测资产')))
@@ -7939,13 +7992,11 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 会话与入口（WebShell / 隧道） */
-    /** @typedef {{id:string|number,status:string,url:string,shell_type?:string,privilege?:string,pass_key?:string,asset_ip?:string,secret_ref?:string,last_check?:string,latency_ms?:number|null,check_note?:string,note?:string}} SessionWebshell */
-    /** @typedef {{id:string|number,status:string,listen?:string,kind?:string,legit?:boolean,entry_kind_label?:string,entry_kind?:string,reach?:string,asset_ip?:string,last_check?:string,latency_ms?:number|null,check_note?:string,note?:string,entry?:string,command?:string}} SessionTunnel */
     /**
      * 打内网最容易出的问题：拿到 WebShell 或隧道之后忘了登记，过一会儿就"忘了还有入口可用"。
      * 这个页签把事实库里的 WebShell 与隧道集中展示，带连通状态，并可一键让 host 侧实测。
      */
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function SessionTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -7970,8 +8021,8 @@ if (_armTimes.size > 64) {
         api({ op: 'probeSessions', engagement: eng, timeoutMs: 6000 }).then((r) => {
           setBusy(false)
           if (!r || r.ok === false) { setMsg({ err: (r && r.error) || '检测失败' }); load(); return }
-          const on = (/** @type {SessionWebshell[]} */ (r.webshells || [])).filter((x) => x.status === 'online').length
-          const act = (/** @type {SessionTunnel[]} */ (r.tunnels || [])).filter((x) => x.status === 'active').length
+          const on = (r.webshells || []).filter((x) => x.status === 'online').length
+          const act = (r.tunnels || []).filter((x) => x.status === 'active').length
           /* 后端已改成并发探测，耗时基本等于最慢一条；把实际用时也报出来，
              免得再有人以为「点了没反应」。 */
           const took = Number(r.elapsedMs)
@@ -7989,13 +8040,13 @@ if (_armTimes.size > 64) {
         setTimeout(() => setCopied((/** @type {string|null} */ c) => (c === key ? null : c)), 1500)
       })
 
-      /** @param {SessionTunnel} t @param {string} status */
+      /** @param {RtSessionTunnel} t @param {string} status */
       const markTunnel = (t, status) => {
         setMsg(null)
         api({ op: 'updateTunnel', engagement: eng, id: t.id, patch: { status: status, check_note: '界面手动标记' } })
           .then(() => load(), (e) => setMsg({ err: String((e && e.message) || e) }))
       }
-      /** @param {SessionWebshell} w @param {string} status */
+      /** @param {RtSessionShell} w @param {string} status */
       const markShell = (w, status) => {
         setMsg(null)
         api({ op: 'updateWebshell', engagement: eng, id: w.id, patch: { status: status, check_note: '界面手动标记' } })
@@ -8004,19 +8055,17 @@ if (_armTimes.size > 64) {
 
       const sessCollapse = useCollapse('sessions:' + eng)
       const totals = (data && data.totals) || {}
-      /** @type {SessionWebshell[]} */
-      const shells = (data && data.webshells) || []
-      /** @type {SessionTunnel[]} */
-      const tunnels = (data && data.tunnels) || []
-      /** @param {string} s */
+      const shells = /** @type {RtSessionShell[]} */ ((data && data.webshells) || [])
+      const tunnels = /** @type {RtSessionTunnel[]} */ ((data && data.tunnels) || [])
+      /** @param {string | undefined} s */
       const statusDot = (s) => h('span', { className: s === 'online' || s === 'active' ? 'rt-dot-on' : (s === 'unknown' || !s ? 'rt-dot-unk' : 'rt-dot-off') })
       /* 卡片里统一用「标签 + 值」两列，长文本自动换行 —— 比一行点分隔好扫读 */
-      /** @param {string} label @param {unknown} value */
+      /** @param {string} label @param {string | number | null | undefined} value */
       const fact = (label, value) => h('div', { className: 'rt-sess-fact' }, h('b', null, label), h('span', null, value))
       /* 交付要求：马必须是冰蝎/哥斯拉加密马（用户才连得上），内网必须走 suo5 隧道 */
-      /** @param {string|undefined} t */
+      /** @param {unknown} t */
       const isEncryptedShell = (t) => /behinder|godzilla|冰蝎|哥斯拉/i.test(String(t || ''))
-      /** @param {string|undefined} t */
+      /** @param {unknown} t */
       const isSuo5 = (t) => /suo5/i.test(String(t || ''))
       /* 提示条：只留一句结论 + 可展开的做法（原来是把三段长解释平铺，正文全被淹掉） */
       /** @param {string} key @param {string} title @param {string} detail */
@@ -8173,32 +8222,34 @@ if (_armTimes.size > 64) {
      * 单个页签渲染出错时只降级该页签，不拖垮整个面板：面板与侧栏按钮保持可用，
      * 用户可一键回到资产测绘。（此前面板整块消失、按钮点不开就是缺了这层保护。）
      */
-    /** @extends {React.Component<{children?:unknown},{error:Error|null}>} */
     class RtBoundary extends React.Component {
-      /** @param {{children?:unknown}} props */
+      /** @param {RtBoundaryProps} props */
       constructor(props) {
         super(props)
-        this.state = /** @type {{error:Error|null}} */ ({ error: null })
+        this.state = { error: null }
       }
-      /** @param {Error} error */
+      /** @param {unknown} error */
       static getDerivedStateFromError(error) {
         return { error: error }
       }
-      /** @param {Error} error */
+      /** @param {unknown} error */
       componentDidCatch(error) {
         try { console.error('[redteam-ui] 页面渲染出错:', error) } catch (e) { /* ignore */ }
       }
       render() {
-        if (this.state.error) {
-          const msg = this.state.error && this.state.error.message ? this.state.error.message : String(this.state.error)
+        const boundary = /** @type {RtBoundary & {state:{error:unknown|null},props:RtBoundaryProps,setState:(next:{error:null})=>void}} */ (/** @type {unknown} */ (this))
+        if (boundary.state.error) {
+          const error = boundary.state.error
+          const errShape = /** @type {{message?:unknown}} */ (error)
+          const msg = errShape && errShape.message ? errShape.message : String(error)
           return h('div', { className: 'rt-pane' },
             h('div', { className: 'rt-err' }, '该页面渲染出错：' + msg),
             h('button', {
               className: 'rt-btn',
-              onClick: () => { this.setState({ error: null }); setUI({ tab: 'assets' }) },
+              onClick: () => { boundary.setState({ error: null }); setUI({ tab: 'assets' }) },
             }, '回到资产测绘'))
         }
-        return this.props.children
+        return boundary.props.children
       }
     }
 
@@ -8206,14 +8257,12 @@ if (_armTimes.size > 64) {
      * 智能体页签：并发名额（最多 3 个）+ 六个角色与它们的提示词。
      * 主会话派活前先看这里的名额，用户也能一眼看到"现在还能拉起几个智能体"。
      */
-    /** @typedef {{id:string|number,title:string,status:string,role:string,open_children?:number,event_count?:number,updated_at?:string,assigned_session_id?:string,blocker?:string,result_summary?:string}} CoordinationTask */
-    /** @typedef {{id:string|number,event_type:string,created_at?:string,from_status?:string,to_status?:string,actor?:string,session_id?:string,details?:string}} CoordinationEvent */
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function CoordinationTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
       const [data, setData] = React.useState(null)
-      const [events, setEvents] = React.useState(/** @type {CoordinationEvent[]} */ ([]))
+      const [events, setEvents] = /** @type {RtStateTuple<RtCoordEvent[]>} */ (React.useState([]))
       const [selected, setSelected] = React.useState(null)
       const [status, setStatus] = React.useState('')
       const [role, setRole] = React.useState('')
@@ -8226,7 +8275,6 @@ if (_armTimes.size > 64) {
           .then((r) => {
             if (!r || r.ok === false) throw new Error((r && r.error) || '任务读取失败')
             setData(r); setErr('')
-            /** @type {CoordinationTask[]} */
             const rows = r.tasks || []
             if (selected && !rows.some((x) => Number(x.id) === Number(selected))) setSelected(rows.length ? rows[0].id : null)
             if (!selected && rows.length) setSelected(rows[0].id)
@@ -8236,26 +8284,25 @@ if (_armTimes.size > 64) {
       React.useEffect(() => {
         if (!eng || !selected) { setEvents([]); return }
         api({ op: 'coordinationTaskEvents', engagement: eng, id: selected, limit: 200 })
-          .then((r) => setEvents(r && r.ok !== false ? (r.events || []) : []))
+          .then((r) => setEvents(r && r.ok !== false ? /** @type {RtCoordEvent[]} */ (r.events || []) : []))
           .catch(() => setEvents([]))
       }, [eng, selected, refreshKey])
-      const counts = (data && data.counts) || {}
-      /** @type {CoordinationTask[]} */
-      const rows = (data && data.tasks) || []
+      const counts = /** @type {Record<string,number>} */ ((data && data.counts) || {})
+      const rows = /** @type {RtCoordTask[]} */ ((data && data.tasks) || [])
       const active = rows.find((x) => Number(x.id) === Number(selected))
-      /** @type {Record<string,string>} */
+      /** @type {Partial<Record<string, string>>} */
       const labels = { planned:'待分配', assigned:'已分配', running:'执行中', blocked:'阻塞', completed:'已完成', failed:'失败', cancelled:'已取消' }
       return h('div', { className: 'rt-main' },
         h('div', { className: 'rt-toolbar' },
           h('b', null, '任务协作中心'), h('span', { className: 'rt-tag' }, '共 ' + ((data && data.total) || 0) + ' 项'),
-          h('select', { className:'rt-input', value:status, onChange:(/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e)=>setStatus(e.target.value) },
+          h('select', { className:'rt-input', value:status, onChange:(/** @type {RtEvent} */ e)=>setStatus(e.target.value) },
             h('option',{value:''},'全部状态'), Object.keys(labels).map((k)=>h('option',{key:k,value:k},labels[k]))),
-          h('select', { className:'rt-input', value:role, onChange:(/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e)=>setRole(e.target.value) },
+          h('select', { className:'rt-input', value:role, onChange:(/** @type {RtEvent} */ e)=>setRole(e.target.value) },
             h('option',{value:''},'全部角色'), ['plan','recon','assess','vuln-scan','report'].map((k)=>h('option',{key:k,value:k},k))),
           h('div',{className:'rt-spacer'}), h('button',{className:'rt-btn',disabled:busy,onClick:load},busy?'读取中…':'刷新')),
         err ? h('div',{className:'rt-err'},err) : null,
         h('div',{className:'rt-stage-grid'},
-          (/** @type {Array<[string,string]>} */ ([['planned','待分配'],['assigned','已分配'],['running','执行中'],['blocked','阻塞'],['completed','已完成'],['failed','失败/取消']])).map(([k,l])=>h('div',{className:'rt-stage-metric',key:k},h('b',null,k==='failed'?(Number(counts.failed||0)+Number(counts.cancelled||0)):Number(counts[k]||0)),h('span',null,l)))),
+          [['planned','待分配'],['assigned','已分配'],['running','执行中'],['blocked','阻塞'],['completed','已完成'],['failed','失败/取消']].map(([k,l])=>h('div',{className:'rt-stage-metric',key:k},h('b',null,k==='failed'?(Number(counts.failed||0)+Number(counts.cancelled||0)):Number(counts[k]||0)),h('span',null,l)))),
         h('div',{className:'rt-stage-list'}, rows.length ? rows.map((t)=>h('div',{key:t.id,className:'rt-stage-task',style:{outline:Number(selected)===Number(t.id)?'1px solid var(--dsw-alias-brand-primary)':undefined},onClick:()=>setSelected(t.id)},
           h('div',{className:'rt-stage-task-head'},h('span',{className:'rt-tag'},'#'+t.id),h('span',{className:'rt-stage-task-title'},t.title),h('span',{className:'rt-tag '+(t.status==='blocked'||t.status==='failed'?'rt-tag-warn':t.status==='completed'?'rt-tag-live':'')},labels[t.status]||t.status)),
           h('div',{className:'rt-stage-meta'},'角色：'+t.role+' · 子任务待处理：'+Number(t.open_children||0)+' · 事件：'+Number(t.event_count||0)+' · 更新：'+fmt(t.updated_at)),
@@ -8263,15 +8310,14 @@ if (_armTimes.size > 64) {
           t.blocker?h('div',{className:'rt-stage-meta',style:{color:'var(--dsw-alias-state-warn-primary)'}},'阻塞：'+t.blocker):null,
           t.result_summary?h('div',{className:'rt-stage-meta'},'结果：'+t.result_summary):null)) : h('div',{className:'rt-empty'},'当前筛选条件下没有任务记录')),
         active ? h('div',{className:'rt-card',style:{margin:'0 12px 12px'}},h('h4',null,'任务事件时间线 · #'+active.id),
-          events.length ? events.map((/** @type {CoordinationEvent} */ e)=>h('div',{key:e.id,className:'rt-step'},h('span',{className:'rt-step-dot'},'•'),h('div',{className:'rt-step-body'},h('div',{className:'rt-step-head'},h('b',null,e.event_type),h('span',{className:'rt-step-time'},fmt(e.created_at))),h('div',{className:'rt-step-meta'},(e.from_status||'—')+' → '+(e.to_status||'—')+' · '+(e.actor||e.session_id||'系统')),e.details?h('div',{className:'rt-step-detail'},e.details):null))) : h('div',{className:'rt-empty'},'暂无事件记录')) : null)
+          events.length ? events.map((e)=>h('div',{key:e.id,className:'rt-step'},h('span',{className:'rt-step-dot'},'•'),h('div',{className:'rt-step-body'},h('div',{className:'rt-step-head'},h('b',null,e.event_type),h('span',{className:'rt-step-time'},fmt(e.created_at))),h('div',{className:'rt-step-meta'},(e.from_status||'—')+' → '+(e.to_status||'—')+' · '+(e.actor||e.session_id||'系统')),e.details?h('div',{className:'rt-step-detail'},e.details):null))) : h('div',{className:'rt-empty'},'暂无事件记录')) : null)
     }
 
-    /** @typedef {{id:string|number,title?:string,kind:string,source_table?:string,sha256?:string,external_ref?:string,captured_at?:string,created_at?:string,bytes?:number,asset_id?:string|number,vuln_id?:string|number,scan_run_id?:string|number,content?:unknown}} EvidenceItem */
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function EvidenceTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [items,setItems] = React.useState(/** @type {EvidenceItem[]} */ ([]))
+      const [items,setItems] = /** @type {RtStateTuple<RtEvidence[]>} */ (React.useState([]))
       const [audit,setAudit] = React.useState(null)
       const [kind,setKind] = React.useState('')
       const [query,setQuery] = React.useState('')
@@ -8289,23 +8335,23 @@ if (_armTimes.size > 64) {
           ])
           if (!list || list.ok===false) throw new Error((list&&list.error)||'证据读取失败')
           if (!check || check.ok===false) throw new Error((check&&check.error)||'完整性审计读取失败')
-          setItems(list.items||[]); setAudit(check.audit||null); setErr('')
+          setItems(/** @type {RtEvidence[]} */ (list.items||[])); setAudit(check.audit||null); setErr('')
         } catch(e) { setErr(String((e&&/** @type {{message?:string}} */ (e).message)||e)) } finally { setBusy(false) }
       },[eng,kind,refreshKey])
       React.useEffect(()=>{load()},[load])
       React.useEffect(()=>{
         if (!eng || !selected) {setDetail(null);return}
         api({op:'evidenceList',engagement:eng,id:selected,include_content:true,limit:1}).then((r)=>{
-          const found=(r&&r.items||[])[0]; setDetail(found||null)
+          const found=/** @type {RtEvidence[]} */ (r&&r.items||[])[0]; setDetail(found||null)
         }).catch(()=>setDetail(null))
       },[eng,selected,refreshKey])
-      const filtered=items.filter((/** @type {EvidenceItem} */ x)=>!query||[x.title,x.kind,x.source_table,x.sha256,x.external_ref].some((v)=>String(v||'').toLowerCase().includes(query.toLowerCase())))
-      /** @type {Record<string,string>} */
+      const filtered=items.filter((x)=>!query||[x.title,x.kind,x.source_table,x.sha256,x.external_ref].some((v)=>String(v||'').toLowerCase().includes(query.toLowerCase())))
+      /** @type {Partial<Record<string, string>>} */
       const kindLabels={screenshot:'截图',http_request:'HTTP 请求',http_response:'HTTP 响应',command_output:'命令输出',log:'日志',file:'文件',note:'备注',other:'其他'}
       return h('div',{className:'rt-main'},
         h('div',{className:'rt-toolbar'},h('b',null,'证据中心'),h('span',{className:'rt-tag'},items.length+' 条'),
-          h('select',{className:'rt-input',value:kind,onChange:(/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e)=>setKind(e.target.value)},h('option',{value:''},'全部类型'),Object.keys(kindLabels).map((k)=>h('option',{key:k,value:k},kindLabels[k]))),
-          h('input',{className:'rt-input',placeholder:'搜索标题、来源或哈希',value:query,onChange:(/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e)=>setQuery(e.target.value),style:{flex:'1 1 150px'}}),
+          h('select',{className:'rt-input',value:kind,onChange:(/** @type {RtEvent} */ e)=>setKind(e.target.value)},h('option',{value:''},'全部类型'),Object.keys(kindLabels).map((k)=>h('option',{key:k,value:k},kindLabels[k]))),
+          h('input',{className:'rt-input',placeholder:'搜索标题、来源或哈希',value:query,onChange:(/** @type {RtEvent} */ e)=>setQuery(e.target.value),style:{flex:'1 1 150px'}}),
           h('div',{className:'rt-spacer'}),h('button',{className:'rt-btn',disabled:busy,onClick:load},busy?'检查中…':'刷新/审计'),
           h('button',{className:'rt-btn',disabled:busy,onClick:()=>{setBusy(true);api({op:'evidenceSync',engagement:eng}).then((r)=>{if(r&&r.ok!==false)load();else setErr((r&&r.error)||'同步失败')}).catch((e)=>setErr(String(e))).finally(()=>setBusy(false))}},'同步历史证据')),
         err?h('div',{className:'rt-err'},err):null,
@@ -8314,12 +8360,12 @@ if (_armTimes.size > 64) {
         h('div',{className:'rt-stage-evidence'},
           h('div',{className:'rt-card',style:{margin:0,minWidth:0}},
             h('div',{style:{fontSize:11,color:'var(--dsw-alias-label-secondary)',padding:'2px 0 8px'}},'当前显示 '+filtered.length+' / '+items.length+' 条 · 点击记录查看原文'),
-          filtered.length?filtered.map((/** @type {EvidenceItem} */ x)=>h('div',{key:x.id,className:'rt-stage-evi-row'+(Number(selected)===Number(x.id)?' on':''),onClick:()=>setSelected(x.id)},
+            filtered.length?filtered.map((x)=>h('div',{key:x.id,className:'rt-stage-evi-row'+(Number(selected)===Number(x.id)?' on':''),onClick:()=>setSelected(x.id)},
               h('span',{className:'rt-tag'},kindLabels[x.kind]||x.kind),h('div',{className:'rt-stage-evi-main'},h('div',{className:'rt-stage-evi-title'},x.title||('证据 #'+x.id)),h('div',{className:'rt-stage-evi-meta'},'#'+x.id+' · '+fmt(x.captured_at||x.created_at)+' · '+Number(x.bytes||0)+' bytes · '+(x.source_table||'手动登记'))))):h('div',{className:'rt-empty'},'没有匹配的证据')),
           h('div',{className:'rt-stage-detail'},detail?h(React.Fragment,null,h('div',{className:'rt-stage-detail-head'},detail.title||('证据 #'+detail.id),h('div',{className:'rt-stage-evi-meta'},'SHA-256：'+(detail.sha256||'—')),h('div',{className:'rt-stage-evi-meta'},'资产 '+(detail.asset_id||'—')+' · 漏洞 '+(detail.vuln_id||'—')+' · 扫描批次 '+(detail.scan_run_id||'—'))),h('pre',null,detail.content!==undefined&&detail.content!==null?String(detail.content):String(detail.external_ref||'没有内嵌正文，使用外部引用'))):h('div',{className:'rt-empty'},'选择一条证据查看详情'))))
     }
 
-    /** @param {{engagement?:string,refreshKey?:number}} props */
+    /** @param {RtFindingsProps} props */
     function AgentsTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -8381,7 +8427,7 @@ if (_armTimes.size > 64) {
             h(PromptsTab, { engagement: eng, refreshKey: refreshKey }))))
     }
 
-    /** @param {{concurrency?:{max?:number,limit?:number,used?:number,source?:string},onSaved?:()=>void}} props */
+    /** @param {RtConcurrencyProps} props */
     function ConcurrencyCard(props) {
       const info = props.concurrency || {}
       const [draft, setDraft] = React.useState('')
@@ -8414,7 +8460,7 @@ if (_armTimes.size > 64) {
         h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
           h('input', {
             className: 'rt-input', style: { width: 90 }, type: 'number', min: 1, max: limit,
-            value: draft, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setDraft(e.target.value),
+            value: draft, onChange: (/** @type {RtEvent} */ e) => setDraft(e.target.value),
           }),
           h('span', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' } }, '范围 1 – ' + limit),
           h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || invalid, onClick: save },
@@ -8434,7 +8480,7 @@ if (_armTimes.size > 64) {
      * 「有新版本 vX」；点击弹出确认框（当前版本 / 最新版本 / 安装位置 / 阻塞项），
      * 确认后由 host 侧执行 安装 → 重启 dsh web（页面会断开，重启后刷新即可）。
      */
-    /** @param {Record<string,unknown>} props */
+    /** @param {Record<string,never>} props */
     function VersionBar(props) {
       const [info, setInfo] = React.useState(null)
       const [err, setErr] = React.useState(null)
@@ -8497,8 +8543,8 @@ if (_armTimes.size > 64) {
       const current = info && info.current ? info.current : (info && info.plugin ? info.plugin.version : null)
       const latest = info && info.latest ? info.latest : null
       const hasNew = !!(info && info.updateAvailable)
-      const blockers = (info && info.blockers) || []
-      const notes = (info && info.notes) || []
+      const blockers = /** @type {string[]} */ ((info && info.blockers) || [])
+      const notes = /** @type {string[]} */ ((info && info.notes) || [])
       const mode = info && info.install ? info.install.mode : null
 
       return h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } },
@@ -8519,7 +8565,7 @@ if (_armTimes.size > 64) {
             }, busy ? '检查中…' : '检查更新'),
         open
           ? h('div', { className: 'rt-modal', 'aria-hidden': 'true', onClick: () => setOpen(false) },
-              h('div', { className: 'rt-modal-box', onClick: (/** @type {MouseEvent} */ e) => e.stopPropagation() },
+              h('div', { className: 'rt-modal-box', onClick: (/** @type {RtEvent} */ e) => e.stopPropagation() },
                 h('h4', { style: { marginTop: 0 } }, '更新 RedTeam 模式'),
                 h('div', { className: 'rt-kv' }, h('b', null, '当前版本'), h('span', null, current || '未知')),
                 h('div', { className: 'rt-kv' }, h('b', null, '最新版本'), h('span', null, latest || '未知')),
@@ -8531,10 +8577,10 @@ if (_armTimes.size > 64) {
                 blockers.length
                   ? h('div', { className: 'rt-hint' },
                       h('div', { style: { fontWeight: 600, marginBottom: 4 } }, '现在不能更新：'),
-                      blockers.map((/** @type {string} */ b, /** @type {number} */ i) => h('div', { key: 'b' + i }, '· ' + b)))
+                      blockers.map((b, i) => h('div', { key: 'b' + i }, '· ' + b)))
                   : null,
                 notes.length
-                  ? h('div', { className: 'rt-foot', style: { padding: '4px 0' } }, notes.map((/** @type {string} */ n, /** @type {number} */ i) => h('div', { key: 'n' + i }, n)))
+                  ? h('div', { className: 'rt-foot', style: { padding: '4px 0' } }, notes.map((n, i) => h('div', { key: 'n' + i }, n)))
                   : null,
                 h('div', { style: { fontSize: 12, color: 'var(--dsw-alias-label-secondary)', margin: '8px 0' } },
                   '更新过程：安装新版本 → 自动重启当前宿主（官方 exe / 社区版 / dsh web；当前页面会断开，约 5–10 秒后自动刷新）。'
@@ -8560,7 +8606,7 @@ if (_armTimes.size > 64) {
      * 用户点开那个页签就把当前值记成已读，红点消失。
      */
     const UNREAD_KEY = 'rt-unread:'
-    /** @param {string} eng @returns {Record<string,{count?:number,at?:string|null}>|null} */
+    /** @param {string} eng */
     const loadUnread = (eng) => {
       try {
         const raw = window.localStorage.getItem(UNREAD_KEY + eng)
@@ -8568,12 +8614,12 @@ if (_armTimes.size > 64) {
         return parsed && typeof parsed === 'object' ? parsed : null
       } catch (e) { return null }
     }
-    /** @param {string} eng @param {Record<string,{count?:number,at?:string|null}>} value */
+    /** @param {string} eng @param {unknown} value */
     const saveUnread = (eng, value) => {
       try { window.localStorage.setItem(UNREAD_KEY + eng, JSON.stringify(value)) } catch (e) { /* 隐私模式等：不持久化也能用 */ }
     }
     /** 这个页签相对上次查看有没有新内容（条数变多，或最新一条比上次查看还新）。 */
-    /** @param {{count?:number,at?:string|null}|null|undefined} prev @param {{count?:number,at?:string|null}|null|undefined} cur */
+    /** @param {RtUnreadEntry|null|undefined} prev @param {RtUnreadEntry|null|undefined} cur */
     const digestHasNew = (prev, cur) => {
       if (!cur) return false
       if (!prev) return true
@@ -8586,12 +8632,7 @@ if (_armTimes.size > 64) {
     }
 
     const RT_GEOM_KEY = 'rt-dock-geom-v1'
-    /** @typedef {{x:number,y:number,w:number,h:number}} RtGeom */
-    /** @typedef {{id:string,name?:string}} EngagementOption */
-    /** @typedef {{ok?:boolean,error?:string,engagements?:EngagementOption[],current?:string,engagement?:EngagementOption}} BootstrapData */
-    /** @typedef {{count?:number,at?:string|null}} DigestSection */
-    /** @typedef {PointerEvent & {target:(EventTarget & {closest?:(selector:string)=>Element|null})|null}} DockPointerEvent */
-    /** @param {{x?:number,y?:number,w?:number,h?:number}|null|undefined} g */
+    /** @param {Partial<RtDockGeom>|null|undefined} g @returns {RtDockGeom} */
     function clampRtGeom(g) {
       const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280
       const vh = (typeof window !== 'undefined' && window.innerHeight) || 800
@@ -8620,22 +8661,22 @@ if (_armTimes.size > 64) {
       return defaultRtGeom()
     }
 
-    /** @param {{embedded?:boolean}} props */
+    /** @param {RtPanelProps} props */
     function Panel(props) {
       /* embedded：嵌在 purge-ultra 外层 dock 里时，不再自带收起/全面浏览/拖拽条，避免与外层按钮重叠 */
       const embedded = !!(props && props.embedded)
       const st = useUI()
-      const [engagements, setEngagements] = React.useState(/** @type {EngagementOption[]} */ ([]))
+      const [engagements, setEngagements] = /** @type {RtStateTuple<RtEngagement[]>} */ (React.useState([]))
       const [eng, setEng] = React.useState(null)
       const [snapshot, setSnapshot] = React.useState(null)
       const [err, setErr] = React.useState(null)
       const [newName, setNewName] = React.useState('')
-      const [geom, setGeom] = React.useState(/** @type {RtGeom} */ (loadRtGeom()))
+      const [geom, setGeom] = React.useState(loadRtGeom)
       const [creating, setCreating] = React.useState(false)
       const [refreshKey, setRefreshKey] = React.useState(0)
-      const [digest, setDigest] = React.useState(/** @type {Record<string,DigestSection>|null} */ (null))
+      const [digest, setDigest] = React.useState(null)
       const [digestWarning, setDigestWarning] = React.useState(null)
-      const [seen, setSeen] = React.useState(/** @type {Record<string,DigestSection>|null} */ (null))
+      const [seen, setSeen] = React.useState(null)
 
       React.useEffect(() => {
         if (embedded) return undefined
@@ -8643,7 +8684,7 @@ if (_armTimes.size > 64) {
       }, [geom, embedded])
       React.useEffect(() => {
         if (embedded) return undefined
-        const onResize = () => setGeom((/** @type {RtGeom} */ g) => clampRtGeom(g))
+        const onResize = () => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom(g))
         window.addEventListener('resize', onResize)
         return () => window.removeEventListener('resize', onResize)
       }, [embedded])
@@ -8651,7 +8692,7 @@ if (_armTimes.size > 64) {
       /* 快照请求序号：快速切换靶标时，先发的请求可能后返回，把上一个靶标的资产
          盖到新靶标上（右侧表格显示错靶标）。每次发请求 +1，回来时对不上就丢弃。 */
       const snapSeq = React.useRef(0)
-      /** @param {string|null|undefined} id */
+      /** @param {string | null | undefined} id */
       const loadSnapshot = (id) => {
         if (!id) { snapSeq.current += 1; setSnapshot(null); return }
         const seq = snapSeq.current + 1
@@ -8669,7 +8710,7 @@ if (_armTimes.size > 64) {
 
       /* bootstrap 失败时**保留**原有靶标名册：以前无条件 setEngagements((b&&b.engagements)||[])，
          一次失败就把下拉清空，看着像"靶标全没了"。 */
-      /** @param {BootstrapData|null|undefined} b */
+      /** @param {RtApiResponse|null} b */
       const applyBootstrap = (b) => {
         if (!b || b.ok === false) {
           setErr((b && b.error) || '刷新靶标名册失败（已保留当前列表）')
@@ -8680,7 +8721,7 @@ if (_armTimes.size > 64) {
         return true
       }
 
-      /** @param {string|undefined} selectId */
+      /** @param {string | undefined} selectId */
       const refreshList = (selectId) => {
         api({ op: 'bootstrap' }).then((b) => {
           if (!applyBootstrap(b)) { if (selectId) { setEng(selectId); loadSnapshot(selectId) } return }
@@ -8726,7 +8767,7 @@ if (_armTimes.size > 64) {
         })
       }
 
-      /** @param {DockPointerEvent} e @param {(event:PointerEvent)=>void} move */
+      /** @param {RtPanelPointerEvent} e @param {(event:PointerEvent)=>void} move */
       const trackPointer = (e, move) => {
         if (e.button !== 0) return
         e.preventDefault()
@@ -8738,44 +8779,44 @@ if (_armTimes.size > 64) {
         window.addEventListener('pointermove', move)
         window.addEventListener('pointerup', up)
       }
-      /** @param {DockPointerEvent} e */
+      /** @param {RtPanelPointerEvent} e */
       const startDrag = (e) => {
         if (e.target && e.target.closest && e.target.closest('button,a,input,select,textarea,label')) return
         const sx = e.clientX
         const sy = e.clientY
         const ox = geom.x
         const oy = geom.y
-        trackPointer(e, (ev) => setGeom((/** @type {RtGeom} */ g) => clampRtGeom({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy), w: g.w, h: g.h })))
+        trackPointer(e, (ev) => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy), w: g.w, h: g.h })))
       }
-      /** @param {DockPointerEvent} e */
+      /** @param {RtPanelPointerEvent} e */
       const startResizeLeft = (e) => {
         const sx = e.clientX
         const ox = geom.x
         const ow = geom.w
         trackPointer(e, (ev) => {
           const dx = ev.clientX - sx
-          setGeom((/** @type {RtGeom} */ g) => clampRtGeom({ x: ox + dx, y: g.y, w: ow - dx, h: g.h }))
+          setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: ox + dx, y: g.y, w: ow - dx, h: g.h }))
         })
       }
-      /** @param {DockPointerEvent} e */
+      /** @param {RtPanelPointerEvent} e */
       const startResizeRight = (e) => {
         const sx = e.clientX
         const ow = geom.w
-        trackPointer(e, (ev) => setGeom((/** @type {RtGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: g.h })))
+        trackPointer(e, (ev) => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: g.h })))
       }
-      /** @param {DockPointerEvent} e */
+      /** @param {RtPanelPointerEvent} e */
       const startResizeBottom = (e) => {
         const sy = e.clientY
         const oh = geom.h
-        trackPointer(e, (ev) => setGeom((/** @type {RtGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: g.w, h: oh + (ev.clientY - sy) })))
+        trackPointer(e, (ev) => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: g.w, h: oh + (ev.clientY - sy) })))
       }
-      /** @param {DockPointerEvent} e */
+      /** @param {RtPanelPointerEvent} e */
       const startResizeCorner = (e) => {
         const sx = e.clientX
         const sy = e.clientY
         const ow = geom.w
         const oh = geom.h
-        trackPointer(e, (ev) => setGeom((/** @type {RtGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: oh + (ev.clientY - sy) })))
+        trackPointer(e, (ev) => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: oh + (ev.clientY - sy) })))
       }
 
       /* 切靶标：重新读该靶标的未读快照，并立刻取一次摘要 */
@@ -8807,18 +8848,17 @@ if (_armTimes.size > 64) {
        * 打开某个页签 = 看过这个页签的内容：把当前摘要记成已读。
        * 没读过（第一次打开面板）不算新内容 —— 否则一进来满屏红点，反而看不出"哪里有新东西"。
        */
-      /** @param {string} tab */
-      const markTabSeen = React.useCallback((/** @type {string} */ tab) => {
+      const markTabSeen = React.useCallback(/** @param {string} tab */ (tab) => {
         if (!eng) return
-        setSeen((/** @type {Record<string,DigestSection>|null} */ prev) => {
+        setSeen(/** @param {Record<string,RtUnreadEntry>|null} prev */ (prev) => {
           const base = prev || (() => {
-            /** @type {Record<string,DigestSection>} */
+            /** @type {Record<string,RtUnreadEntry>} */
             const fresh = {}
             for (const [k, v] of Object.entries((digest || {}))) fresh[k] = { count: Number(v.count || 0), at: v.at || null }
             return fresh
           })()
           const next = Object.assign({}, base)
-          const cur = digest && digest[tab]
+          const cur = digest && /** @type {Record<string,RtUnreadEntry>} */ (digest)[tab]
           if (cur) next[tab] = { count: Number(cur.count || 0), at: cur.at || null }
           saveUnread(eng, next)
           return next
@@ -8829,22 +8869,22 @@ if (_armTimes.size > 64) {
       const unreadOf = (tab) => {
         if (!eng || !digest) return false
         if (!seen) return false
-        return digestHasNew(seen[tab], digest[tab])
+        return digestHasNew(/** @type {Record<string,RtUnreadEntry>} */ (seen)[tab], /** @type {Record<string,RtUnreadEntry>} */ (digest)[tab])
       }
 
       const stats = (snapshot && snapshot.stats) || {}
       /* 十二个页签按「阶段」分成三组：仍然一屏全可见、点一次就到，
          只是多了分组标题，不再是一条 12 格的长条横着扫。 */
-      /** @type {Array<[string,Array<[string,string]>]>} */
+      /** @type {RtTabGroup[]} */
       const TAB_GROUPS = [
         ['环境与资产', [['assets', '资产测绘'], ['env', '环境适配'], ['agents', '智能体'], ['sessions', '会话隧道']]],
         ['战果与分析', [['findings', '漏洞战果'], ['chain', '攻击链'], ['scores', '得分目标'], ['report', '报告']]],
         ['协作与证据', [['knowledge', '知识库'], ['tasks', '任务协作'], ['evidence', '证据中心'], ['skills', '技能库']]],
       ]
-      const tabs = TAB_GROUPS.reduce((/** @type {Array<[string,string]>} */ acc, /** @type {[string,Array<[string,string]>]} */ g) => acc.concat(g[1]), /** @type {Array<[string,string]>} */ ([]))
+      const tabs = /** @type {Array<[string,string]>} */ (TAB_GROUPS.reduce((acc, g) => acc.concat(g[1]), /** @type {Array<[string,string]>} */ ([])))
       const full = isFullWindow()
       const openFull = () => {
-        try { window.open(window.location.href.split('#')[0] + '#redteam-full', '_blank', 'noopener') } catch (e) { setErr('无法打开新窗口：' + ((e && /** @type {{message?:string}} */ (e).message) || e)) }
+        try { window.open(window.location.href.split('#')[0] + '#redteam-full', '_blank', 'noopener') } catch (e) { setErr('无法打开新窗口：' + ((/** @type {{message?:string}|null} */ (e) && /** @type {{message?:string}} */ (e).message) || e)) }
       }
       const exitFull = () => {
         /* 优先关掉脚本打开的窗口；关不掉就退回带侧栏的普通界面 */
@@ -8858,7 +8898,8 @@ if (_armTimes.size > 64) {
       }
       React.useEffect(() => {
         if (!full) return undefined
-        const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Escape') exitFull() }
+        /** @param {KeyboardEvent} e */
+        const onKey = (e) => { if (e.key === 'Escape') exitFull() }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
       }, [full])
@@ -8888,8 +8929,8 @@ if (_armTimes.size > 64) {
             h('h5', { className: 'rt-newh' }, '新建演练靶标'),
             h('input', {
               className: 'rt-input', style: { width: '100%', boxSizing: 'border-box' }, placeholder: '例如：示例科技有限公司',
-              value: newName, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setNewName(e.target.value),
-              onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') openEngagement() },
+              value: newName, onChange: (/** @type {RtEvent} */ e) => setNewName(e.target.value),
+              onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') openEngagement() },
             }),
             h('div', { className: 'rt-samples' },
               h('button', { type: 'button', className: 'rt-sample', onClick: () => setNewName('内部演示环境') }, '示例：内部演示环境'),
@@ -8897,7 +8938,7 @@ if (_armTimes.size > 64) {
             engagements.length
               ? h('select', {
                   className: 'rt-input', style: { width: '100%', marginTop: 8, boxSizing: 'border-box' },
-                  value: '', onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => {
+                  value: '', onChange: (/** @type {RtEvent} */ e) => {
                     const v = e.target.value
                     if (!v) return
                     setEng(v)
@@ -8906,7 +8947,7 @@ if (_armTimes.size > 64) {
                   },
                 },
                   h('option', { value: '' }, '从历史靶标导入（' + engagements.length + '）'),
-                  engagements.map((/** @type {EngagementOption} */ x) => h('option', { key: x.id, value: x.id }, x.name || x.id || '未命名')))
+                  engagements.map((x) => h('option', { key: x.id, value: x.id }, x.name || x.id || '未命名')))
               : null,
             h('button', {
               type: 'button', className: 'rt-btn rt-btn-primary', style: { width: '100%', marginTop: 10 }, disabled: creating,
@@ -8953,7 +8994,7 @@ if (_armTimes.size > 64) {
             className: 'rt-input rt-eng-select',
             style: { maxWidth: embedded ? '340px' : '170px', minWidth: embedded ? '180px' : undefined, flex: embedded ? '0 1 340px' : undefined },
             value: eng || '',
-            onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => {
+            onChange: (/** @type {RtEvent} */ e) => {
               setEng(e.target.value)
               loadSnapshot(e.target.value)
               /* 同步「当前靶标」：原生 skill 目录按它解析技能根 */
@@ -8961,7 +9002,7 @@ if (_armTimes.size > 64) {
             },
           },
             h('option', { value: '', disabled: true }, engagements.length ? '选择靶标' : '暂无靶标'),
-            engagements.map((/** @type {EngagementOption} */ x) => h('option', { key: x.id, value: x.id }, x.name || x.id || '未命名')),
+            engagements.map((x) => h('option', { key: x.id, value: x.id }, x.name || x.id || '未命名')),
           ),
           h('div', { className: 'rt-spacer' }),
           embedded ? h('span', { className: 'rt-head-note' }, eng
@@ -9014,7 +9055,7 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 入口按钮 */
-    /** @param {{wide?:boolean}} props */
+    /** @param {RtWideProps} props */
     function SidebarButton(props) {
       const st = useUI()
       return h('button', {
@@ -9034,7 +9075,7 @@ if (_armTimes.size > 64) {
     }
 
     /** 侧栏「全面浏览」：在新浏览器窗口打开完整控制台（当前窗口不受影响）。 */
-    /** @param {{wide?:boolean}} props */
+    /** @param {RtWideProps} props */
     function FullButton(props) {
       const open = () => {
         try { window.open(window.location.href.split('#')[0] + '#redteam-full', '_blank', 'noopener') } catch { /* 被浏览器拦截 */ }
@@ -9049,15 +9090,11 @@ if (_armTimes.size > 64) {
     /** 唯一硬依赖：槽位注册表。 */
     const inject = ['slots']
 
-    /**
-     * 注入样式 + 三处槽位。样式标签与宽度变量随 fiber 卸载一起移除。
-     * @param ctx - 客户端根上下文。
-     */
     function applyDrillParts() {
       return { CSS: CSS, Panel: Panel, setUI: setUI, useUI: useUI, isFullWindow: isFullWindow, setDockWidth: setDockWidth };
     }
 
-	    (/** @type {{inject?:string[]}} */ (exports)).inject = inject
+
 			return applyDrillParts();
 		})();
 /* __DSH_KERNEL_DRILL_END__ */
