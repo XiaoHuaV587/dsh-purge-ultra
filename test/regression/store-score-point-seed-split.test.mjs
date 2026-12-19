@@ -13,7 +13,7 @@ test('得分点播种拆分：默认点可播种、重复调用幂等、删光�
 
   const board = store.listScorePoints(id)
   assert.ok(board.items.length > 0)
-  assert.ok(board.items.every((point) => point.builtin === true))
+  assert.ok(board.items.every((/** @type {{builtin?:boolean}} */ point) => point.builtin === true))
 
   const second = store.seedScorePoints(id)
   assert.equal(second, undefined)
@@ -21,7 +21,7 @@ test('得分点播种拆分：默认点可播种、重复调用幂等、删光�
   const db = store.db(id)
   db.prepare('DELETE FROM score_point').run()
   const restored = store.seedScorePoints(id)
-  assert.ok(Number(restored.seeded) > 0)
+  assert.ok(Number((/** @type {{seeded?:number}} */ (restored)).seeded) > 0)
   assert.equal(store.listScorePoints(id).items.length, board.items.length)
 
   store.close()

@@ -41,12 +41,14 @@ const body = raw
   .replace(/<\/project_instructions>\s*$/m, "")
   .trim();
 
+/** @param {string} platform @param {string} note */
 const HEADER = (platform, note) =>
   `<!-- 由 purge-ultra 生成 · 目标平台：${platform} -->\n` +
   `<!-- ${note} -->\n\n`;
 
 const RULES = body;
 
+/** @type {Record<string, string>} */
 const FILES = {
   "AGENTS.md": HEADER("Codex CLI / 通用", "AGENTS.md 会在工作区被自动读取") + RULES + "\n",
   "CLAUDE.md": HEADER("Claude Code", "CLAUDE.md 自动进入上下文") + RULES + "\n",

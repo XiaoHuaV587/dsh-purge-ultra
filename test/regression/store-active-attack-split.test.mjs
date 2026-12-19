@@ -21,8 +21,8 @@ describe('activeTests 与 attackGraph 拆分后查询保持原行为', () => {
         ],
       })
       const assets = store.listAssets(id).items
-      const assetA = assets.find((x) => x.ip === '10.0.0.10')
-      const assetB = assets.find((x) => x.ip === '10.0.0.11')
+      const assetA = assets.find((/** @type {{ip:string,id:number}} */ x) => x.ip === '10.0.0.10')
+      const assetB = assets.find((/** @type {{ip:string,id:number}} */ x) => x.ip === '10.0.0.11')
 
       store.updateAssetTest(id, { asset_id: assetA.id, status: 'testing', test: '正在验证入口', updated_by: 'tester' })
       store.updateAssetTest(id, { asset_id: assetB.id, status: 'tested', test: '入口验证完成', updated_by: 'tester' })
@@ -45,14 +45,14 @@ describe('activeTests 与 attackGraph 拆分后查询保持原行为', () => {
       store.addAccess(id, { asset_id: assetA.id, host: '10.0.0.10', username: 'admin', method: 'ssh' })
 
       const graph = store.attackGraph(id)
-      const assetNode = graph.nodes.find((n) => n.id === `asset:${assetA.id}`)
+      const assetNode = graph.nodes.find((/** @type {{id:string,meta:{owned:boolean,vulns:{high:number}}}} */ n) => n.id === `asset:${assetA.id}`)
       assert.ok(assetNode)
       assert.equal(assetNode.meta.owned, true)
       assert.equal(assetNode.meta.vulns.high, 1)
-      const vulnNode = graph.nodes.find((n) => n.id === `vuln:${vuln.id}`)
+      const vulnNode = graph.nodes.find((/** @type {{id:string,kind:string}} */ n) => n.id === `vuln:${vuln.id}`)
       assert.ok(vulnNode)
       assert.equal(vulnNode.kind, 'vuln')
-      assert.ok(graph.edges.some((e) => e.source === `asset:${assetA.id}` && e.target === `vuln:${vuln.id}` && e.relation === 'has_vuln'))
+      assert.ok(graph.edges.some((/** @type {{source:string,target:string,relation:string}} */ e) => e.source === `asset:${assetA.id}` && e.target === `vuln:${vuln.id}` && e.relation === 'has_vuln'))
       assert.equal(graph.summary.byStatus.confirmed, 1)
     } finally {
       store.close()

@@ -18,20 +18,22 @@ describe('sessionProbe 拆分后会话总览和连通性保持原行为', () => 
       res.writeHead(200).end('ok')
     })
     const tcpServer = net.createServer((socket) => socket.end())
-    await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve))
-    await new Promise((resolve) => tcpServer.listen(0, '127.0.0.1', resolve))
+    await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', /** @type {()=>void} */ (resolve)))
+    await new Promise((resolve) => tcpServer.listen(0, '127.0.0.1', /** @type {()=>void} */ (resolve)))
+    const httpAddress = /** @type {import('node:net').AddressInfo} */ (httpServer.address())
+    const tcpAddress = /** @type {import('node:net').AddressInfo} */ (tcpServer.address())
 
     const store = new RedteamStore(path.join(temp, 'sessions'))
     try {
       const id = store.openEngagement('sessions', ['10.0.0.0/8']).id
       store.addWebshell(id, {
-        url: `http://127.0.0.1:${httpServer.address().port}/shell`,
+        url: `http://127.0.0.1:${httpAddress.port}/shell`,
         status: 'offline',
         shell_type: 'custom',
       })
       store.addTunnel(id, {
         kind: 'socks5',
-        listen: `127.0.0.1:${tcpServer.address().port}`,
+        listen: `127.0.0.1:${tcpAddress.port}`,
         entry_kind: 'target-outbound',
         status: 'down',
       })

@@ -15,6 +15,7 @@ after(() => {
   try { fs.rmSync(sandbox, { recursive: true, force: true }); } catch { /* best effort */ }
 });
 
+/** @param {string} name @param {string} [content] */
 function seedHost(name, content = "original host bytes\n") {
   const aiBase = path.join(sandbox, name, "resources", "app", "dsh", "node_modules", "@deepseek-ai");
   fs.mkdirSync(aiBase, { recursive: true });
@@ -72,21 +73,21 @@ test("同版本不同宿主导出同相对路径时各自保留独立备份", as
   const backupA = core.readHostBackupIndex(hostA.aiBase).entries[hostA.target].bak;
   const backupB = core.readHostBackupIndex(hostB.aiBase).entries[hostB.target].bak;
   assert.notEqual(backupA, backupB);
-  assert.equal(fs.readFileSync(backupA, "utf8"), contentA);
-  assert.equal(fs.readFileSync(backupB, "utf8"), contentB);
+  assert.equal(fs.readFileSync(/** @type {string} */ (backupA), "utf8"), contentA);
+  assert.equal(fs.readFileSync(/** @type {string} */ (backupB), "utf8"), contentB);
 });
 
 test("集中备份索引提交失败时保留原备份并清理未登记副本", async () => {
   const fixture = seedHost("index-failure");
-  const originalRename = fs.renameSync;
-  fs.renameSync = function (from, to, ...args) {
+  const originalRename = /** @type {(...args: unknown[])=>void} */ (fs.renameSync);
+  fs.renameSync = /** @type {typeof fs.renameSync} */ (function (from, to, ...args) {
     if (path.resolve(String(to)) === path.resolve(indexPath)) {
-      const err = new Error("injected backup-index rename failure");
+      const err = /** @type {NodeJS.ErrnoException} */ (new Error("injected backup-index rename failure"));
       err.code = "EIO";
       throw err;
     }
     return originalRename.call(this, from, to, ...args);
-  };
+  });
 
   let result;
   try {

@@ -29,11 +29,11 @@ test('asset list filters, graph projection, and dashboard digest keep their publ
     assert.doesNotThrow(() => store.listAssets(id, { q: '"' }))
 
     const graph = store.graph(id)
-    assert.ok(graph.nodes.some((node) => node.id.startsWith('seg:')))
-    assert.ok(graph.nodes.some((node) => node.id.startsWith('asset:') && node.label === '192.0.2.9'))
-    assert.ok(graph.nodes.some((node) => node.id.startsWith('port:') && node.label === '443/tcp'))
-    assert.ok(graph.edges.some((edge) => edge.relation === 'contains'))
-    assert.ok(graph.edges.some((edge) => edge.relation === 'exposes'))
+    assert.ok(graph.nodes.some(/** @param {{ id: string, label: string }} node */ (node) => node.id.startsWith('seg:')))
+    assert.ok(graph.nodes.some(/** @param {{ id: string, label: string }} node */ (node) => node.id.startsWith('asset:') && node.label === '192.0.2.9'))
+    assert.ok(graph.nodes.some(/** @param {{ id: string, label: string }} node */ (node) => node.id.startsWith('port:') && node.label === '443/tcp'))
+    assert.ok(graph.edges.some(/** @param {{ relation: string }} edge */ (edge) => edge.relation === 'contains'))
+    assert.ok(graph.edges.some(/** @param {{ relation: string }} edge */ (edge) => edge.relation === 'exposes'))
     assert.equal(store.graph(id, { cidr: '198.51.100.0/24' }).nodes.length, 0)
 
     const knowledgePath = path.join(tmp, 'store', 'knowledge.db')

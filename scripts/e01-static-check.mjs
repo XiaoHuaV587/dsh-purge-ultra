@@ -29,6 +29,9 @@ if (!process.env.DSH_BASE) {
   if (fs.existsSync(path.join(candidate, 'dsh', 'package.json'))) process.env.DSH_BASE = candidate
 }
 
+/** @typedef {{type?:string,additionalProperties?:unknown,properties?:Record<string,SchemaNode>,items?:SchemaNode}} SchemaNode */
+/** @typedef {{name:string,parameters?:SchemaNode}} RegisteredTool */
+/** @type {RegisteredTool[]} */
 const collected = []
 const ctx = {
   redteam: undefined,
@@ -36,25 +39,28 @@ const ctx = {
   logger: { warn() {}, error() {}, info() {} },
   effect: () => () => {},
   on: () => {},
-  tools: { register: (t) => collected.push(t) },
+  tools: { register: (/** @type {RegisteredTool} */ t) => collected.push(t) },
 }
 
 const mod = await import(pathToFileURL(path.join(root, 'lib', 'redteam', 'tools.js')).href)
 mod.apply(ctx)
 
 const errors = []
+/** @param {unknown} node @param {string} p */
 function walk(node, p) {
   if (!node || typeof node !== 'object') return
-  if (node.type === 'object') {
-    if (!Object.prototype.hasOwnProperty.call(node, 'additionalProperties') ||
-        typeof node.additionalProperties !== 'boolean') {
+  const schema = /** @type {SchemaNode} */ (node)
+  if (schema.type === 'object') {
+    if (!Object.prototype.hasOwnProperty.call(schema, 'additionalProperties') ||
+        typeof schema.additionalProperties !== 'boolean') {
       errors.push(`${p}.additionalProperties must be explicitly true or false`)
     }
-    if (node.properties) {
-      for (const k of Object.keys(node.properties)) walk(node.properties[k], `${p}.properties.${k}`)
+    if (schema.properties) {
+      const properties = schema.properties
+      for (const k of Object.keys(properties)) walk(properties[k], `${p}.properties.${k}`)
     }
   }
-  if (node.type === 'array' && node.items) walk(node.items, `${p}.items`)
+  if (schema.type === 'array' && schema.items) walk(schema.items, `${p}.items`)
 }
 
 for (const tool of collected) {
@@ -63,7 +69,8 @@ for (const tool of collected) {
     errors.push(`${tool.name}: parameters is not an object schema`)
     continue
   }
-  for (const k of Object.keys(schema.properties || {})) walk(schema.properties[k], `parameters.${k}`)
+  const properties = schema.properties || {}
+  for (const k of Object.keys(properties)) walk(properties[k], `parameters.${k}`)
 }
 
 console.log(`tools registered: ${collected.length}`)

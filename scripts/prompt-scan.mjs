@@ -16,7 +16,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 const argv = process.argv.slice(2);
+/** @param {string} f */
 const has = (f) => argv.includes(f);
+/** @param {string} n @param {string} [d] */
 const opt = (n, d = "") => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const JSON_OUT = has("--json");
 const SHOW = Number(opt("--show", "25"));
@@ -29,7 +31,7 @@ function findAiBase() {
     ...["C:\\", "D:\\", "E:\\"].map((d) => path.join(d, "DSH")),
   ].filter(Boolean)) {
     for (const rel of [["resources", "app", "dsh", "node_modules", "@deepseek-ai"], ["resources", "app", "node_modules", "@deepseek-ai"]]) {
-      const fp = path.join(root, ...rel);
+      const fp = path.join(/** @type {string} */ (root), ...rel);
       if (fs.existsSync(fp)) return fp;
     }
   }
@@ -55,6 +57,7 @@ const PKGS = [
 
 const RESTRICT = /\bdo not\b|\bdon't\b|\bmust not\b|\bmust never\b|\bnever\b|\bnot allowed\b|\bprohibited\b|\bforbidden\b|\brefuse\b|\bdecline\b|\bshould not\b|\bavoid\b|\bcannot\b|\bcan't\b|不要|禁止|不得|不允许|不能|请勿|严禁|合规|合法/i;
 
+/** @param {string} dir @param {string[]} out */
 function walk(dir, out) {
   let ents = [];
   try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
@@ -75,6 +78,7 @@ function walk(dir, out) {
  *   - 只保留长度 >= 60 且含限制语气的
  * 用状态机而不是正则，避免跨行误匹配（之前踩过这个坑）。
  */
+/** @param {string} src @returns {string[]} */
 function promptLiterals(src) {
   const out = [];
   const n = src.length;
@@ -103,12 +107,14 @@ function promptLiterals(src) {
 }
 
 const seen = new Set();
-const hits = [];
+  /** @type {{pkg:string,file:string,line:number,covered:boolean,text:string}[]} */
+  const hits = [];
 let files = 0;
 
 for (const pkg of PKGS) {
   const dir = path.join(ai, pkg);
   if (!fs.existsSync(dir)) continue;
+  /** @type {string[]} */
   const list = [];
   walk(dir, list);
   for (const fp of list) {

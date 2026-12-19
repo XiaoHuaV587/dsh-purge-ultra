@@ -12,9 +12,11 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel @returns {string} */
 const readSrc = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 /** 从源码提取 `function name(...)` 的完整声明（括号/花括号配平），返回可执行函数。 */
+/** @param {string} src @param {string} name @returns {Function|null} */
 function extractFunction(src, name) {
   const at = src.indexOf(`function ${name}`);
   if (at < 0) return null;

@@ -23,7 +23,8 @@ const storeCoreMod = await import(pathToFileURL(path.join(ROOT, "lib", "redteam"
 let toolsMod = null;
 let toolsErr = "";
 try { toolsMod = await import(pathToFileURL(path.join(ROOT, "lib", "redteam", "tools.js")).href); }
-catch (e) { toolsErr = String(e && e.message ? e.message : e); }
+catch (e) { toolsErr = String(e && /** @type {{message?:string}} */ (e).message ? /** @type {{message?:string}} */ (e).message : e); }
+/** @param {import('node:test').TestContext} t */
 const needTools = (t) => {
   if (toolsMod) return true;
   t.skip(`tools.js 在当前环境解析不了宿主工具（${toolsErr}）`);
@@ -199,6 +200,7 @@ test("M8 按 POC 归类筛模板能命中，不再全 0", () => {
   const root = fs.mkdtempSync(path.join(tmp, "m8-"));
   const tplDir = path.join(root, "toolkit", "nuclei-templates", "http", "cves");
   fs.mkdirSync(tplDir, { recursive: true });
+  /** @param {string} name @param {string} title @param {string} sev @param {string} tags */
   const writeYaml = (name, title, sev, tags) => {
     fs.writeFileSync(
       path.join(tplDir, name),

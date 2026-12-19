@@ -36,12 +36,13 @@ http:
       - "{{BaseURL}}/console"
 `;
 
+/** @param {unknown[]} [saveLog] */
 function makeStore(saveLog = []) {
   return {
     root: kbRoot,
     nucleiTemplatesDir: () => path.join(kbRoot, "nuclei"),
     searchPocs: () => [],
-    savePoc: (p) => { saveLog.push(p.code); },
+    savePoc: (/** @type {{code?:unknown}} */ p) => { saveLog.push(p.code); },
   };
 }
 
@@ -97,6 +98,7 @@ describe("importPocs：边界与计数", () => {
   });
 
   test("显式 allowOutside 才放行", () => {
+    /** @type {unknown[]} */
     const log = [];
     fs.writeFileSync(path.join(outsideDir, "x.json"), JSON.stringify([{ title: "Evil" }]));
     const r = imp.importPocs(makeStore(log), { file: path.join(outsideDir, "x.json"), allowOutside: true });
@@ -106,6 +108,7 @@ describe("importPocs：边界与计数", () => {
   });
 
   test("根内文件正常导入，重复 code 记 skipped", () => {
+    /** @type {unknown[]} */
     const log = [];
     const f = path.join(kbRoot, "batch.json");
     fs.writeFileSync(f, JSON.stringify([{ code: "dup", title: "Dup" }, { code: "dup", title: "Dup2" }]));
@@ -116,6 +119,7 @@ describe("importPocs：边界与计数", () => {
   });
 
   test("dryRun 只统计不落库", () => {
+    /** @type {unknown[]} */
     const log = [];
     const r = imp.importPocs(makeStore(log), { text: JSON.stringify([{ title: "Dry" }]), dryRun: true });
     assert.equal(r.dryRun, true);
@@ -124,6 +128,7 @@ describe("importPocs：边界与计数", () => {
   });
 
   test("纯文本当 raw 落库，标题取文件名", () => {
+    /** @type {unknown[]} */
     const log = [];
     const r = imp.importPocs(makeStore(log), { text: "一段 PoC 说明", sourcePath: "readme.md" });
     assert.equal(r.imported, 1);
@@ -141,6 +146,7 @@ describe("importPocs：边界与计数", () => {
 });
 
 describe("重启脚本退出码（源码断言，不能真跑）", () => {
+  /** @param {string} f */
   const read = (f) => fs.readFileSync(path.join(ROOT, "lib", f), "utf8");
 
   test("uninstall-restart：有残留 → exit 1，没残留 → exit 0", () => {

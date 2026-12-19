@@ -16,9 +16,12 @@ const ROOT = path.parse(path.dirname(fileURLToPath(import.meta.url))).root
   ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
   : "";
 
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+/** @param {string} abs @returns {string} */
 const relOf = (abs) => path.relative(ROOT, abs).split(path.sep).join("/");
 
+/** @param {string} dir @param {string[]} [out] @returns {string[]} */
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -30,6 +33,7 @@ function walk(dir, out = []) {
 
 test("C2 任何 t.skip() 后面都必须紧跟 return，不能 skip 了还继续跑", () => {
   const files = walk(path.join(ROOT, "test")).filter((f) => f.endsWith(".mjs"));
+  /** @type {string[]} */
   const bad = [];
   for (const f of files) {
     const rel = relOf(f);
@@ -71,11 +75,12 @@ test("C3 scripts 入口守卫：CLI 被 import 必须立刻抛错，纯库模块
   for (const f of files) {
     const rel = relOf(f);
     const before = fs.readdirSync(ROOT).sort().join("|");
+    /** @type {Error | null} */
     let error = null;
     try {
       await import(pathToFileURL(f).href);
     } catch (e) {
-      error = e;
+      error = /** @type {Error} */ (e);
     }
     assert.equal(fs.readdirSync(ROOT).sort().join("|"), before, `${rel} 被 import 时改了仓库根目录`);
     if (PURE_LIB.has(rel)) {
@@ -93,7 +98,7 @@ test("C4 构建产物 out/ 不能进 git / npm / 安装包 / MANIFEST", () => {
     const src = read(rel);
     assert.ok(/^\s*\/?out\/?\s*$/m.test(src), `${rel} 必须忽略 out/`);
   }
-  const pkg = JSON.parse(read("package.json"));
+  const pkg = /** @type {{files?: unknown[]}} */ (JSON.parse(read("package.json")));
   const files = pkg.files || [];
   const excludes = files.filter((f) => typeof f === "string" && !f.startsWith("!") && /^out\//.test(f));
   assert.deepEqual(excludes, [], "package.json files 不能包含 out/");
@@ -109,7 +114,7 @@ test("C4 构建产物 out/ 不能进 git / npm / 安装包 / MANIFEST", () => {
    MANIFEST 列着这些文件，npm pack 若裁掉，verifyManifest 必 exit 3，
    npm 安装路径整条断掉。这里改为断言它们在 files 白名单里。 */
 test("C5（r7 H3 修订）test/ 与 .github/ 必须在 npm files 白名单内", () => {
-  const pkg = JSON.parse(read("package.json"));
+  const pkg = /** @type {{files?: unknown[]}} */ (JSON.parse(read("package.json")));
   const files = pkg.files || [];
   for (const want of ["test", ".github"]) {
     assert.ok(
@@ -128,8 +133,8 @@ test("Release ZIP 必须生成并上传 SHA-256 侧车文件", () => {
 });
 
 test("package.files 单文件条目必须已登记进 MANIFEST", () => {
-  const pkg = JSON.parse(read("package.json"));
-  const manifest = JSON.parse(read("MANIFEST.json"));
+  const pkg = /** @type {{files?: unknown[]}} */ (JSON.parse(read("package.json")));
+  const manifest = /** @type {{files?: Record<string, unknown>}} */ (JSON.parse(read("MANIFEST.json")));
   const listed = new Set(Object.keys(manifest.files || {}));
   const missing = (pkg.files || []).filter((f) => typeof f === "string"
     && !f.includes("/")
@@ -143,8 +148,8 @@ test("package.files 单文件条目必须已登记进 MANIFEST", () => {
 });
 
 test("历史 alpha 升级报告不进入安装包、npm files 或 MANIFEST", () => {
-  const pkg = JSON.parse(read("package.json"));
-  const manifest = JSON.parse(read("MANIFEST.json"));
+  const pkg = /** @type {{files?: unknown[]}} */ (JSON.parse(read("package.json")));
+  const manifest = /** @type {{files?: Record<string, unknown>}} */ (JSON.parse(read("MANIFEST.json")));
   const listed = new Set(Object.keys(manifest.files || {}));
   const reportPattern = /^UPGRADE-REPORT-1\.4\.0-alpha\.\d+\.md$/;
   const listedReports = [...listed].filter((rel) => reportPattern.test(path.basename(rel)));
@@ -164,7 +169,8 @@ test("历史 alpha 升级报告不进入安装包、npm files 或 MANIFEST", () 
   }
 
   if (fs.existsSync(path.join(ROOT, ".git"))) {
-    const sourceReports = fs.readdirSync(ROOT).filter((n) => reportPattern.test(n));
+      /** @type {string[]} */
+      const sourceReports = fs.readdirSync(ROOT).filter((n) => reportPattern.test(n));
     assert.ok(sourceReports.length > 0, "源码仓库应保留历史 alpha 报告样本，只是不打进安装包");
     for (const rel of sourceReports) {
       assert.ok(!listed.has(rel), `${rel} 不应登记进发布 MANIFEST`);

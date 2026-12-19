@@ -31,7 +31,9 @@ test("远端 commit 解析失败时，Git fetch/checkout/reset 之前就中止",
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "purge-source-lock-"));
   const oldAllow = process.env.PURGE_ULTRA_ALLOW_UPSTREAM_UPDATE;
   process.env.PURGE_ULTRA_ALLOW_UPSTREAM_UPDATE = "1";
+  /** @type {string[]} */
   const remoteCalls = [];
+  /** @type {Array<[string,string,{force?:boolean}?]>} */
   const gitCalls = [];
   try {
     await assert.rejects(
@@ -43,11 +45,11 @@ test("远端 commit 解析失败时，Git fetch/checkout/reset 之前就中止",
           pin: false,
           internalHooks: {
             remoteHeadSha: async (ref) => {
-              remoteCalls.push(ref);
+              remoteCalls.push(/** @type {string} */ (ref));
               return "";
             },
-            gitResetTo: (...args) => {
-              gitCalls.push(args);
+            gitResetTo: (dir, ref, options) => {
+              gitCalls.push([dir, ref, options]);
               throw new Error("Git reset 不应在 commit 锁定前被调用");
             },
           },

@@ -9,7 +9,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+/** @param {string} s @param {string} n @returns {boolean} */
 const has = (s, n) => s.includes(n);
 
 test("#26 version 预发布只按 . 切段", () => {
@@ -139,5 +141,5 @@ test("#46 skills 删除纳入事务、备份挂错误", () => {
   const j = s.indexOf("async function installFlatFile", i);
   const block = s.slice(i, j);
   assert.ok(block.includes("await removeOfficialSkill(dshHome, id);"), "remove 必须在 try 内");
-  assert.ok(block.includes("err.backup = backup;"));
+  assert.match(block, /(?:\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?\(\s*err\s*\)\s*\)|err)\.backup = backup;/);
 });

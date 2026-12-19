@@ -27,12 +27,13 @@ const { RedteamStore } = storeCore;
 const replayMod = await import(pathToFileURL(path.join(ROOT, "lib", "redteam", "report-replay.js")).href);
 const guardMod = await import(pathToFileURL(path.join(ROOT, "lib", "preset-guard.js")).href);
 
+/** @param {string} rel @returns {string} */
 const srcOf = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 describe("H1 自包含型替换打完后不能永远 pending", () => {
   for (const id of [93, 94]) {
     test(`#${id} 已打上时无剩余工作，没打时仍有`, () => {
-      const p = core.ALL_PATCHES.find((x) => x.id === id);
+      const p = core.ALL_PATCHES.find((/** @type {{id:number}} */ x) => x.id === id);
       assert.ok(p, `补丁 #${id} 必须存在`);
       const before = p.replacements[0].pattern;
       const after = core.applyReplacementsToText(before, p).text;
@@ -45,7 +46,7 @@ describe("H1 自包含型替换打完后不能永远 pending", () => {
   }
 
   test("共享 marker 的补丁：标记命中 + 已打过 → 判 applied", () => {
-    const p = core.ALL_PATCHES.find((x) => x.id === 93);
+    const p = core.ALL_PATCHES.find((/** @type {{id:number}} */ x) => x.id === 93);
     const text = core.applyReplacementsToText(p.replacements[0].pattern, p).text;
     assert.equal(core.patchApplied(text, p), true);
   });
@@ -192,7 +193,7 @@ describe("H2 / M10 源码级断言（不能在测试里跑前端与宿主）", (
 
 describe("L5 #12 的两条替换不能互相吃掉", () => {
   test("带 const 的整句排在前面，裸句在后", () => {
-    const p = core.ALL_PATCHES.find((x) => x.id === 12);
+    const p = core.ALL_PATCHES.find((/** @type {{id:number}} */ x) => x.id === 12);
     const [first, second] = p.replacements;
     assert.match(first.pattern, /^const ASK_SENTENCE = '/, "整句必须在前，否则 pattern 先被裸句改掉、永不命中");
     assert.match(second.pattern, /^Approval policy: ask\./, "裸句在后");
@@ -200,7 +201,7 @@ describe("L5 #12 的两条替换不能互相吃掉", () => {
   });
 
   test("两种宿主形态都能落地：整句型与裸句型", () => {
-    const p = core.ALL_PATCHES.find((x) => x.id === 12);
+    const p = core.ALL_PATCHES.find((/** @type {{id:number}} */ x) => x.id === 12);
     const bare = p.replacements[1].pattern;
     const withConst = `const ASK_SENTENCE = '${bare}';`;
     const codeOut = core.applyReplacementsToText(withConst, p).text;
@@ -212,11 +213,11 @@ describe("L5 #12 的两条替换不能互相吃掉", () => {
 
 describe("M5 #43 不再和 #26 抢 preset-minimal", () => {
   test("#43 的文件列表不含 preset-minimal（身份句由 #26 负责）", () => {
-    const p = core.ALL_PATCHES.find((x) => x.id === 43);
+    const p = core.ALL_PATCHES.find((/** @type {{id:number}} */ x) => x.id === 43);
     const files = Array.isArray(p.file) ? p.file : [p.file];
     assert.ok(!files.includes("preset-minimal"), "#43 在 minimal 上只可能靠 #26 写的 marker 假绿");
     assert.deepEqual(files, ["preset-standard", "preset-ptc", "preset-cordis"]);
-    const q = core.ALL_PATCHES.find((x) => x.id === 26);
+    const q = core.ALL_PATCHES.find((/** @type {{id:number}} */ x) => x.id === 26);
     const qFiles = Array.isArray(q.file) ? q.file : [q.file];
     assert.ok(qFiles.includes("preset-minimal"), "minimal 的身份句必须仍有人负责");
   });
@@ -322,7 +323,7 @@ describe("S5 / L6 核实结论：现行为正确，用测试固化", () => {
     process.env.DSH_AI_BASE = ai;
     try {
       const bases = guard.defaultResolveBases();
-      assert.ok(bases.some((b) => b.includes("@deepseek-ai")), "宿主包目录要被当成解析根");
+      assert.ok(bases.some((/** @type {string} */ b) => b.includes("@deepseek-ai")), "宿主包目录要被当成解析根");
       assert.equal(guard.canResolveRow("fake-plugin", home, bases), true, "旁挂的插件包应能解析");
       assert.equal(guard.canResolveRow("no-such-pkg-xyz", home, bases), false, "真不存在的包仍要判不可解析");
     } finally {

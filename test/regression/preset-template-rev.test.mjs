@@ -16,6 +16,7 @@ import { installPreset } from "../../lib/redteam/index.js";
 
 const TPL = fileURLToPath(new URL("../../presets/redteam/agent.cordis.yml", import.meta.url));
 
+/** @param {string} text @returns {number|null} */
 function tplRev(text) {
 	const m = String(text).match(/^#\s*[a-z0-9][a-z0-9._-]*-template-rev:\s*(\d+)\s*$/im);
 	return m ? Number(m[1]) : null;
@@ -41,11 +42,12 @@ describe("预设模板换代（rev 戳 + 残留旧品牌戳）", () => {
 			const stale = tplText
 				.replace(
 					/^#\s*purge-ultra-template-rev:\s*\d+/im,
-					`# purge-ultra-template-rev: ${Math.max(rev - 1, 0)}`,
+					`# purge-ultra-template-rev: ${Math.max(/** @type {number} */ (rev) - 1, 0)}`,
 				)
 				.replace(/^#.*$/m, (first) => `${first}\n# unarmored-template-rev: 1`);
 			writeFileSync(file, stale, "utf8");
 
+			/** @type {string[]} */
 			const logs = [];
 			const first = installPreset({ force: false, log: (m) => logs.push(m) });
 			assert.equal(

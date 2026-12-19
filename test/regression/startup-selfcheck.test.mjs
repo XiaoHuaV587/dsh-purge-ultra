@@ -15,12 +15,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const selfcheck = await import(pathToFileURL(path.join(ROOT, "lib/startup-selfcheck.js")).href);
 const core = await import(pathToFileURL(path.join(ROOT, "lib/core.js")).href);
 
+/** @param {string} tag */
 function mkTmp(tag) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `sc-${tag}-`));
   return dir;
 }
 
 /** 造一个"最小但真实"的插件目录：关键文件 + 自洽 MANIFEST。 */
+/** @param {string} tag */
 function mkPlugin(tag) {
   const dir = mkTmp(tag);
   for (const rel of ["lib/index.js", "lib/core.js", "bin/purge-ultra.js", "package.json"]) {
@@ -28,6 +30,7 @@ function mkPlugin(tag) {
     fs.mkdirSync(path.dirname(fp), { recursive: true });
     fs.writeFileSync(fp, `// ${rel}\n`);
   }
+  /** @type {Record<string, string>} */
   const files = {};
   for (const rel of ["lib/index.js", "lib/core.js", "bin/purge-ultra.js", "package.json"]) {
     files[rel] = selfcheck.sha256File(path.join(dir, rel));

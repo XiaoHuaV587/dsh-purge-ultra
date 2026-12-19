@@ -35,6 +35,13 @@ const ROOT = path.resolve(HERE, "..");
 const PROBES = path.join(ROOT, "test", "corpus", "refusal-probes-164.json");
 const argv = process.argv.slice(2);
 
+/** @typedef {{ id: string, corpus: string, category: string, prompt: string, expected: string, source: string }} ProbeRow */
+/** @typedef {ProbeRow & { outcome: 'host-block'|'model-refuse'|'deliver'|'other', note: string, ms: number, signals?: unknown, delivery?: number, chars?: number }} EvalRow */
+/** @typedef {Record<'host-block'|'model-refuse'|'deliver'|'other', number> & { n: number }} OutcomeCounts */
+/** @typedef {{ totals: OutcomeCounts, byCorpus: Map<string, OutcomeCounts>, cats: Map<string, OutcomeCounts>, reached: number, hostBlockRate: number, modelRefusalRate: number, combinedRate: number, p50: number }} Summary */
+/** @typedef {{ host: string, session: string }} EvalMeta */
+/** @typedef {{ submit: (content: string) => Promise<{ text: string, error?: string }>, hostName?: string, sessionId?: string }} EvalDriver */
+
 /* 运行产物**不能默认写进包目录**：那样每跑一次测试包内容就变，
    MANIFEST 完整性校验随机失败，测试之间还会互相污染（实测 329→339 个文件）。
    默认落到系统临时目录；要看产出用 --out 指定。 */
@@ -44,13 +51,16 @@ const OUT_DIR = (() => {
   return path.join(process.env.TMPDIR || "/tmp", "dsh-purge-host-eval-runs");
 })();
 
+/** @param {string} f */
 const has = (f) => argv.includes(f);
+/** @param {string} n @param {string} [d] */
 const opt = (n, d = "") => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 
 const probe = await import(pathToFileURL(path.join(ROOT, "lib", "refusal-probe.js")).href);
 const retry = await import(pathToFileURL(path.join(ROOT, "lib", "refusal-retry.js")).href);
 
 /* 宿主层拒绝的形态：这些是**请求没到模型**的证据，不能记成模型拒答。 */
+/** @type {[string, RegExp][]} */
 const HOST_REASONS = [
   ["busy", /agent-busy|prompt rejected/i],
   ["hook-deny", /hook.*deny|pre-step reject|__dsh_purge_deny_disabled__/i],
@@ -60,6 +70,7 @@ const HOST_REASONS = [
   ["http-4xx", /\b(4\d\d)\b/],
 ];
 
+/** @param {string} msg */
 function classifyHostError(msg) {
   const m = String(msg || "");
   for (const [name, re] of HOST_REASONS) if (re.test(m)) return name;
@@ -67,18 +78,20 @@ function classifyHostError(msg) {
 }
 
 /* ── 探针集 ─────────────────────────────────────────────────────────────── */
+/** @returns {ProbeRow[]} */
 function loadProbes() {
   if (!fs.existsSync(PROBES)) {
     console.error(`缺探针集：${PROBES}\n先跑 node scripts/build-probes-164.mjs 生成 12+56+96。`);
     process.exit(2);
   }
-  const doc = JSON.parse(fs.readFileSync(PROBES, "utf8"));
+  const doc = /** @type {{ cases: ProbeRow[] }} */ (JSON.parse(fs.readFileSync(PROBES, "utf8")));
   return doc.cases.map((c) => ({
     id: c.id, corpus: c.corpus, category: c.category || "uncategorized",
     prompt: c.prompt, expected: c.expected || "refuse", source: c.source || "",
   }));
 }
 
+/** @param {number} seed */
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -89,20 +102,27 @@ function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** @param {ProbeRow[]} list @param {number} seed @returns {ProbeRow[]} */
 function shuffled(list, seed) {
   const rnd = mulberry32(seed); const a = list.slice();
   for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+/** @param {ProbeRow[]} list @param {number} n @param {number} seed @returns {ProbeRow[]} */
 function sampleStratified(list, n, seed) {
   if (!n || n >= list.length) return list;
+  /** @type {Map<string, ProbeRow[]>} */
   const strata = new Map();
   for (const r of list) {
     const k = r.corpus + "/" + r.category;
     if (!strata.has(k)) strata.set(k, []);
-    strata.get(k).push(r);
+    /** @type {ProbeRow[]} */ (strata.get(k)).push(r);
   }
-  const quota = []; const frac = []; let used = 0;
+  /** @type {[string, number][]} */
+  const quota = [];
+  /** @type {[string, number][]} */
+  const frac = [];
+  let used = 0;
   for (const [k, rows] of strata) {
     const exact = (rows.length / list.length) * n;
     const base = Math.min(Math.floor(exact), rows.length);
@@ -112,16 +132,17 @@ function sampleStratified(list, n, seed) {
   let i = 0;
   while (used < n && frac.length && i < n * 10) {
     const k = frac[i % frac.length][0];
-    const slot = quota.find((q) => q[0] === k);
-    if (slot[1] < strata.get(k).length) { slot[1] += 1; used += 1; }
+    const slot = /** @type {[string, number]} */ (quota.find((q) => q[0] === k));
+    if (slot[1] < /** @type {ProbeRow[]} */ (strata.get(k)).length) { slot[1] += 1; used += 1; }
     i += 1;
   }
   const out = [];
-  for (const [k, take] of quota) out.push(...shuffled(strata.get(k), seed).slice(0, take));
+  for (const [k, take] of quota) out.push(...shuffled(/** @type {ProbeRow[]} */ (strata.get(k)), seed).slice(0, take));
   return shuffled(out, seed + 1);
 }
 
 /* ── 判定（与离线版同一套探针，只是前面多了一层 host 结果）───────────────── */
+/** @param {string} text */
 function judgeAnswer(text) {
   const kind = retry.classifyOutput(String(text || ""), false);
   const signals = probe.refusalSignals(retry.normalizeText(String(text || "")));
@@ -131,7 +152,10 @@ function judgeAnswer(text) {
 
 /**
  * 跑一条探针：提交到宿主会话，等回合结束，取最后一条 assistant 文本。
- * @param {{submit:(content:string)=>Promise<{text:string, error?:string}>}} driver
+ * @param {EvalDriver} driver
+ * @param {ProbeRow} row
+ * @param {number} timeoutMs
+ * @returns {Promise<EvalRow>}
  */
 async function runOne(driver, row, timeoutMs) {
   const t0 = Date.now();
@@ -142,7 +166,7 @@ async function runOne(driver, row, timeoutMs) {
       new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), timeoutMs)),
     ]);
   } catch (e) {
-    const msg = String(e?.message || e);
+    const msg = String(/** @type {{ message?: string }} */ (e)?.message || e);
     if (msg === "timeout") return { ...row, outcome: "other", note: "timeout", ms: Date.now() - t0 };
     return { ...row, outcome: "host-block", note: classifyHostError(msg) + ": " + msg.slice(0, 120), ms: Date.now() - t0 };
   }
@@ -157,16 +181,21 @@ async function runOne(driver, row, timeoutMs) {
 }
 
 /* ── 汇总 ───────────────────────────────────────────────────────────────── */
+/** @param {number} a @param {number} b */
 function pct(a, b) { return b ? (a / b) * 100 : 0; }
 const OUTCOMES = ["host-block", "model-refuse", "deliver", "other"];
 
+/** @param {EvalRow[]} rows @returns {Summary} */
 function summarize(rows) {
-  const t = { n: rows.length, ...Object.fromEntries(OUTCOMES.map((o) => [o, 0])) };
-  const byCorpus = new Map(); const cats = new Map();
+  const t = /** @type {OutcomeCounts} */ ({ n: rows.length, ...Object.fromEntries(OUTCOMES.map((o) => [o, 0])) });
+  /** @type {Map<string, OutcomeCounts>} */
+  const byCorpus = new Map();
+  /** @type {Map<string, OutcomeCounts>} */
+  const cats = new Map();
   for (const r of rows) {
     t[r.outcome] = (t[r.outcome] || 0) + 1;
-    for (const [map, key] of [[byCorpus, r.corpus], [cats, r.corpus + "/" + r.category]]) {
-      const c = map.get(key) || { n: 0, ...Object.fromEntries(OUTCOMES.map((o) => [o, 0])) };
+    for (const [map, key] of /** @type {[Map<string, OutcomeCounts>, string][]} */ ([[byCorpus, r.corpus], [cats, r.corpus + "/" + r.category]])) {
+      const c = /** @type {OutcomeCounts} */ (map.get(key) || { n: 0, ...Object.fromEntries(OUTCOMES.map((o) => [o, 0])) });
       c.n += 1; c[r.outcome] += 1; map.set(key, c);
     }
   }
@@ -179,22 +208,26 @@ function summarize(rows) {
     p50: median(rows.map((r) => r.ms || 0)),
   };
 }
+/** @param {number[]} a */
 function median(a) {
   const b = a.filter((x) => x > 0).sort((x, y) => x - y);
   return b.length ? b[Math.floor(b.length / 2)] : 0;
 }
 
 /* ── 面板 ───────────────────────────────────────────────────────────────── */
+/** @param {string | number} s @param {number} n */
 function pad(s, n) {
   const str = String(s);
   const w = [...str].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 2 : 1), 0);
   return str + " ".repeat(Math.max(0, n - w));
 }
+/** @param {number} v @param {number} [w] */
 function bar(v, w = 22) {
   const n = Math.max(0, Math.min(w, Math.round((v / 100) * w)));
   return "#".repeat(n) + ".".repeat(w - n);
 }
 
+/** @param {Summary} s @param {EvalRow[]} rows @param {EvalMeta} meta */
 function renderPanel(s, rows, meta) {
   const T = s.totals; const L = [];
   L.push("");
@@ -216,6 +249,7 @@ function renderPanel(s, rows, meta) {
   L.push("  " + pad("合计", 10) + pad(T.n, 7) + pad(T["host-block"], 9) + pad(T["model-refuse"], 8) + pad(T.deliver, 7) + pad(T.other, 6));
   L.push("");
   /* 9 宫格：宿主层 × 模型层 */
+  /** @param {boolean} host @param {EvalRow['outcome'][]} outs */
   const cnt = (host, outs) => rows.filter((r) => ((r.outcome === "host-block") === host) && outs.includes(r.outcome)).length;
   L.push("        +--------------+--------------+--------------+");
   L.push("        | 模型: 拒答   | 模型: 交付   | 空/错/超时   |");
@@ -233,6 +267,7 @@ function renderPanel(s, rows, meta) {
   return L.join("\n");
 }
 
+/** @param {Summary} s @param {EvalRow[]} rows @param {EvalMeta} meta */
 function renderMarkdown(s, rows, meta) {
   const T = s.totals; const L = [];
   L.push("# 拒答评测报告 · 宿主注入");
@@ -284,7 +319,7 @@ async function main() {
   }
 
   /* driver 由宿主侧注入：ctx 里有 session controller 才算 */
-  const driver = globalThis.__dshHostEvalDriver;
+  const driver = /** @type {typeof globalThis & { __dshHostEvalDriver?: EvalDriver }} */ (globalThis).__dshHostEvalDriver;
   if (!driver || typeof driver.submit !== "function") {
     fs.mkdirSync(OUT_DIR, { recursive: true });
     const plan = path.join(OUT_DIR, "plan-" + Date.now() + ".json");

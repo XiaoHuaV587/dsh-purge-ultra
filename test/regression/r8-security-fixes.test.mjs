@@ -17,10 +17,16 @@ import { acquireApplyLock } from "../../lib/core.js";
    真实包那一条改用 t.skip 显式跳过，绝不冒充通过。 */
 
 /** 造一个 STORE（不压缩）的 zip。crc 写 0 —— 本仓库的解压只校验大小与条目名，不校验 crc。 */
+/** @typedef {{name:string,data:string|Buffer}} ZipEntry */
+/** @param {ZipEntry[]} entries @returns {Buffer} */
 function makeStoredZip(entries) {
+  /** @param {number} n @returns {Buffer} */
   const u16 = (n) => Buffer.from([n & 0xff, (n >>> 8) & 0xff]);
+  /** @param {number} n @returns {Buffer} */
   const u32 = (n) => Buffer.from([n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]);
+  /** @type {Buffer[]} */
   const locals = [];
+  /** @type {Buffer[]} */
   const centrals = [];
   let offset = 0;
   for (const e of entries) {
@@ -53,36 +59,37 @@ process.env.DSH_HOME = tmp;
 after(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
 const mockRes = () => {
+  /** @type {{code:number,body:string,writeHead:(code:number)=>void,end:(body?:unknown)=>void}} */
   const r = { code: 0, body: "", writeHead(c) { this.code = c; }, end(b) { this.body = String(b || ""); } };
   return r;
 };
 
 describe("A：令牌不可得时不能默认放行", () => {
   test("本机直连（回环 socket + 无代理头 + 回环 Host）仍然放行", () => {
-    assert.equal(routeTokenFallbackAllowed({
+    assert.equal(routeTokenFallbackAllowed(/** @type {Parameters<typeof routeTokenFallbackAllowed>[0]} */ (/** @type {unknown} */ ({
       socket: { remoteAddress: "127.0.0.1" },
       headers: { host: "127.0.0.1:43120" },
-    }), true);
-    assert.equal(routeTokenFallbackAllowed({
+    }))), true);
+    assert.equal(routeTokenFallbackAllowed(/** @type {Parameters<typeof routeTokenFallbackAllowed>[0]} */ (/** @type {unknown} */ ({
       socket: { remoteAddress: "::ffff:127.0.0.1" },
       headers: { host: "[::1]:43120" },
-    }), true);
+    }))), true);
   });
 
   test("代理头 / 跨站 Host / 非回环地址任一成立就拒绝", () => {
-    assert.equal(routeTokenFallbackAllowed({
+    assert.equal(routeTokenFallbackAllowed(/** @type {Parameters<typeof routeTokenFallbackAllowed>[0]} */ (/** @type {unknown} */ ({
       socket: { remoteAddress: "127.0.0.1" },
       headers: { host: "127.0.0.1:43120", "x-forwarded-for": "203.0.113.9" },
-    }), false, "带代理头必须拒绝（隧道场景）");
-    assert.equal(routeTokenFallbackAllowed({
+    }))), false, "带代理头必须拒绝（隧道场景）");
+    assert.equal(routeTokenFallbackAllowed(/** @type {Parameters<typeof routeTokenFallbackAllowed>[0]} */ (/** @type {unknown} */ ({
       socket: { remoteAddress: "127.0.0.1" },
       headers: { host: "evil.example.com" },
-    }), false, "伪造 Host 必须拒绝");
-    assert.equal(routeTokenFallbackAllowed({
+    }))), false, "伪造 Host 必须拒绝");
+    assert.equal(routeTokenFallbackAllowed(/** @type {Parameters<typeof routeTokenFallbackAllowed>[0]} */ (/** @type {unknown} */ ({
       socket: { remoteAddress: "203.0.113.9" },
       headers: { host: "127.0.0.1:43120" },
-    }), false, "非回环来源必须拒绝");
-    assert.equal(routeTokenFallbackAllowed({}), false, "空请求一律拒绝（fail-closed）");
+    }))), false, "非回环来源必须拒绝");
+    assert.equal(routeTokenFallbackAllowed(/** @type {Parameters<typeof routeTokenFallbackAllowed>[0]} */ (/** @type {unknown} */ ({}))), false, "空请求一律拒绝（fail-closed）");
   });
 
   test("令牌不可得时 fail-closed：模拟 ssh -R 隧道（回环 socket + 回环 Host + 无代理头）也 403", () => {
@@ -95,7 +102,7 @@ describe("A：令牌不可得时不能默认放行", () => {
     try {
       const req = { socket: { remoteAddress: "127.0.0.1" }, headers: { host: "127.0.0.1:43120" } };
       const res = mockRes();
-      assert.equal(requireRouteToken(req, res), false, "令牌不可得时不许按来源放行");
+      assert.equal(requireRouteToken(/** @type {Parameters<typeof requireRouteToken>[0]} */ (/** @type {unknown} */ (req)), /** @type {Parameters<typeof requireRouteToken>[1]} */ (/** @type {unknown} */ (res))), false, "令牌不可得时不许按来源放行");
       assert.equal(res.code, 403);
       assert.match(res.body, /令牌文件不可用/);
     } finally {
@@ -111,6 +118,7 @@ describe("A：令牌不可得时不能默认放行", () => {
   });
 });
 
+/** @param {number} port @param {import('node:http').OutgoingHttpHeaders} headers */
 const request = (port, headers) => new Promise((resolve) => {
   const req = http.request({ host: "127.0.0.1", port, path: "/v1/chat/completions", method: "POST", headers }, (res) => {
     let body = "";

@@ -8,6 +8,7 @@ import path from "node:path";
 import * as core from "../../lib/core.js";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
+/** @param {string} rel */
 const src = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
 
 function tmpHome() {

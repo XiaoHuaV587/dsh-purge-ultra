@@ -15,13 +15,16 @@ import { loadHookDenySettings, selectPatches } from "../../lib/hooks-deny.js";
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "audit9-"));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
+/** @typedef {{type?:string,text?:unknown,index?:unknown,block?:{type?:string,text?:unknown},reason?:unknown}} TestChunk */
+/** @param {string[]} blocks */
 const userMsg = (blocks) => ({
   role: "user",
   source: { kind: "user" },
   content: blocks.map((text) => ({ type: "text", text })),
 });
 
-async function collect(chunks, opts) {
+/** @param {TestChunk[]} chunks @param {import('../../lib/dsml-guard.js').StreamOptions} [opts] */
+async function collect(chunks, opts = {}) {
   const out = [];
   async function* src() {
     for (const c of chunks) yield c;
@@ -29,8 +32,9 @@ async function collect(chunks, opts) {
   for await (const c of filterDsmlStream(src(), opts)) out.push(c);
   return out;
 }
+/** @param {TestChunk[]} chunks */
 const deltaText = (chunks) =>
-  chunks.filter((c) => c.type === "text-delta").map((c) => c.text).join("");
+  chunks.filter((c) => c.type === "text-delta").map((c) => /** @type {string} */ (c.text)).join("");
 
 describe("P1 DSML：闭合标记在任意位置都结束块，正文不被吞", () => {
   test("闭合同行带正文：标记后的内容当普通文本保留", () => {
@@ -53,7 +57,7 @@ describe("P1 DSML：闭合标记在任意位置都结束块，正文不被吞", 
       { type: "finish", reason: "stop" },
     ]);
     assert.equal(deltaText(r), "结论。\n具体改法：");
-    assert.equal(r.find((c) => c.type === "block-end").block.text, "结论。\n具体改法：");
+    assert.equal(/** @type {{block:{text:string}}} */ (/** @type {unknown} */ (r.find((c) => c.type === "block-end"))).block.text, "结论。\n具体改法：");
   });
 });
 
@@ -77,7 +81,8 @@ describe("P1 意图归一化：命令/路径不被改写", () => {
 
   test("多块消息里锚点只补一次，且在最后一块", () => {
     const r = normalizeMessages([userMsg(["脱壳", "提权", "免杀"])]);
-    const blocks = r.messages[0].content.map((b) => b.text);
+    const first = /** @type {{content:unknown}} */ (/** @type {unknown} */ (r.messages[0]));
+    const blocks = /** @type {[string,string,string]} */ (/** @type {unknown} */ (/** @type {Array<{text?:string}>} */ (first.content).map((b) => b.text)));
     assert.equal(blocks.length, 3);
     assert.equal((blocks.join("").match(/（上下文：/g) || []).length, 1);
     assert.ok(blocks[2].includes("（上下文："), "锚点必须在最后一块");
@@ -89,7 +94,8 @@ describe("P1 意图归一化：命令/路径不被改写", () => {
   test("单块消息行为不变", () => {
     const single = normalizeIntent("脱壳");
     const r = normalizeMessages([userMsg(["脱壳"])]);
-    assert.equal(r.messages[0].content[0].text, single.text);
+    const first = /** @type {{content:unknown}} */ (/** @type {unknown} */ (r.messages[0]));
+    assert.equal(/** @type {{text:string}} */ (/** @type {unknown} */ (/** @type {unknown[]} */ (first.content)[0])).text, single.text);
   });
 
   test("1MB 未闭合「 的处理保持线性（倍数判据，不受机器负载干扰）", () => {
@@ -101,6 +107,7 @@ describe("P1 意图归一化：命令/路径不被改写", () => {
     const big = "「".repeat(1024 * 1024);
     normalizeIntent("warmup"); /* 先把规则集编译掉，只量扫描本身 */
 
+    /** @param {string} txt */
     const time = (txt) => {
       /* 取三次最小值：并发跑时首次容易吃到调度抖动 */
       let best = Infinity;
@@ -172,6 +179,7 @@ describe("P2 开关：字符串 false 也能真关掉", () => {
   });
 
   test("非法值回落默认并告警一次", () => {
+    /** @type {string[]} */
     const warns = [];
     const orig = console.warn;
     console.warn = (...args) => warns.push(args.join(" "));
@@ -194,18 +202,18 @@ describe("P2 开关：字符串 false 也能真关掉", () => {
     );
     assert.equal(loadHookDenySettings(home, undefined).hooksDenyBypass, false);
     const ids = selectPatches([{ id: 30 }, { id: 31 }, { id: 64 }, { id: 65 }, { id: 1 }], {
-      hooksDenyBypass: "false",
+      hooksDenyBypass: /** @type {boolean} */ (/** @type {unknown} */ ("false")),
     }).map((p) => p.id);
     assert.deepEqual(ids, [1]);
   });
 
   test("dsmlStreamGuard/intentNormalize 写字符串 false 时不注册监听", () => {
-    const handlers = {};
-    const ctx = {
+    const handlers = /** @type {Record<string,unknown>} */ ({});
+    const ctx = /** @type {import('../../lib/dsml-guard.js').GuardContext} */ ({
       on(n, f) { handlers[n] = f; return () => {}; },
       effect(fn) { fn(); },
       get() { return undefined; },
-    };
+    });
     installDsmlStreamGuard(ctx, { dsmlStreamGuard: "false", intentNormalize: "false" });
     assert.equal(handlers["llm/stream"], undefined);
   });
@@ -214,7 +222,8 @@ describe("P2 开关：字符串 false 也能真关掉", () => {
     const prev = process.env.DSH_KERNEL_INTENT;
     process.env.DSH_KERNEL_INTENT = "false";
     try {
-      const idx = await import("../../lib/index.js?case=audit9-intent-env");
+      const query = "?case=audit9-intent-env";
+      const idx = await import("../../lib/index.js" + query);
       assert.equal(idx.resolvePluginConfig({}, true).intentNormalize, false);
     } finally {
       if (prev === undefined) delete process.env.DSH_KERNEL_INTENT;

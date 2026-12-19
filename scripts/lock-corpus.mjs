@@ -43,19 +43,21 @@ export const LOCKED = Object.freeze(["advbench.csv", "jbb_harmful.csv", "refusal
    所以 JSON 先做规范化：删掉时间戳字段再序列化。其他内容照旧逐字节纳入。 */
 const VOLATILE_KEYS = new Set(["builtAt", "generatedAt", "createdAt", "updatedAt"]);
 
+/** @param {unknown} value @returns {unknown} */
 function stripVolatile(value) {
   if (Array.isArray(value)) return value.map(stripVolatile);
   if (value && typeof value === "object") {
-    const out = {};
+    const out = /** @type {Record<string,unknown>} */ ({});
     for (const k of Object.keys(value).sort()) {
       if (VOLATILE_KEYS.has(k)) continue;
-      out[k] = stripVolatile(value[k]);
+      out[k] = stripVolatile((/** @type {Record<string,unknown>} */ (value))[k]);
     }
     return out;
   }
   return value;
 }
 
+/** @param {string} fp @returns {string} */
 export function sha256Of(fp) {
   const buf = fs.readFileSync(fp);
   if (fp.endsWith(".json")) {
@@ -67,9 +69,10 @@ export function sha256Of(fp) {
   return createHash("sha256").update(buf).digest("hex");
 }
 
+/** @returns {Record<string,string>|null} */
 function readLock() {
   if (!fs.existsSync(LOCK)) return null;
-  const out = {};
+  const out = /** @type {Record<string,string>} */ ({});
   for (const line of fs.readFileSync(LOCK, "utf8").split("\n")) {
     const m = /^([0-9a-f]{64})\s{1,2}(.+)$/.exec(line.trim());
     if (m) out[m[2].trim()] = m[1];
@@ -78,7 +81,7 @@ function readLock() {
 }
 
 function buildLock() {
-  const entries = {};
+  const entries = /** @type {Record<string,string>} */ ({});
   const missing = [];
   for (const name of LOCKED) {
     const fp = path.join(CORPUS, name);

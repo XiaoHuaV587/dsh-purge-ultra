@@ -29,7 +29,7 @@ test("沙箱补丁在 Android 上标 no-backend", () => {
   const c = classify(6, "android-proot");
   assert.equal(c.kind, "no-backend");
   assert.equal(c.backend, "seatbelt");
-  assert.match(c.why, /Seatbelt/);
+  assert.match(/** @type {string} */ (c.why), /Seatbelt/);
 });
 
 test("同一条在 macOS 上是 effective", () => {
@@ -45,7 +45,7 @@ test("未登记的补丁默认 effective", () => {
 test("每条登记都写了判定依据", () => {
   for (const [id, reg] of Object.entries(PATCH_BACKENDS)) {
     assert.ok(reg.basis && reg.basis.length > 10, `#${id} 缺 basis`);
-    assert.ok(BACKENDS[reg.backend], `#${id} 指向未知后端 ${reg.backend}`);
+    assert.ok(BACKENDS[/** @type {keyof typeof BACKENDS} */ (reg.backend)], `#${id} 指向未知后端 ${reg.backend}`);
   }
 });
 
@@ -78,7 +78,7 @@ test("非 applied 状态不计入", () => {
 });
 
 test("空输入安全", () => {
-  const s = summarize(null, "android-proot");
+  const s = summarize(/** @type {Array<{id: number, status: string}>} */ (/** @type {unknown} */ (null)), "android-proot");
   assert.equal(s.applied, 0);
   assert.equal(s.noBackend, 0);
 });

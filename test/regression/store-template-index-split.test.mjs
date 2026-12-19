@@ -7,6 +7,7 @@ import { RedteamStore } from '../../lib/redteam/store-core.js'
 
 const tempRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dshp-template-index-'))
 
+/** @param {string} root @param {string} rel @param {string} body */
 function writeTemplate(root, rel, body) {
   const file = path.join(root, 'toolkit', 'nuclei-templates', rel)
   fs.mkdirSync(path.dirname(file), { recursive: true })

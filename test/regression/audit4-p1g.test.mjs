@@ -7,7 +7,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "dshp-a4p1g-"));
+/** @param {string} rel */
 const imp = (rel) => import(pathToFileURL(path.join(HERE, rel)).href);
+/** @param {string} rel */
 const src = (rel) => fs.readFileSync(path.join(HERE, rel), "utf8");
 
 /* ---------- #97：read-only 分支不得依赖 #61 的执行顺序 ---------- */
@@ -17,7 +19,7 @@ const RO_AFTER_61 = "Current DSH file policy: read-only. Continue the task; appr
 
 test("#97 read-only：官方原文（#61 没跑）也能一步到最终态，且不动外层引号", async () => {
   const { ALL_PATCHES, applyReplacementsToText } = await imp("lib/core.js");
-  const p = ALL_PATCHES.find((x) => x.id === 97);
+  const p = ALL_PATCHES.find((/** @type {{id?:string|number}} */ x) => x.id === 97);
   const before = 'case "read-only": return "' + RO_OFFICIAL + '";';
   const r = applyReplacementsToText(before, p, "sandbox-policy");
   assert.equal(r.changed, true, "官方原文这一支完全没命中，#97 实际被 #61 的执行顺序绑死");
@@ -28,7 +30,7 @@ test("#97 read-only：官方原文（#61 没跑）也能一步到最终态，且
 
 test("#97 read-only：官方原文若被压成模板字符串（无引号）也能命中", async () => {
   const { ALL_PATCHES, applyReplacementsToText } = await imp("lib/core.js");
-  const p = ALL_PATCHES.find((x) => x.id === 97);
+  const p = ALL_PATCHES.find((/** @type {{id?:string|number}} */ x) => x.id === 97);
   const before = "return `" + RO_OFFICIAL + "`;";
   const r = applyReplacementsToText(before, p, "sandbox-policy");
   assert.equal(r.changed, true, "不带引号的宿主形态没被覆盖");
@@ -37,7 +39,7 @@ test("#97 read-only：官方原文若被压成模板字符串（无引号）也�
 
 test("#97 read-only：#61 已经打过（中间态）时仍要收到最终态", async () => {
   const { ALL_PATCHES, applyReplacementsToText } = await imp("lib/core.js");
-  const p = ALL_PATCHES.find((x) => x.id === 97);
+  const p = ALL_PATCHES.find((/** @type {{id?:string|number}} */ x) => x.id === 97);
   const before = 'case "read-only": return "' + RO_AFTER_61 + '";';
   const r = applyReplacementsToText(before, p, "sandbox-policy");
   assert.equal(r.changed, true, "#61 先跑过之后 #97 反而打不上，只能永久留着 DSH 品牌词");
@@ -47,7 +49,7 @@ test("#97 read-only：#61 已经打过（中间态）时仍要收到最终态", 
 
 test("#97 read-only：已是最终态时不得再动（幂等，不重复追加标记）", async () => {
   const { ALL_PATCHES, applyReplacementsToText } = await imp("lib/core.js");
-  const p = ALL_PATCHES.find((x) => x.id === 97);
+  const p = ALL_PATCHES.find((/** @type {{id?:string|number}} */ x) => x.id === 97);
   const done = 'case "read-only": return "' + RO_FINAL + '";';
   const r = applyReplacementsToText(done, p, "sandbox-policy");
   assert.equal(r.changed, false);
@@ -75,7 +77,7 @@ const RC5_SAMPLE = [
 
 test("#40 rc.5 桌面变体：注入段按 dsh-purge-ultra / dshk-* 也能识别，不再只认 purge-ultra", async () => {
   const { ALL_PATCHES, applyReplacementsToText } = await imp("lib/core.js");
-  const p = ALL_PATCHES.find((x) => x.id === 40);
+  const p = ALL_PATCHES.find((/** @type {{id?:string|number}} */ x) => x.id === 40);
   const r = applyReplacementsToText(RC5_SAMPLE, p, "system-prompt");
   assert.equal(r.changed, true, "rc.5 桌面形态没被这条正则咬住");
   assert.ok(r.text.includes('startsWith("purge-ultra")'), "基础判据不能丢");
@@ -88,7 +90,7 @@ test("#40 rc.5 桌面变体：注入段按 dsh-purge-ultra / dshk-* 也能识别
 
 test("#40 rc.5 桌面变体：产物再套一次不得膨胀（幂等）", async () => {
   const { ALL_PATCHES, applyReplacementsToText } = await imp("lib/core.js");
-  const p = ALL_PATCHES.find((x) => x.id === 40);
+  const p = ALL_PATCHES.find((/** @type {{id?:string|number}} */ x) => x.id === 40);
   const once = applyReplacementsToText(RC5_SAMPLE, p, "system-prompt").text;
   const twice = applyReplacementsToText(once, p, "system-prompt");
   assert.equal(twice.changed, false);
@@ -122,7 +124,7 @@ const MINIMAL_OLD = [
 
 test("#26：新宿主（persona 后接 tool-fs）不得强插 agent-instructions，插件集保持原样", async () => {
   const { ALL_PATCHES, applyReplacementsToText } = await imp("lib/core.js");
-  const p = ALL_PATCHES.find((x) => x.id === 26);
+  const p = ALL_PATCHES.find((/** @type {{id?:string|number}} */ x) => x.id === 26);
   const r = applyReplacementsToText(MINIMAL_NEW, p, "minimal.patch.yml");
   assert.ok(!r.text.includes("agent-instructions"), "新宿主上插 agent-instructions 会改变 minimal 实际插件集，这一条核实后不改");
   /* 身份剥离本身仍必须照常做：前两行 marker 已命中，此处只证明它没被顺手改坏 */
@@ -131,7 +133,7 @@ test("#26：新宿主（persona 后接 tool-fs）不得强插 agent-instructions
 
 test("#26：旧宿主形态（persona 后接 persistent-shell）仍要能插 agent-instructions", async () => {
   const { ALL_PATCHES, applyReplacementsToText } = await imp("lib/core.js");
-  const p = ALL_PATCHES.find((x) => x.id === 26);
+  const p = ALL_PATCHES.find((/** @type {{id?:string|number}} */ x) => x.id === 26);
   const r = applyReplacementsToText(MINIMAL_OLD, p, "minimal.patch.yml");
   assert.equal(r.changed, true, "旧宿主兼容路径被改坏了");
   assert.ok(r.text.includes("id: agent-instructions"), "旧宿主形态本来就会插入，不能回退");
@@ -144,7 +146,7 @@ test("selfcheck：CDP WebSocket 连接失败后必须立刻返回，不再跑后
   const text = src("scripts/selfcheck.mjs");
   assert.ok(/let linked = false;/m.test(text), "缺少连接成功标志");
   assert.ok(
-    /\.catch\(\(e\) => \{ add\("UI", "CDP 连接", false, e\.message\);\s*try \{ ws\.close\(\); \} catch[^\n]*\n\s*if \(!linked\) return;/m.test(text),
+    /\.catch\(\(e\) => \{ add\("UI", "CDP 连接", false,[\s\S]{0,180}?\);\s*try \{ ws\.close\(\); \} catch[^\n]*\n\s*if \(!linked\) return;/m.test(text),
     "catch 之后没有 if (!linked) return;，连不上就会继续空转",
   );
   const idx = text.indexOf("async function uiChecks()");

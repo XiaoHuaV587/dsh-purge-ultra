@@ -24,7 +24,7 @@ describe("学霸模式独立预设结构", () => {
     const def = readPresetDefinition(STUDY_PRESET_ID, presetDir);
     const persona = def.plugins.find((r) => r.id === "persona");
     assert.ok(persona, "缺少 persona 行");
-    const prefix = persona.config.prefix;
+    const prefix = /** @type {{prefix:string}} */ (persona.config).prefix;
     for (const kw of ["喵老师", "准确第一", "过程优先", "搜题", "改作业", "写作业", "问答"]) {
       assert.ok(prefix.includes(kw), `缺少锚词：${kw}`);
     }
@@ -51,7 +51,9 @@ describe("学霸模式独立预设结构", () => {
 });
 
 describe("学霸模式预设落地", () => {
+  /** @type {string} */
   let tmpHome;
+  /** @type {string|undefined} */
   let prevDshHome;
 
   beforeEach(() => {

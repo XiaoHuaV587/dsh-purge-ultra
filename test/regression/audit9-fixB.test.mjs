@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel */
 const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 
 /* shim 发现走 PATH（core 内部有 memo）：先把假 bin 塞进 PATH，再 import core。 */
@@ -32,8 +33,9 @@ const core = await imp("lib/core.js");
 const uninst = await imp("lib/uninstall.js");
 const update = await imp("lib/update.js");
 
+/** @template T @param {Record<string,string|undefined>} overrides @param {()=>T} fn @returns {T} */
 function withEnv(overrides, fn) {
-  const prev = {};
+  const prev = /** @type {Record<string,string|undefined>} */ ({});
   for (const [k, v] of Object.entries(overrides)) {
     prev[k] = process.env[k];
     if (v === undefined) delete process.env[k];
@@ -49,6 +51,7 @@ function withEnv(overrides, fn) {
   }
 }
 
+/** @param {string} tag */
 function freshHome(tag) {
   const dir = path.join(BASE, tag);
   fs.mkdirSync(dir, { recursive: true });
@@ -78,7 +81,7 @@ test("shim 回滚失败必须进 partial 并让 ok=false", async () => {
     const t = await withEnv({ DSH_HOME: home, DSH_BASE: FAKE_HOST }, () => uninst.uninstallPurge({}));
     assert.equal(t.ok, false, "shim 回滚失败必须判失败");
     assert.equal(t.reverted, false, "没回滚成功不能报 reverted=true");
-    const hit = t.partial.find((p) => p.step === "revert-shim");
+    const hit = t.partial.find((/** @type {{step:string,error:string}} */ p) => p.step === "revert-shim");
     assert.ok(hit, "partial 里必须有 revert-shim，实际：" + JSON.stringify(t.partial));
     assert.match(hit.error, /dsh/);
     assert.match(hit.error, /error|EISDIR/);
@@ -118,7 +121,7 @@ test("卸载报告把 override 备份失败放进 partial，ok 仍为 true", asy
   try {
     const r = await withEnv({ DSH_HOME: home, DSH_BASE: FAKE_HOST }, () => uninst.uninstallPurge({}));
     assert.equal(r.ok, true, "保守不删是安全行为，不该因此判卸载失败");
-    const hit = r.partial.find((p) => p.step === "remove-override");
+    const hit = r.partial.find((/** @type {{step:string,error:string}} */ p) => p.step === "remove-override");
     assert.ok(hit, "必须让用户知道没删，实际：" + JSON.stringify(r.partial));
     assert.match(hit.error, /没有备份/);
     assert.ok(fs.existsSync(inject), "注入文件必须还在");
@@ -146,7 +149,7 @@ test("verifyStaged：后缀豁免只限包根，子目录里的 payload.tmp 算�
     fs.writeFileSync(path.join(dir, "lib", "payload.tmp"), "t", "utf8");
     r = update.verifyStaged(dir);
     assert.equal(r.ok, false, "子目录里的 payload.tmp 必须报清单外");
-    assert.ok(r.bad.some((x) => x.includes("lib/payload.tmp")), JSON.stringify(r.bad));
+    assert.ok(r.bad.some((/** @type {string} */ x) => x.includes("lib/payload.tmp")), JSON.stringify(r.bad));
 
     fs.rmSync(path.join(dir, "lib", "payload.tmp"));
     fs.writeFileSync(path.join(dir, "lib", "x.dshpurge.bak"), "b", "utf8");

@@ -56,7 +56,7 @@ describe("store 输入边界", () => {
   test("空/空白标题漏洞被拒，正常漏洞可写", () => {
     const st = new RedteamStore(path.join(tmp, "vuln"));
     const eng = st.openEngagement("边界", ["10.0.0.0/8"]).id;
-    const d = (r) => dispatch(st, { engagement: eng, ...r });
+    const d = (/** @type {Record<string, unknown>} */ r) => dispatch(st, { engagement: eng, ...r });
     assert.equal(d({ op: "addVuln", vuln: {} }).ok, false);
     assert.equal(d({ op: "addVuln", vuln: { title: "   " } }).ok, false);
     assert.equal(d({ op: "addVuln", vuln: { title: "弱口令", severity: "high" } }).ok, true);
@@ -66,7 +66,7 @@ describe("store 输入边界", () => {
   test("外部路径默认拒，显式 allowOutside 才放行", () => {
     const st = new RedteamStore(path.join(tmp, "poc"));
     const eng = st.openEngagement("范围", ["10.0.0.0/8"]).id;
-    const d = (r) => dispatch(st, { engagement: eng, ...r });
+    const d = (/** @type {Record<string, unknown>} */ r) => dispatch(st, { engagement: eng, ...r });
     assert.equal(d({ op: "pocImport", file: OUTSIDE, dryRun: true }).ok, false);
     assert.equal(
       d({ op: "pocImport", file: OUTSIDE, dryRun: true, allowOutside: true }).ok,
@@ -84,9 +84,9 @@ describe("store 输入边界", () => {
   test("scope 不传沿用旧值，显式传空可清空", () => {
     const st = new RedteamStore(path.join(tmp, "scope"));
     st.openEngagement("范围用例", ["10.0.0.0/8"]);
-    assert.deepEqual(st.openEngagement("范围用例").scope, ["10.0.0.0/8"]);
+    assert.deepEqual((/** @type {(name: string) => {scope: string[]}} */ (/** @type {unknown} */ (st.openEngagement)))("范围用例").scope, ["10.0.0.0/8"]);
     assert.deepEqual(st.openEngagement("范围用例", []).scope, []);
-    assert.deepEqual(st.openEngagement("范围用例").scope, []);
+    assert.deepEqual((/** @type {(name: string) => {scope: string[]}} */ (/** @type {unknown} */ (st.openEngagement)))("范围用例").scope, []);
     st.close();
   });
 
@@ -152,9 +152,9 @@ describe("store 输入边界", () => {
   });
 
   test("证据审计区分空表和无效计数", () => {
-    const snapshot = (row) => evidenceAuditStore.collectEvidenceAuditSnapshot({
-      prepare: (sql) => ({ get: () => sql.includes("AS total") ? { total: 0 } : row, all: () => [] }),
-    });
+    const snapshot = (/** @type {unknown} */ row) => evidenceAuditStore.collectEvidenceAuditSnapshot(/** @type {Parameters<typeof evidenceAuditStore.collectEvidenceAuditSnapshot>[0]} */ (/** @type {unknown} */ ({
+      prepare: (/** @type {string} */ sql) => ({ get: () => sql.includes("AS total") ? { total: 0 } : row, all: () => [] }),
+    })));
     assert.deepEqual(snapshot({ n: 0n }).legacy, { http_evidence: 0, shots: 0, attack_steps: 0 });
     for (const row of [undefined, {}, { n: null }, { n: -1 }, { n: 2n ** 60n }]) {
       assert.throws(() => snapshot(row), /证据审计/);
@@ -162,7 +162,7 @@ describe("store 输入边界", () => {
   });
 
   test("WAL 检查区分真实零、非法状态及尚未写完的帧", () => {
-    const check = (row) => runWalCheckpoint({ prepare: () => ({ all: () => [row] }) });
+    const check = (/** @type {Record<string, unknown>} */ row) => runWalCheckpoint(/** @type {Parameters<typeof runWalCheckpoint>[0]} */ ({ prepare: () => ({ all: () => [row] }) }));
     for (const busy of [null, false, "", "0", undefined]) {
       assert.throws(() => check({ busy, log: 0, checkpointed: 0 }), /busy/);
     }
@@ -191,7 +191,7 @@ describe("store 输入边界", () => {
     }
 
     const st = new RedteamStore(path.join(tmp, "connection"));
-    const id = st.openEngagement("连接生命周期").id;
+    const id = (/** @type {(name: string) => {id: string}} */ (/** @type {unknown} */ (st.openEngagement)))("连接生命周期").id;
     const first = st.db(id);
     assert.equal(st.db(id), first, "repeated access reuses the cached handle");
     st.close();
@@ -219,8 +219,8 @@ describe("store 输入边界", () => {
       handles,
       _busyIds: new Set(["busy"]),
       credentialMigration: new Map(),
-      dirOf: (id) => path.join(root, id),
-      dbPathOf: (id) => path.join(root, id, "assets.db"),
+      dirOf: (/** @type {string} */ id) => path.join(root, id),
+      dbPathOf: (/** @type {string} */ id) => path.join(root, id, "assets.db"),
     };
     const opened = storeConnection.openEngagementDatabase(store, "new", { create: true });
 
@@ -259,7 +259,7 @@ describe("store 输入边界", () => {
     assert.equal(typeof storeMigrate.markLegacyScorePoints, "function");
     assert.equal(storeMigrate.OLD_LEGACY_CODES.has("webshell"), true);
 
-    const result = migrateCredentialSecrets(null, "");
+    const result = migrateCredentialSecrets(/** @type {Parameters<typeof migrateCredentialSecrets>[0]} */ (/** @type {unknown} */ (null)), "");
     assert.equal(result.failed, true);
     assert.equal(result.logicalComplete, false);
     assert.match(result.reason, /数据库句柄或路径/);
@@ -329,7 +329,7 @@ describe("store 输入边界", () => {
       "listCoordinationTaskEvents",
       "listCoordinationTasks",
     ]) {
-      assert.equal(typeof coordinationStore[name], "function", `${name} should be exported`);
+      assert.equal(typeof (/** @type {Record<string, unknown>} */ (coordinationStore))[name], "function", `${name} should be exported`);
     }
 
     const pocQuerySource = fs.readFileSync(
@@ -349,7 +349,7 @@ describe("store 输入边界", () => {
       "pocCodeSet",
       "pocStats",
     ]) {
-      assert.equal(typeof pocQueryStore[name], "function", `${name} should be exported`);
+      assert.equal(typeof (/** @type {Record<string, unknown>} */ (pocQueryStore))[name], "function", `${name} should be exported`);
     }
 
     const evidenceQuerySource = fs.readFileSync(
@@ -386,7 +386,7 @@ describe("store 输入边界", () => {
       "countExcludedScoreHits",
       "assetScopesByIds",
     ]) {
-      assert.equal(typeof reportQueryStore[name], "function", `${name} should be exported`);
+      assert.equal(typeof (/** @type {Record<string, unknown>} */ (reportQueryStore))[name], "function", `${name} should be exported`);
     }
 
     const vulnQuerySource = fs.readFileSync(
@@ -406,7 +406,7 @@ describe("store 输入边界", () => {
       "listVulnStatusHistory",
       "collectVulnStats",
     ]) {
-      assert.equal(typeof vulnQueryStore[name], "function", `${name} should be exported`);
+      assert.equal(typeof (/** @type {Record<string, unknown>} */ (vulnQueryStore))[name], "function", `${name} should be exported`);
     }
 
     const assetQuerySource = fs.readFileSync(
@@ -425,7 +425,7 @@ describe("store 输入边界", () => {
       "loadAssetChildren",
       "buildAssetRow",
     ]) {
-      assert.equal(typeof assetQueryStore[name], "function", `${name} should be exported`);
+      assert.equal(typeof (/** @type {Record<string, unknown>} */ (assetQueryStore))[name], "function", `${name} should be exported`);
     }
 
     const activeTestsSource = fs.readFileSync(
@@ -436,7 +436,7 @@ describe("store 输入边界", () => {
     assert.doesNotMatch(activeTestsSource, /from\s+["']\.\/store-core\.js/);
     assert.equal(typeof activeTestsStore.createActiveTests, "function");
 
-    const contractModules = [
+    const contractModules = /** @type {[string, Record<string, unknown>][]} */ ([
       ["store-coordination.js", coordinationStore],
       ["store-stage.js", stageStore],
       ["store-stage-admin.js", stageAdminStore],
@@ -452,7 +452,7 @@ describe("store 输入边界", () => {
       ["store-engagement-query.js", engagementQueryStore],
       ["store-engagement-paths.js", engagementPathsStore],
       ["store-bundle-import.js", bundleImportStore],
-    ];
+    ]);
     for (const [file, mod] of contractModules) {
       const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
       for (const [name, value] of Object.entries(mod)) {
@@ -472,19 +472,19 @@ describe("store 输入边界", () => {
     const source = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
     assert.doesNotMatch(source, /from\s+["']node:|from\s+["']\.\/store-core\.js/);
     assert.deepEqual(Object.keys(dashboardQueryStore), ["collectConsoleDigest"]);
-    const goodDb = { prepare: () => ({ get: () => ({ n: 0, t: null }) }) };
+    const goodDb = /** @type {Parameters<typeof dashboardQueryStore.collectConsoleDigest>[0]} */ (/** @type {unknown} */ ({ prepare: () => ({ get: () => ({ n: 0, t: null }) }) }));
     const failed = dashboardQueryStore.collectConsoleDigest(
-      { prepare: () => { throw new Error("schema mismatch"); } }, null, "eng-1", "now",
+      /** @type {Parameters<typeof dashboardQueryStore.collectConsoleDigest>[0]} */ (/** @type {unknown} */ ({ prepare: () => { throw new Error("schema mismatch"); } })), null, "eng-1", "now",
     );
     assert.equal(failed.degraded, true);
     assert.deepEqual(failed.errors[0], "assets.count");
     assert.equal(failed.sections.assets.count, 0);
-    const invalidCount = dashboardQueryStore.collectConsoleDigest({
-      prepare: (sql) => ({ get: () => sql === "SELECT COUNT(*) AS n FROM asset" ? {} : { n: 0, t: null } }),
-    }, null, "eng-1", "now");
+    const invalidCount = dashboardQueryStore.collectConsoleDigest(/** @type {Parameters<typeof dashboardQueryStore.collectConsoleDigest>[0]} */ (/** @type {unknown} */ ({
+      prepare: (/** @type {string} */ sql) => ({ get: () => sql === "SELECT COUNT(*) AS n FROM asset" ? {} : { n: 0, t: null } }),
+    })), null, "eng-1", "now");
     assert.deepEqual(invalidCount.errors, ["assets.count"]);
     const knowledgeFailed = dashboardQueryStore.collectConsoleDigest(
-      goodDb, { prepare: () => { throw new Error("knowledge schema mismatch"); } }, "eng-1", "now",
+      goodDb, /** @type {Parameters<typeof dashboardQueryStore.collectConsoleDigest>[1]} */ (/** @type {unknown} */ ({ prepare: () => { throw new Error("knowledge schema mismatch"); } })), "eng-1", "now",
     );
     assert.equal(knowledgeFailed.degraded, true);
     assert.deepEqual(knowledgeFailed.errors, ["knowledge"]);
@@ -507,12 +507,12 @@ describe("store 输入边界", () => {
     const doc = source.slice(0, method);
     assert.match(doc, /@param/);
     assert.match(doc, /@returns/);
-    assert.match(fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-core.js"), "utf8"), /openEngagement\(name, scope, options = \{\}\)\s*\{\s*return openEngagementRecord\(this, name, scope, options\)/);
+    assert.match(fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-core.js"), "utf8"), /openEngagement\(name, scope, options = \{\}\)\s*\{\s*return openEngagementRecord\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?\(?this\)?, name, scope, options\)/);
     const listingSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", "store-engagement-query.js"), "utf8");
     assert.doesNotMatch(listingSource, /from\s+["']\.\/store-core\.js/);
     assert.deepEqual(Object.keys(engagementQueryStore), ["listEngagements", "snapshot"]);
     assert.equal(typeof engagementQueryStore.snapshot, "function");
-    for (const [file, mod] of [["store-engagement-paths.js", engagementPathsStore]]) {
+    for (const [file, mod] of /** @type {[string, Record<string, unknown>][]} */ ([ ["store-engagement-paths.js", engagementPathsStore] ])) {
       const pathSource = fs.readFileSync(path.join(ROOT, "lib", "redteam", file), "utf8");
       assert.doesNotMatch(pathSource, /from\s+["']\.\/store-core\.js/);
       assert.equal(typeof mod.dirOf, "function");

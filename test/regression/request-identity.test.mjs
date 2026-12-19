@@ -16,7 +16,7 @@ describe("宿主标记自适应", () => {
     const mark = await mod.resolveLoopMarker({ force: true });
     assert.equal(typeof mark, "function");
     const probe = {};
-    mark(probe);
+    (/** @type {(request:object)=>unknown} */ (mark))(probe);
     const st = mod.loopMarkerStatus();
     assert.equal(st.available, true);
     assert.ok(st.aiBase.endsWith("@deepseek-ai"));
@@ -79,7 +79,7 @@ describe("回忆会话判定", () => {
     const prev = process.env.DSH_HOME;
     process.env.DSH_HOME = mkdtempSync(path.join(tmpdir(), "dsh-recall3-"));
     try {
-      const ctx = { get: (k) => (k === "dshGoCompanionContext" ? { ok: 1 } : undefined) };
+      const ctx = { get: (/** @type {string} */ k) => (k === "dshGoCompanionContext" ? { ok: 1 } : undefined) };
       assert.equal(mod.canRebuildRequest(ctx, "sess-plain"), false);
     } finally {
       if (prev === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prev;

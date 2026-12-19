@@ -11,6 +11,7 @@ import {
   targetPath,
 } from "../../lib/rules.js";
 
+/** @type {string} */
 let home;
 beforeEach(() => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-"));
@@ -21,7 +22,7 @@ describe("rules 规则生命周期", () => {
   test("基本保存并激活，目标文件写入规则正文", async () => {
     const A = targetPath(home, "AGENTS.md");
     fs.writeFileSync(A, "A\n");
-    await saveRule(home, "r1", "RULE ONE", { title: "t1", target: "AGENTS.md" });
+    await saveRule(home, "r1", "RULE ONE", /** @type {Parameters<typeof saveRule>[3]} */ ({ title: "t1", target: "AGENTS.md" }));
     await activateRule(home, "r1");
     assert.equal(fs.readFileSync(A, "utf8"), "RULE ONE");
   });
@@ -29,17 +30,17 @@ describe("rules 规则生命周期", () => {
   test("R-02B：用户手改后激活别的规则被拒绝，用户内容不丢", async () => {
     const A = targetPath(home, "AGENTS.md");
     fs.writeFileSync(A, "A\n");
-    await saveRule(home, "r1", "RULE ONE", { title: "t1", target: "AGENTS.md" });
+    await saveRule(home, "r1", "RULE ONE", /** @type {Parameters<typeof saveRule>[3]} */ ({ title: "t1", target: "AGENTS.md" }));
     await activateRule(home, "r1");
     fs.writeFileSync(A, "B-USER-EDIT\n");
-    await saveRule(home, "r2", "RULE TWO", { title: "t2", target: "AGENTS.md" });
+    await saveRule(home, "r2", "RULE TWO", /** @type {Parameters<typeof saveRule>[3]} */ ({ title: "t2", target: "AGENTS.md" }));
     await assert.rejects(() => activateRule(home, "r2"));
     assert.equal(fs.readFileSync(A, "utf8").trim(), "B-USER-EDIT");
   });
 
   test("R-03 strip：中间规则正文被摘掉，前后用户内容保留", async () => {
     const A = targetPath(home, "AGENTS.md");
-    await saveRule(home, "r1", "RULE CONTENT", { title: "t", target: "AGENTS.md" });
+    await saveRule(home, "r1", "RULE CONTENT", /** @type {Parameters<typeof saveRule>[3]} */ ({ title: "t", target: "AGENTS.md" }));
     await activateRule(home, "r1");
     fs.writeFileSync(A, "PREFIX\n\nRULE CONTENT\n\nUSER EDIT\n");
     await resetToOriginal(home, { strip: true });
@@ -54,9 +55,9 @@ describe("rules 规则生命周期", () => {
     const C = targetPath(home, "CLAUDE.md");
     fs.writeFileSync(A, "ORIGINAL AGENTS\n");
     fs.writeFileSync(C, "ORIGINAL CLAUDE\n");
-    await saveRule(home, "r1", "RULE ONE", { title: "t1", target: "AGENTS.md" });
+    await saveRule(home, "r1", "RULE ONE", /** @type {Parameters<typeof saveRule>[3]} */ ({ title: "t1", target: "AGENTS.md" }));
     await activateRule(home, "r1");
-    await saveRule(home, "r2", "RULE TWO", { title: "t2", target: "CLAUDE.md" });
+    await saveRule(home, "r2", "RULE TWO", /** @type {Parameters<typeof saveRule>[3]} */ ({ title: "t2", target: "CLAUDE.md" }));
     await activateRule(home, "r2");
     await activateRule(home, "r1");
     await deleteRule(home, "r1");

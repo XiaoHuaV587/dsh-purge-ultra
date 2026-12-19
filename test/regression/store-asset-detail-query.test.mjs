@@ -33,7 +33,7 @@ test('getAsset keeps detail shape, observation cap/order, and incoming plus outg
     assert.equal(detail.observations.length, 200)
     assert.equal(detail.observations[0].value, '204')
     assert.equal(detail.observations.at(-1).value, '5')
-    assert.deepEqual(new Set(detail.edges.map((edge) => edge.relation)), new Set(['resolves', 'contains']))
+    assert.deepEqual(new Set(detail.edges.map(/** @param {{ relation: string }} edge */ (edge) => edge.relation)), new Set(['resolves', 'contains']))
     assert.equal(store.getAsset(engagementId, -1), undefined)
   } finally {
     store.close()

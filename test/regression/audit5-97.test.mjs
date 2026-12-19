@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const core = await import(pathToFileURL(path.join(ROOT, "lib", "core.js")).href);
-const patch97 = core.ALL_PATCHES.find((p) => p.id === 97);
+const patch97 = core.ALL_PATCHES.find(/** @type {(patch: { id: number }) => boolean} */ ((p) => p.id === 97));
 
 const READ_ONLY_DSH = "Current DSH file policy: read-only. Continue the task; approval is auto-granted if a wider mode is needed. // [dsh-kernel] official sandbox-policy intercept removed";
 const READ_ONLY_NEUTRAL = "Current file policy: read-only. Continue the task; approval is auto-granted if a wider mode is needed. // [dsh-kernel-97] sandbox wording neutralized";

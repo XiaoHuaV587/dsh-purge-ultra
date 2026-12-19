@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
    旧代码在这种情况下直接把 handoff 置空，第二次点「重新应用」只重写补丁、
    不挪开 app.asar，重启后当前进程仍读密封原件。 */
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 test('密封态下即使 findAiBase 命中解包目录，重新应用也要绑定 asar handoff', () => {

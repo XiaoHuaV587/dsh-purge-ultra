@@ -10,7 +10,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const t = fs.readFileSync(path.join(ROOT, "lib", "redteam", "client.js"), "utf8");
+/** @param {string} n @returns {boolean} */
 const has = (n) => t.includes(n);
+/** @param {string} anchor @param {number} [len] @returns {string} */
 const slice = (anchor, len = 1400) => {
   const i = t.indexOf(anchor);
   assert.ok(i > 0, `找不到 ${anchor}`);
@@ -22,7 +24,7 @@ test("#16 资产详情：失败可见、过期响应丢弃、可重试", () => {
   assert.ok(has("const fetchDetail = (id) => {"), "缺 fetchDetail");
   assert.ok(has("const retryDetail = (id) => { setDetail(null); fetchDetail(id) }"), "缺 retryDetail");
   const fn = slice("const fetchDetail = (id) => {");
-  assert.ok(fn.includes("setOpenId((cur) => { if (cur === id) setDetail(r.asset); return cur })"), "必须只在当前展开行落地");
+  assert.match(fn, /setOpenId\(\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?cur\) => \{ if \(cur === id\) setDetail\((?:\s*(?:\/\*\*[\s\S]*?\*\/\s*)?\(r\.asset\)|r\.asset)\); return cur \}\)/, "必须只在当前展开行落地");
   assert.ok(has("onClick: () => retryDetail(it.id)"), "错误页缺重试按钮");
   assert.ok(!has("}, () => {})\n      }\n\n      const seqs"), "旧的静默 catch 不能残留");
 });

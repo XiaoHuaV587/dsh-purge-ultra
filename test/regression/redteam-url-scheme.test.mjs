@@ -43,17 +43,17 @@ describe("URL scheme 校验", () => {
     }
 
     const web = st.listWeb(id, {});
-    const byPort = new Map(web.items.map((x) => [Number(x.port), x.url]));
+    const byPort = new Map(web.items.map((/** @type {{port:number|string,url?:string}} */ x) => [Number(x.port), x.url]));
     assert.equal(byPort.get(80), "");
     assert.equal(byPort.get(443), "");
     assert.equal(byPort.get(8080), "");
     assert.equal(byPort.get(8443), "/relative/path");
-    assert.ok(!web.items.some((x) => /^javascript:/i.test(String(x.url || ""))), "listWeb 不得返回可执行 scheme");
+    assert.ok(!web.items.some((/** @type {{url?:string}} */ x) => /^javascript:/i.test(String(x.url || ""))), "listWeb 不得返回可执行 scheme");
 
     /* 资产详情的端口列表同样是 href 来源，一并净化 */
     const asset = st.getAsset(id, assetId);
-    const urls = asset.ports.map((p) => p.url || "");
-    assert.ok(!urls.some((u) => /^(javascript|data|vbscript):/i.test(u)), "端口列表不得返回可执行 scheme");
+    const urls = asset.ports.map((/** @type {{url?:string}} */ p) => p.url || "");
+    assert.ok(!urls.some((/** @type {string} */ u) => /^(javascript|data|vbscript):/i.test(u)), "端口列表不得返回可执行 scheme");
     st.close();
   });
 
@@ -61,7 +61,7 @@ describe("URL scheme 校验", () => {
     const st = new RedteamStore(path.join(tmp, "ok"));
     const id = st.openEngagement("合法", ["10.0.0.0/8"]).id;
     st.importBundle(id, { assets: [{ ip: "10.0.0.9", ports: [{ port: 443, url: "HTTPS://Example.com/x" }, { port: 80, url: "/a/b" }] }] });
-    const urls = new Set(st.listWeb(id, {}).items.map((x) => x.url));
+    const urls = new Set(st.listWeb(id, {}).items.map((/** @type {{url?:string}} */ x) => x.url));
     assert.ok(urls.has("HTTPS://Example.com/x"));
     assert.ok(urls.has("/a/b"));
     st.close();

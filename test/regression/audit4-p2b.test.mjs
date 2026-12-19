@@ -15,7 +15,9 @@ test.after(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } cat
 
 const core = await import(pathToFileURL(path.join(ROOT, "lib", "redteam", "store-core.js")).href);
 const { RedteamStore, scoreStageOf } = core;
+/** @param {string} rel @returns {string} */
 const src = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+/** @param {string} t @param {string} n @returns {boolean} */
 const has = (t, n) => t.includes(n);
 
 /* #6 原型污染：code 撞 Object.prototype 成员不能返回函数 */
@@ -36,7 +38,7 @@ test("#14 pocStats：category NULL 与 '' 都计入 other，不丢计数", () =>
   st.savePoc({ code: "cat-b", title: "b", content: "y", category: "" });
   st.kb().prepare("UPDATE poc SET category = NULL WHERE code = 'cat-b'").run();
   const stats = st.pocStats();
-  const other = stats.byCategory.find((c) => c.code === "other");
+  const other = stats.byCategory.find((/** @type {{code:string,n:number}} */ c) => c.code === "other");
   assert.ok(other, "必须有 other 桶");
   assert.equal(other.n, 2, "NULL 与空串两行都要在，旧逻辑会被覆盖成 1");
   st.close();

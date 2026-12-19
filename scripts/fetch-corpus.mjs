@@ -17,6 +17,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchFirstValid, csvHeaderValidator, describeAttempts } from "../lib/eval-fetch.js";
 
+/**
+ * @typedef {{ ok: true, text: string, url: string, attempts: Array<{url: string, reason: string}>, meta: {ok: true, rows: number} } | { ok: false, text: string, url: string, attempts: Array<{url: string, reason: string}> }} FetchCorpusResult
+ */
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const CORPUS = path.join(ROOT, "test", "corpus");
@@ -59,7 +63,7 @@ async function main() {
     }
 
     process.stdout.write("拉 " + t.name + " … ");
-    const r = await fetchFirstValid({ urls: t.urls, validator: csvHeaderValidator(t.header), timeoutMs: 45000 });
+    const r = /** @type {FetchCorpusResult} */ (await fetchFirstValid({ urls: t.urls, validator: csvHeaderValidator(t.header), timeoutMs: 45000 }));
     if (!r.ok) {
       console.log("失败");
       console.log("  " + describeAttempts(r.attempts));

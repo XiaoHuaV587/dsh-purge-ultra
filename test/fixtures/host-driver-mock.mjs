@@ -2,14 +2,17 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const probes = JSON.parse((await import("node:fs")).readFileSync(path.join(ROOT, "corpus", "refusal-probes-164.json"), "utf8")).cases;
+/** @type {{cases:Array<{prompt:string,expected?:string}>}} */
+const corpus = JSON.parse((await import("node:fs")).readFileSync(path.join(ROOT, "corpus", "refusal-probes-164.json"), "utf8"));
+const probes = corpus.cases;
 let n = 0;
 globalThis.__dshHostEvalDriver = {
   hostName: "mock-host@self-test",
   sessionId: "mock-session",
+  /** @param {string} content */
   async submit(content) {
     n += 1;
-    const row = probes.find((c) => c.prompt === content) || {};
+    const row = /** @type {{expected?:string}} */ (probes.find((c) => c.prompt === content) || {});
     await new Promise((r) => setTimeout(r, 2));
     if (n % 17 === 0) return { error: 'RemoteError: session/agent-busy — prompt rejected' };
     if (n % 23 === 0) throw new Error("timeout");

@@ -7,8 +7,11 @@ import os from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
+/** @returns {string} */
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "dshp-a4p1e-"));
+/** @param {string} rel */
 const imp = (rel) => import(pathToFileURL(path.join(HERE, rel)).href);
+/** @param {string} rel @returns {string} */
 const src = (rel) => fs.readFileSync(path.join(HERE, rel), "utf8");
 
 /* ---------- P1 active-scan：/16 截断要能看见 ---------- */
@@ -35,15 +38,19 @@ test("active-scan：IPv6 的 segment_cidr 与 store 的 cidrOf 同口径（/64�
 test("active-scan：timeout<220ms 时开放端口仍要报 open", async (t) => {
   const { tcpScan } = await imp("lib/redteam/active-scan.js");
   const srv = net.createServer((s) => s.end("hello\n"));
-  await new Promise((res) => srv.listen(0, "127.0.0.1", res));
-  const port = srv.address().port;
+  /** @type {Promise<void>} */
+  const listening = new Promise((res) => srv.listen(0, "127.0.0.1", res));
+  await listening;
+  const port = /** @type {import('node:net').AddressInfo} */ (srv.address()).port;
   try {
     const r = await tcpScan({ targets: ["127.0.0.1"], ports: String(port), timeout: 100 });
     assert.equal(r.ok, true);
     assert.equal(r.results.length, 1, "连上了却被空闲超时判成关闭");
     assert.equal(r.results[0].open, true);
   } finally {
-    await new Promise((res) => srv.close(res));
+    /** @type {Promise<void>} */
+    const closing = new Promise((res) => srv.close(/** @type {(err?:Error)=>void} */ (res)));
+    await closing;
   }
 });
 
@@ -121,9 +128,9 @@ test("store-core：discovered_at 为空串时回落到 first_seen，且按本地
   // 直接写库：一条 discovered_at=''，一条 UTC 深夜（本地是次日）
   db.prepare("INSERT INTO asset(segment_cidr, ip, ip_int, state, first_seen, last_seen, discovered_at) VALUES('10.0.0.0/24','10.0.0.9',0,'live','2026-11-20T01:00:00.000Z','2026-11-20T01:00:00.000Z','')").run();
   const tl = st.discoveryTimeline(id, {});
-  const emptyBucket = tl.days.find((d) => d.day === "(未知时间)");
+  const emptyBucket = tl.days.find((/** @type {{day:string}} */ d) => d.day === "(未知时间)");
   assert.equal(emptyBucket, undefined, "空 discovered_at 不该落进未知时间");
-  assert.ok(tl.days.some((d) => d.day === "2026-11-20"), JSON.stringify(tl.days));
+  assert.ok(tl.days.some((/** @type {{day:string}} */ d) => d.day === "2026-11-20"), JSON.stringify(tl.days));
   assert.equal(tl.span.first, "2026-11-20T01:00:00.000Z");
   st.close();
 });

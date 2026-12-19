@@ -19,7 +19,9 @@ import os from "node:os";
 import { createRequire } from "node:module";
 
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+/** @param {...unknown} a */
 const log = (...a) => console.log(...a);
+/** @param {string} s */
 const H = (s) => log("\n== " + s + " ==");
 
 function home() {
@@ -44,6 +46,7 @@ if (aiBaseArg) process.env.DSH_BASE = aiBaseArg;
 H("安装位置");
 log("DSH_HOME  " + HOME);
 const profilesRoot = path.join(HOME, "profiles");
+/** @type {string[]} */
 let profiles = [];
 try { profiles = fs.readdirSync(profilesRoot, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name); } catch {}
 for (const name of profiles) {
@@ -59,8 +62,8 @@ for (const name of profiles) {
 H("宿主补丁");
 let core = null;
 try {
-  core = await import(pathToFileURL(path.join(HERE, "lib", "core.js")).href);
-} catch (e) { log("  core.js 加载失败: " + e.message); }
+  core = /** @type {{findAiBase?: () => string | null, patchStatus: (base: string) => Promise<Record<string, string>>}} */ (await import(pathToFileURL(path.join(HERE, "lib", "core.js")).href));
+} catch (e) { log("  core.js 加载失败: " + /** @type {string} */ ((/** @type {{message?: unknown}} */ (e)).message)); }
 const pluginDir = path.join(HOME, "plugins", "dsh-purge-ultra");
 const installed = fs.existsSync(pluginDir);
 log("  插件目录 " + pluginDir + (installed ? "" : "  (不存在)"));
@@ -69,7 +72,7 @@ let aiBase = null;
 if (core) {
   aiBase = aiBaseArg || core.findAiBase?.() || null;
   if (!aiBase) {
-    for (const r of [process.env.ProgramFiles, process.env.LOCALAPPDATA, "C:\\", "D:\\", "E:\\"].filter(Boolean)) {
+    for (const r of /** @type {string[]} */ ([process.env.ProgramFiles, process.env.LOCALAPPDATA, "C:\\", "D:\\", "E:\\"].filter(Boolean))) {
       for (const n of ["DSH", "dsh"]) {
         const c = path.join(r, n, "resources", "app", "dsh", "node_modules", "@deepseek-ai");
         if (fs.existsSync(path.join(c, "dsh-agent-instructions", "lib", "index.js"))) { aiBase = c; break; }
@@ -83,18 +86,20 @@ if (core && aiBase) {
      旧实现自己按 p.replacements 猜，字段名一漂就报出 41 个"文件缺失"，全是假数。 */
   try {
     const st = await core.patchStatus(aiBase);
+    /** @type {Record<string, number>} */
     const counts = {};
     for (const v of Object.values(st || {})) counts[v] = (counts[v] || 0) + 1;
     const order = ["applied", "already", "partial", "pending", "skipped", "na", "unmatched", "missing_file", "pattern_not_found"];
     const parts = order.filter((k) => counts[k]).map((k) => `${k} ${counts[k]}`);
     log(`  补丁 ${parts.join(" / ") || "没有结果"}`);
   } catch (e) {
-    log("  补丁状态读取失败: " + (e && e.message ? e.message : e));
+    log("  补丁状态读取失败: " + (e && (/** @type {{message?: unknown}} */ (e)).message ? (/** @type {{message?: unknown}} */ (e)).message : e));
   }
 }
 
 // ── 3. 预设注册 ────────────────────────────────────────────────────────
 H("预设注册");
+/** @type {[string, string][]} */
 const declares = [
   ["redteam", path.join(HOME, "redteam", "preset-declare.json")],
 ];
@@ -114,8 +119,10 @@ if (fs.existsSync(rtFile)) {
   const broken = j?.broken || "";
   const m = /^(\S+)\s*\(([^)]+)\)/.exec(broken);
   if (m) {
+    /** @type {string} */
     const pkg = m[2];
     log("  点名包 " + pkg);
+    /** @type {[string, string][]} */
     const bases = [];
     for (const name of profiles) {
       const pj = path.join(profilesRoot, name, "package.json");
@@ -124,7 +131,7 @@ if (fs.existsSync(rtFile)) {
     if (aiBase) bases.push(["host", path.join(aiBase, "dsh-session", "package.json")]);
     for (const [label, base] of bases) {
       try { createRequire(base).resolve(pkg); log(`    ${label.padEnd(10)} ✓ 能解析`); }
-      catch (e) { log(`    ${label.padEnd(10)} ✗ ${e.code || e.message}`); }
+      catch (e) { log(`    ${label.padEnd(10)} ✗ ${/** @type {{code?: unknown, message?: unknown}} */ (e).code || (/** @type {{message?: unknown}} */ (e)).message}`); }
     }
   } else if (!broken) {
     log("  broken 为空，注册正常");

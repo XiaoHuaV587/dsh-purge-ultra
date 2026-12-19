@@ -85,7 +85,7 @@ test('tool name validation rejects shell fragments', async () => {
   const { resolveExecutable } = await import('../../lib/executor.js')
   const result = resolveExecutable('node; echo unsafe')
   assert.equal(result.found, false)
-  assert.match(result.reason, /格式无效/)
+  assert.match(/** @type {string} */ (result.reason), /格式无效/)
 })
 
 
@@ -107,9 +107,13 @@ test('Windows-style PATHEXT lookup resolves the actual executable path', async (
 
 test('tool detection version probing is opt-in and uses registered fixed arguments', async () => {
   const { registerExecTools } = await import('../../lib/exec-tools.js')
+  /** @type {Map<string, { name: string, execute: (input: { names: string[], includeVersions: boolean }) => Promise<string> }>} */
   const registered = new Map()
   registerExecTools({
-    ctx: { tools: { register: (tool) => registered.set(tool.name, tool) } },
+    ctx: { tools: { register: (tool) => registered.set(
+      /** @type {{ name: string, execute: (input: { names: string[], includeVersions: boolean }) => Promise<string> }} */ (tool).name,
+      /** @type {{ name: string, execute: (input: { names: string[], includeVersions: boolean }) => Promise<string> }} */ (tool),
+    ) } },
     defineTool: (tool) => tool,
     text: (value) => [{ type: 'text', text: String(value) }],
     withStructuredErrors: (tool) => tool,
@@ -134,12 +138,12 @@ test('argv 直传：元素不被 shell 拆分，且 argv[0] 不存在时不回�
   /* 版本探测的真实故障：Windows 路径含反斜杠 → needsShell → 命令进 cmd.exe →
      POSIX 单引号不被识别 → 带空格路径执行失败。argv 通道必须把每个元素原样传给进程。 */
   const arg = 'hello world'
-  const ok = await runCommand(null, { argv: [process.execPath, '-e', 'console.log(process.argv[1])', arg] })
+  const ok = await runCommand(/** @type {string} */ (/** @type {unknown} */ (null)), { argv: [process.execPath, '-e', 'console.log(process.argv[1])', arg] })
   assert.equal(ok.ok, true)
   assert.equal(ok.stdout.trim(), arg)
   assert.equal(ok.command, [process.execPath, '-e', 'console.log(process.argv[1])', arg].join(' '))
 
-  const missing = await runCommand(null, { argv: [join(tmpdir(), '__purge_ultra_no_such_tool__'), '--version'] })
+  const missing = await runCommand(/** @type {string} */ (/** @type {unknown} */ (null)), { argv: [join(tmpdir(), '__purge_ultra_no_such_tool__'), '--version'] })
   assert.equal(missing.ok, false)
   assert.ok(missing.error)
 })

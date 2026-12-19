@@ -22,7 +22,7 @@ describe('store-prompts 外置后类门面保持原行为', () => {
     const prompts = store.listPrompts(id)
 
     assert.equal(prompts.length, Object.keys(DEFAULT_PROMPTS).length)
-    for (const item of prompts) {
+    for (const item of /** @type {Array<{ role: keyof typeof DEFAULT_PROMPTS, content: string, updated_at: string | null, planner: boolean, dispatcher: boolean }>} */ (prompts)) {
       assert.equal(item.content, DEFAULT_PROMPTS[item.role])
       assert.ok(item.updated_at !== null)
       assert.equal(item.planner, item.role === 'plan')
@@ -38,16 +38,16 @@ describe('store-prompts 外置后类门面保持原行为', () => {
     const saved = store.savePrompt(id, 'recon', '用户自定义侦察提示词')
     assert.equal(saved.role, 'recon')
     assert.equal(store.readPromptManifest(id).recon, undefined)
-    assert.equal(store.listPrompts(id).find((item) => item.role === 'recon').content, '用户自定义侦察提示词')
+    assert.equal(store.listPrompts(id).find(/** @param {{ role: string, content: string }} item */ (item) => item.role === 'recon').content, '用户自定义侦察提示词')
 
     const refreshed = store.refreshDefaultPrompts(id)
     assert.equal(refreshed.changed, 0)
     assert.deepEqual(refreshed.kept, ['recon'])
-    assert.equal(store.listPrompts(id).find((item) => item.role === 'recon').content, '用户自定义侦察提示词')
+    assert.equal(store.listPrompts(id).find(/** @param {{ role: string, content: string }} item */ (item) => item.role === 'recon').content, '用户自定义侦察提示词')
 
     const reset = store.resetPrompts(id, 'recon')
     assert.deepEqual(reset.reset, ['recon'])
-    assert.equal(store.listPrompts(id).find((item) => item.role === 'recon').content, DEFAULT_PROMPTS.recon)
+    assert.equal(store.listPrompts(id).find(/** @param {{ role: string, content: string }} item */ (item) => item.role === 'recon').content, DEFAULT_PROMPTS.recon)
     assert.ok(store.readPromptManifest(id).recon)
     store.close()
   })
@@ -67,14 +67,14 @@ describe('store-prompts 外置后类门面保持原行为', () => {
     })
     assert.equal(saved.ok, true)
     assert.equal(
-      dispatch(store, { op: 'prompts', engagement: id }).roles.find((item) => item.role === 'assess').content,
+      dispatch(store, { op: 'prompts', engagement: id }).roles.find(/** @param {{ role: string, content: string }} item */ (item) => item.role === 'assess').content,
       'dispatch 自定义',
     )
 
     const reset = dispatch(store, { op: 'resetPrompts', engagement: id, role: 'assess' })
     assert.equal(reset.ok, true)
     assert.equal(
-      dispatch(store, { op: 'prompts', engagement: id }).roles.find((item) => item.role === 'assess').content,
+      dispatch(store, { op: 'prompts', engagement: id }).roles.find(/** @param {{ role: string, content: string }} item */ (item) => item.role === 'assess').content,
       DEFAULT_PROMPTS.assess,
     )
     store.close()

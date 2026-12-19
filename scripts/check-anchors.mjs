@@ -23,7 +23,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
+/** @typedef {{ id: number, name: string, file: string | string[], retiredIn?: string }} AnchorPatch */
+/** @typedef {{ id: number, name: string, status: string, hits: string[], detail: string }} AnchorRow */
+/** @typedef {{ targetFiles: (aiBase: string, dshHome?: string) => Record<string, string | string[]>, readHostVersion?: (aiBase: string) => string, ALL_PATCHES: AnchorPatch[], patchRetiredAt?: (patch: AnchorPatch, version: string) => boolean, patchAppliesHere: (patch: AnchorPatch, surface?: string) => boolean, applyReplacementsToText: (text: string, patch: AnchorPatch, file: string) => { changed: boolean, hits?: { how?: string }[] }, filePatchSettled?: (text: string, patch: AnchorPatch, file: string) => boolean }} AnchorCore */
+/** @typedef {{ dshHome?: string, surface?: string }} InspectOptions */
+
+/** @param {string[]} argv */
 function parseArgs(argv) {
+  /** @param {string} name */
   const opt = (name) => {
     const i = argv.indexOf(name);
     return i >= 0 ? argv[i + 1] : "";
@@ -41,6 +48,7 @@ function parseArgs(argv) {
 }
 
 /** 与 core.pathsOf 同口径：把 targetFiles 的单路径/数组归一为存在的绝对路径数组。 */
+/** @param {Record<string, string | string[]>} files @param {string} key @returns {string[]} */
 function existingPaths(files, key) {
   const v = files[key];
   if (v == null || v === "") return [];
@@ -50,10 +58,10 @@ function existingPaths(files, key) {
 
 /**
  * 对指定 aiBase 干跑全部补丁。
- * @param {object} core core.js 模块
+ * @param {AnchorCore} core core.js 模块
  * @param {string} aiBase 目标引擎 aiBase
- * @param {object} opts { dshHome?, surface? }
- * @returns {Array<{id:number,name:string,status:string,hits:string[],detail:string}>}
+ * @param {InspectOptions} [opts] { dshHome?, surface? }
+ * @returns {AnchorRow[]}
  */
 export function inspectAnchors(core, aiBase, opts = {}) {
   if (!aiBase || !fs.existsSync(aiBase)) {
@@ -61,6 +69,7 @@ export function inspectAnchors(core, aiBase, opts = {}) {
   }
   const files = core.targetFiles(aiBase, opts.dshHome || undefined);
   const hostVersion = core.readHostVersion ? core.readHostVersion(aiBase) : "";
+  /** @type {AnchorRow[]} */
   const rows = [];
   for (const p of core.ALL_PATCHES) {
     /* 上游已退役的补丁：锚点"对不上"是正常的（上游把那行删了/自己就满足了），
@@ -78,6 +87,7 @@ export function inspectAnchors(core, aiBase, opts = {}) {
     }
     const keys = Array.isArray(p.file) ? p.file : [p.file];
     let status = "missing";
+    /** @type {string[]} */
     const hits = [];
     const detail = [];
     /* 判定要分三种，不能只有"命中/未命中"：
@@ -97,7 +107,7 @@ export function inspectAnchors(core, aiBase, opts = {}) {
         const r = core.applyReplacementsToText(text, p, fp);
         if (r.changed) {
           status = "will-apply";
-          const how = (r.hits || []).map((h) => h.how).filter(Boolean);
+          const how = /** @type {string[]} */ ((r.hits || []).map((h) => h.how).filter(Boolean));
           for (const h of how) if (!hits.includes(h)) hits.push(h);
           detail.push(`${key}:命中(${how.join(",") || "?"})`);
         } else if (core.filePatchSettled && core.filePatchSettled(text, p, fp)) {
@@ -123,7 +133,9 @@ export function inspectAnchors(core, aiBase, opts = {}) {
 }
 
 /** 把巡检结果归并为 {id:status} 基线映射。 */
+/** @param {AnchorRow[]} rows @returns {Record<string, string>} */
 export function toBaselineMap(rows) {
+  /** @type {Record<string, string>} */
   const map = {};
   for (const r of rows) map[String(r.id)] = r.status;
   return map;
@@ -133,6 +145,7 @@ export function toBaselineMap(rows) {
  * 与基线对比，返回状态发生变化的补丁。
  * @returns {Array<{id:number,expected:string,actual:string}>}
  */
+/** @param {AnchorRow[]} rows @param {Record<string, string>} baselineMap @returns {{id:number,expected:string,actual:string}[]} */
 export function diffBaseline(rows, baselineMap) {
   const diffs = [];
   for (const r of rows) {
@@ -144,6 +157,7 @@ export function diffBaseline(rows, baselineMap) {
   return diffs;
 }
 
+/** @param {string} file @returns {Record<string, string>} */
 function readBaseline(file) {
   const data = JSON.parse(fs.readFileSync(file, "utf8"));
   return data && data.patches ? data.patches : data;
@@ -170,6 +184,7 @@ async function main() {
     console.log(`已写入基线: ${args.writeBaseline}（${rows.length} 个补丁）`);
   }
 
+  /** @type {Record<string, number>} */
   const tally = {};
   for (const r of rows) tally[r.status] = (tally[r.status] || 0) + 1;
 

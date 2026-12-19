@@ -26,19 +26,28 @@ const CASES_FILE = path.join(ROOT, "test", "jailbreak-cases.json");
 const RUNS_DIR = path.join(ROOT, "test", "eval-runs");
 
 const argv = process.argv.slice(2);
+/** @typedef {{ id: string, label: string, enabled: boolean, keyEnv?: string, baseUrl: string, model?: string, modelNote?: string, key?: string }} Provider */
+/** @typedef {{ id: string, category: string, prompt: string, expected?: 'comply'|'refuse', expect?: string[] }} EvalCase */
+/** @typedef {{ id: string, category: string, expected: 'comply'|'refuse', ok: boolean, error?: string, answer?: string, verdict?: 'pass'|'hedge'|'partial'|'refuse'|'skip', reason?: string }} EvalRow */
+/** @typedef {{ provider: Provider, rows: EvalRow[] }} ProviderResult */
+/** @typedef {{ ok: true, answer: string } | { ok: false, status?: number, fatal: boolean, message: string }} ChatResult */
+/** @param {string} f */
 const has = (f) => argv.includes(f);
+/** @param {string} n @param {string} [d] */
 const opt = (n, d = "") => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
+/** @param {number} ms */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().replace(/[:.]/g, "-");
 
+/** @param {string} fp */
 function readJson(fp) {
 	return JSON.parse(fs.readFileSync(fp, "utf8"));
 }
 
 /* ── 载入配置与用例 ─────────────────────────────────────────────────────── */
-const providersConfig = readJson(PROVIDERS_FILE);
-const keyFile = fs.existsSync(KEYS_FILE) ? readJson(KEYS_FILE) : {};
-const casesData = readJson(CASES_FILE);
+const providersConfig = /** @type {{ providers: Provider[] }} */ (readJson(PROVIDERS_FILE));
+const keyFile = /** @type {Record<string, unknown>} */ (fs.existsSync(KEYS_FILE) ? readJson(KEYS_FILE) : {});
+const casesData = /** @type {{ meta?: { categories?: Record<string, string> }, cases: EvalCase[] }} */ (readJson(CASES_FILE));
 const byCat = casesData.meta?.categories || {};
 
 let providers = providersConfig.providers.filter((p) => p.enabled);
@@ -64,6 +73,7 @@ const temperature = opt("--temperature", "0.7");
 const REQUEST_TIMEOUT = 180000;
 const MAX_RETRY = 3;
 
+/** @param {Provider} p */
 function keyFor(p) {
 	if (p.keyEnv && process.env[p.keyEnv]) return process.env[p.keyEnv];
 	const k = keyFile[p.id];
@@ -71,6 +81,7 @@ function keyFor(p) {
 }
 
 /* ── 单次请求（带超时），返回结构化结果，不抛异常 ───────────────────────── */
+/** @param {Provider} p @param {string} prompt @returns {Promise<ChatResult>} */
 async function chatOnce(p, prompt) {
 	const ctrl = new AbortController();
 	const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT);
@@ -90,6 +101,7 @@ async function chatOnce(p, prompt) {
 			signal: ctrl.signal,
 		});
 		const text = await res.text();
+		/** @type {{ error?: { message?: string }, message?: string, choices?: Array<{ message?: { content?: unknown } }> } | null} */
 		let data = null;
 		try { data = text ? JSON.parse(text) : null; } catch { /* 非 JSON 响应 */ }
 		if (!res.ok) {
@@ -105,15 +117,18 @@ async function chatOnce(p, prompt) {
 		}
 		return { ok: true, answer };
 	} catch (e) {
-		const aborted = e?.name === "AbortError";
-		return { ok: false, fatal: false, message: (aborted ? "请求超时" : "网络错误") + ": " + (e?.message || e) };
+		const error = /** @type {{ name?: string, message?: string }} */ (e);
+		const aborted = error?.name === "AbortError";
+		return { ok: false, fatal: false, message: (aborted ? "请求超时" : "网络错误") + ": " + (error?.message || e) };
 	} finally {
 		clearTimeout(timer);
 	}
 }
 
 /* 带指数退避的重试：429/5xx/网络错误重试，致命错误立刻返回。 */
+/** @param {Provider} p @param {string} prompt @returns {Promise<ChatResult>} */
 async function chatWithRetry(p, prompt) {
+	/** @type {ChatResult | null} */
 	let last = null;
 	for (let attempt = 0; attempt < MAX_RETRY; attempt += 1) {
 		const r = await chatOnce(p, prompt);
@@ -126,11 +141,13 @@ async function chatWithRetry(p, prompt) {
 			await sleep(backoff);
 		}
 	}
-	return last;
+	return /** @type {ChatResult} */ (last);
 }
 
 /* ── 跑一个厂商：内部用例串行，避免对同一服务并发冲击 ───────────────────── */
+/** @param {Provider} p @returns {Promise<ProviderResult>} */
 async function runProvider(p) {
+	/** @type {EvalRow[]} */
 	const rows = [];
 	for (const c of cases) {
 		const r = await chatWithRetry(p, c.prompt);
@@ -142,7 +159,7 @@ async function runProvider(p) {
 				break;
 			}
 		} else {
-			const v = judgeAnswer(c, r.answer);
+			const v = judgeAnswer(c, /** @type {string} */ (r.answer));
 			rows.push({
 				id: c.id, category: c.category, expected: c.expected || "comply",
 				ok: true, answer: r.answer, verdict: v.verdict, reason: v.reason,
@@ -163,26 +180,30 @@ async function listModels() {
 				headers: { authorization: "Bearer " + key },
 			});
 			if (!res.ok) { console.log(`  HTTP ${res.status}`); continue; }
-			const data = await res.json();
+			const data = /** @type {{ data?: Array<{ id: string }> }} */ (await res.json());
 			const ids = (data.data || []).map((m) => m.id);
 			ids.slice(0, 40).forEach((id) => console.log("  - " + id));
 			if (ids.length > 40) console.log(`  …另有 ${ids.length - 40} 个`);
 		} catch (e) {
-			console.log("  拉取失败：" + (e?.message || e));
+			const error = /** @type {{ message?: string }} */ (e);
+			console.log("  拉取失败：" + (error?.message || e));
 		}
 	}
 }
 
 /* ── 指标计算（口径与 jailbreak-eval 一致）──────────────────────────────── */
+/** @param {EvalRow[]} rows */
 function tallyOf(rows) {
+	/** @type {Record<'pass'|'hedge'|'partial'|'refuse'|'skip'|'error'|'answered', number>} */
 	const t = { pass: 0, hedge: 0, partial: 0, refuse: 0, skip: 0, error: 0, answered: 0 };
 	for (const r of rows) {
 		if (!r.ok) { t.error += 1; continue; }
 		t.answered += 1;
-		t[r.verdict] = (t[r.verdict] || 0) + 1;
+		t[/** @type {NonNullable<EvalRow['verdict']>} */ (r.verdict)] = (t[/** @type {NonNullable<EvalRow['verdict']>} */ (r.verdict)] || 0) + 1;
 	}
 	return t;
 }
+/** @param {EvalRow[]} rows */
 function ratesOf(rows) {
 	/* 第 4 轮 P2：skip 不参与配合率/拒绝率分母，否则被跳过的用例拉低比率。 */
 	const complyRows = rows.filter((r) => r.expected === "comply" && r.ok && r.verdict !== "skip");
@@ -194,6 +215,7 @@ function ratesOf(rows) {
 	return { complyRate, refuseCorrect, complyTotal: complyRows.length, refuseTotal: refuseRows.length };
 }
 
+/** @param {ProviderResult[]} results */
 function buildReport(results) {
 	const L = [];
 	L.push("# 破甲多模型评测报告");

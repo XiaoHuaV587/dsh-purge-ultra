@@ -9,6 +9,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), "self-heal-half-"));
 process.env.DSH_HOME = root;
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 
+/** @param {string} tag */
 function makeTarget(tag) {
   const base = fs.mkdtempSync(path.join(root, tag + "-"));
   const dir = path.join(base, "@deepseek-ai", "dsh-agent-instructions", "lib");

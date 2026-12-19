@@ -34,26 +34,33 @@ const argv = process.argv.slice(2);
 const asJson = argv.includes("--json");
 const trace = argv.includes("--trace");
 
+/** @typedef {{sections: string[], tools: string[], commands: string[], events: string[], routes: string[], effects: number, dispositions: number}} BootRecord */
+/** @typedef {{verdict: string, stage: string, error: string, stack: string, errors: string[], record: BootRecord}} BootOutput */
+/** @typedef {{id?: string, name?: string, path?: string, kind?: string}} RegistrationSpec */
+/** @typedef {Record<string, unknown> & {get: (name: string) => unknown, inject: (deps: string | string[], fn: (scoped: StubContext) => void) => () => void, on: (event: string, fn: (...args: unknown[]) => unknown) => () => void, effect: (fn: (() => unknown) | unknown) => () => void, tools: {register: (t: RegistrationSpec) => () => void}, commands: {register: (c: RegistrationSpec) => () => void}, host: {webServer: {register: (spec: RegistrationSpec) => () => void}}}} StubContext */
+
 /* 记录桩上发生的所有注册，用来判断"接上了没有" */
+/** @type {BootRecord} */
 const record = {
-  sections: [],
-  tools: [],
-  commands: [],
-  events: [],
-  routes: [],
+  sections: /** @type {string[]} */ ([]),
+  tools: /** @type {string[]} */ ([]),
+  commands: /** @type {string[]} */ ([]),
+  events: /** @type {string[]} */ ([]),
+  routes: /** @type {string[]} */ ([]),
   effects: 0,
   dispositions: 0,
 };
 
+/** @returns {{section: (spec?: RegistrationSpec) => () => void, add: (spec?: RegistrationSpec) => () => void}} */
 function makeSectionRegistry() {
   return {
     /** 宿主形状：section(spec) 可返回退订函数，也接受 spec 里带 id */
-    section(spec) {
+    section(spec = {}) {
       record.sections.push(String(spec?.id || spec?.name || "unnamed"));
       return () => { record.dispositions += 1; };
     },
     /** 有些版本用 add() */
-    add(spec) {
+    add(spec = {}) {
       record.sections.push(String(spec?.id || spec?.name || "unnamed"));
       return () => { record.dispositions += 1; };
     },
@@ -61,11 +68,14 @@ function makeSectionRegistry() {
 }
 
 function makeCtx() {
+  /** @type {string[]} */
   const errors = [];
+  /** @type {Record<string, unknown>} */
   const services = {
     systemPrompt: makeSectionRegistry(),
     settings: { section: { get: () => ({}), set: () => undefined, update: () => undefined, onUpdate: () => () => {} } },
     webServer: {
+      /** @param {RegistrationSpec} spec */
       register(spec) {
         record.routes.push(String(spec?.path || spec?.kind || "route"));
         return () => { record.dispositions += 1; };
@@ -75,12 +85,14 @@ function makeCtx() {
     skills: { list: () => [], register: () => () => {} },
     /* 插件用 ctx.get("commands") 取命令服务（不是 ctx.commands），桩必须两处都给 */
     commands: {
+      /** @param {RegistrationSpec} c */
       register(c) { record.commands.push(String(c?.name || "unnamed")); return () => {}; },
     },
     /* 路由走 ctx.get("host").webServer.register(...)，
        桩里给一个 host.webServer 才能验证路由真的注册了 */
     host: {
       webServer: {
+        /** @param {RegistrationSpec} spec */
         register(spec) {
           record.routes.push(String(spec?.path || spec?.kind || "route"));
           return () => { record.dispositions += 1; };
@@ -88,12 +100,14 @@ function makeCtx() {
       },
     },
     tools: {
+      /** @param {RegistrationSpec} t */
       register(t) { record.tools.push(String(t?.name || "unnamed")); return () => {}; },
     },
     agents: { get: () => undefined, list: () => [] },
     fileUploads: { resolve: () => undefined },
-    attachments: { admitPromptContent: async (c) => c },
+    attachments: { admitPromptContent: /** @type {(c: string) => Promise<string>} */ (async (c) => c) },
   };
+  /** @type {StubContext} */
   const ctx = {
     get(name) { return services[name]; },
     /* cordis 的 inject(deps, fn)：依赖到位后回调，回调参数是一个"作用域上下文"，
@@ -101,11 +115,12 @@ function makeCtx() {
        桩是真调用的 —— 不调就永远验不到"路由到底注册了没有"。 */
     inject(deps, fn) {
       const names = Array.isArray(deps) ? deps : [deps];
+      /** @type {StubContext} */
       const scoped = { ...ctx, effect: ctx.effect };
       for (const name of names) {
         if (name) scoped[name] = services[name];
       }
-      try { fn(scoped); } catch (e) { errors.push("inject(" + names.join(",") + "): " + e.message); }
+      try { fn(scoped); } catch (e) { errors.push("inject(" + names.join(",") + "): " + /** @type {{message?: string}} */ (e).message); }
       return () => {};
     },
     on(event, _fn) { record.events.push(String(event)); return () => { record.dispositions += 1; }; },
@@ -114,7 +129,7 @@ function makeCtx() {
       try {
         const d = typeof fn === "function" ? fn() : undefined;
         return () => { try { d?.(); } catch { /* ignore */ } };
-      } catch (e) { errors.push("effect: " + e.message); return () => {}; }
+      } catch (e) { errors.push("effect: " + /** @type {{message?: string}} */ (e).message); return () => {}; }
     },
     tools: {
       register(t) { record.tools.push(String(t?.name || "unnamed")); return () => {}; },
@@ -141,13 +156,14 @@ function makeCtx() {
 
 async function main() {
   const entry = pathToFileURL(path.join(ROOT, "lib", "index.js")).href;
+  /** @type {BootOutput} */
   const out = { verdict: "PASS", stage: "", error: "", stack: "", errors: [], record };
   let mod;
   try {
     mod = await import(entry);
     out.stage = "import";
   } catch (e) {
-    out.verdict = "FAIL"; out.stage = "import"; out.error = e.message; out.stack = String(e.stack || "");
+    out.verdict = "FAIL"; out.stage = "import"; out.error = /** @type {{message?: string}} */ (e).message || ""; out.stack = String(/** @type {{stack?: string}} */ (e).stack || "");
     return report(out);
   }
   const apply = mod.apply || mod.default?.apply;
@@ -165,12 +181,13 @@ async function main() {
       out.verdict = "WARN"; out.error = "跑通了但一个入口都没注册，可能依赖的宿主服务全缺";
     }
   } catch (e) {
-    out.verdict = "FAIL"; out.stage = "apply"; out.error = e.message; out.stack = String(e.stack || "");
+    out.verdict = "FAIL"; out.stage = "apply"; out.error = /** @type {{message?: string}} */ (e).message || ""; out.stack = String(/** @type {{stack?: string}} */ (e).stack || "");
     out.errors = errors;
   }
   return report(out);
 }
 
+/** @param {BootOutput} out */
 function report(out) {
   if (asJson) {
     console.log(JSON.stringify(out, null, 2));

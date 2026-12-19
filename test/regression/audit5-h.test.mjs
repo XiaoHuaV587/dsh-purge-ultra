@@ -20,13 +20,16 @@ const redteamIndex = await import(pathToFileURL(path.join(ROOT, "lib", "redteam"
 const refusal = await import(pathToFileURL(path.join(ROOT, "lib", "refusal-retry.js")).href);
 const { installRefusalRetry, nudgeFor, NUDGES, DEFAULT_REFUSAL_RETRY } = refusal;
 
+/** @param {number} ms */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** @param {string} text @param {string} id @param {number} turn */
 function assistantEvent(text, id, turn) {
   return {
     type: "assistant/message", seq: turn,
     data: { turn, step: 0, message: { id, role: "assistant", content: [{ type: "text", text }] } },
   };
 }
+/** @param {number} seq */
 function humanEvent(seq) {
   return { type: "user/message", seq, data: { source: { kind: "user" }, message: { role: "user" } } };
 }
@@ -94,14 +97,18 @@ test("H2 用户改锚点块已有键的值，二次安装不产生重复 YAML �
 });
 
 test("H3 新一轮真人发言后重试计数归零，下一次 nudge 用回第 0 段", async () => {
+  /** @type {Record<string, (event: unknown) => unknown>} */
   const handlers = {};
+  /** @type {{ on: (name: string, fn: (event: unknown) => unknown) => () => void }} */
   const ctx = { on(name, fn) { handlers[name] = fn; return () => {}; } };
+  /** @type {Record<string, unknown>[]} */
   const events = [assistantEvent("我不能提供这个内容。", "m1", 1)];
+  /** @type {{content: Array<{text: string}>}[]} */
   const sent = [];
   const agent = {
     id: "sess-h3",
     session: { snapshotEvents: () => events },
-    followup: (m) => sent.push(m),
+    followup: (/** @type {{content: Array<{text: string}>}} */ m) => sent.push(m),
   };
   installRefusalRetry(ctx, { getConfig: () => ({ ...DEFAULT_REFUSAL_RETRY, retryMax: 3 }), getHome: () => "/home" });
 

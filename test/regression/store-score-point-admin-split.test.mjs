@@ -10,11 +10,11 @@ const tempRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dshp-score-admin-'
 test('得分点管理拆分：内置点可停用不可删，自建点可增改删', () => {
   const store = new RedteamStore(tempRoot())
   const id = store.openEngagement('score admin', ['192.0.2.0/24']).id
-  const builtin = store.listScorePoints(id).items.find((item) => item.builtin)
+  const builtin = store.listScorePoints(id).items.find(/** @param {{ builtin: boolean, id: number }} item */ (item) => item.builtin)
 
   const disabled = store.saveScorePoint(id, { id: builtin.id, enabled: false })
   assert.equal(disabled.builtin, true)
-  assert.equal(store.listScorePoints(id).items.find((item) => item.id === builtin.id).enabled, false)
+  assert.equal(store.listScorePoints(id).items.find(/** @param {{ id: number, enabled: boolean }} item */ (item) => item.id === builtin.id).enabled, false)
   assert.throws(() => store.deleteScorePoint(id, builtin.id), /内置得分点不能删除/)
 
   const created = store.saveScorePoint(id, {
@@ -32,7 +32,7 @@ test('得分点管理拆分：内置点可停用不可删，自建点可增改�
 
   const deleted = store.deleteScorePoint(id, created.id)
   assert.equal(deleted.deleted, created.id)
-  assert.equal(store.listScorePoints(id).items.some((item) => item.id === created.id), false)
+  assert.equal(store.listScorePoints(id).items.some(/** @param {{ id: number }} item */ (item) => item.id === created.id), false)
 
   store.close()
 })

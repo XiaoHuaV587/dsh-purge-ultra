@@ -9,7 +9,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+/** @param {string} s @param {string} n @returns {boolean} */
 const has = (s, n) => s.includes(n);
 
 test("#48 install bootstrap FOFA 路径用 HOME", () => {
@@ -23,13 +25,15 @@ test("#54 identity：interpolate:false 整段保留（L5 纠正第4轮旧口径�
   const literalSection = { interpolate: false, text: "角色稿字面 {{cwd}} 与 {{unknown}} 都要原样保留" };
   const activeSection = { text: "正常段 {{cwd}} 与 {{mystery}}" };
   const out = identity.sanitizeUnsupportedPromptVars([literalSection, activeSection], "/x/work");
+  const first = /** @type {{text:string}} */ (/** @type {unknown} */ (out[0]));
+  const second = /** @type {{text:string}} */ (/** @type {unknown} */ (out[1]));
   // interpolate:false：返回原对象、字面量一字不改
-  assert.equal(out[0], literalSection);
-  assert.equal(out[0].text, literalSection.text);
+  assert.equal(first, literalSection);
+  assert.equal(first.text, literalSection.text);
   // 对照：会插值的段，cwd 被替换、未知变量被拆开
-  assert.ok(out[1].text.includes("/x/work"));
-  assert.ok(out[1].text.includes("{ {mystery}}"));
-  assert.ok(!out[1].text.includes("{{mystery}}"));
+  assert.ok(second.text.includes("/x/work"));
+  assert.ok(second.text.includes("{ {mystery}}"));
+  assert.ok(!second.text.includes("{{mystery}}"));
 });
 
 test("#55 escapeDshInterpolation 单向扫描", () => {
@@ -47,7 +51,7 @@ test("#56 startup-guard dry-run 不被当成功、不消费标记", () => {
 
 test("#57 desktop spawn 失败走内部日志、返回 false 并清锁", () => {
   const s = read("lib/desktop.js");
-  assert.ok(has(s, "const failSpawn = (err) => {"));
+  assert.match(s, /const failSpawn = \(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?err\) => \{/);
   assert.ok(has(s, "logInternal(\"asar rename idle spawn 失败"));
   assert.ok(has(s, "renameResult.pending = false;"));
   const i = s.indexOf("export function scheduleAsarRenameWhenIdle");

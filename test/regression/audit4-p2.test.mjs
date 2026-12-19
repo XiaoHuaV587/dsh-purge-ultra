@@ -5,9 +5,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
+/** @param {string} rel @returns {string} */
 const src = (rel) => fs.readFileSync(path.join(HERE, rel), "utf8");
+/** @param {string} text @param {string} needle @returns {boolean} */
 const has = (text, needle) => text.includes(needle);
 /** 断言 a 出现在 b 之前（同一文件里的顺序约束） */
+/** @param {string} text @param {string} a @param {string} b @param {string} msg */
 const before = (text, a, b, msg) => {
   const ia = text.indexOf(a);
   const ib = text.indexOf(b);
@@ -19,9 +22,9 @@ const before = (text, a, b, msg) => {
 /* ---------- bin/purge-ultra.js ---------- */
 test("P2 --status：「其余 N 条」不再把 skipped/missing_file/off 重复计数", () => {
   const text = src("bin/purge-ultra.js");
-  assert.ok(has(text, 'const naCount = rows.filter((r) => r.s === "na").length;'), "naCount 必须只数 na");
+  assert.match(text, /const naCount = rows\.filter\(\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?r\) => r\.s === "na"\)\.length;/, "naCount 必须只数 na");
   assert.ok(!has(text, "const NOT_APPLICABLE"), "旧的大集合变量必须删掉（顶部概要用的是另一个 notApplicable，不在此处）");
-  assert.ok(has(text, "const interesting = rows.filter((r) => r.s !== \"applied\" && r.s !== \"na\");"), "skipped 一类只能留在「需要注意」里");
+  assert.match(text, /const interesting = rows\.filter\(\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?r\) => r\.s !== "applied" && r\.s !== "na"\);/, "skipped 一类只能留在「需要注意」里");
 });
 
 test("P2 --apply：na / skipped / off 不再打印成 ✗", () => {
@@ -73,6 +76,7 @@ test("P2 PatchGroups：分组只显示本组 tally，不再重复全局清洗进
 });
 
 /** 截取从 anchor 开始的一段源码，用于只在某个函数体内做顺序断言 */
+/** @param {string} text @param {string} anchor @param {number} [len] @returns {string} */
 const sliceFrom = (text, anchor, len = 1600) => {
   const i = text.indexOf(anchor);
   assert.ok(i > 0, `找不到片段起点：${anchor}`);
@@ -158,7 +162,7 @@ test("P2 猫爪：单击固定打开清洗页，不再切换到演练台或收�
 test("P2 猫爪：右键作为长按等价动作打开演练台", () => {
   const text = src("client.js");
   const launcher = sliceFrom(text, "function PurgeLauncher() {", 9000);
-  const menuStart = launcher.indexOf("onContextMenu: (e) => {");
+  const menuStart = launcher.indexOf("onContextMenu:");
   const menuEnd = launcher.indexOf("onDoubleClick:", menuStart);
   const menu = launcher.slice(menuStart, menuEnd);
   assert.ok(menuStart > 0 && menuEnd > menuStart, "找不到右键分支边界");

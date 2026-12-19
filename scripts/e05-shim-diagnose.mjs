@@ -28,8 +28,11 @@ if (!process.env.DSH_BASE) {
 }
 
 const SHIM = ['dsh.cmd', 'dsh.ps1', 'dsh'];
-const safe = (fn) => { try { return fn(); } catch (e) { return { __error: String((e && e.message) || e) }; } };
+/** @template T @typedef {T | {__error:string}} SafeResult */
+/** @template T @param {()=>T} fn @returns {SafeResult<T>} */
+const safe = (fn) => { try { return fn(); } catch (e) { return { __error: String((e && /** @type {{message?:string}} */ (e).message) || e) }; } };
 
+/** @param {unknown} dir @returns {{dir:unknown,exists:boolean,files?:string[],shimHit?:string[],sealedRuntime?:unknown,viaCoreDirHasLauncher?:unknown}} */
 const dirInfo = (dir) => {
   if (!dir || typeof dir !== 'string' || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
     return { dir: dir || '', exists: false };
@@ -53,7 +56,9 @@ const sealedDirs = safe(() => core.listDesktopCommandRuntimeDirs && core.listDes
 
 /* 从 aiBase 反推 resources：aiBase = <install>/resources/app/dsh/node_modules/@deepseek-ai
    up1 node_modules · up2 dsh · up3 app · up4 resources。 */
+/** @type {string[]} */
 const candidates = [];
+/** @param {string|null|undefined} p */
 const push = (p) => { if (p && !candidates.includes(p)) candidates.push(path.normalize(p)); };
 if (aiBase && typeof aiBase === 'string') {
   const resources = path.resolve(aiBase, '..', '..', '..', '..');
@@ -68,6 +73,7 @@ const candidateInfo = candidates.map(dirInfo);
 
 const cliBinReal = candidateInfo.find((c) => /\/runtime\/cli\/bin$/i.test(String(c.dir).replace(/\\/g, '/')));
 const realShimPresent = Boolean(cliBinReal && cliBinReal.exists && cliBinReal.shimHit && cliBinReal.shimHit.length > 0);
+/** @param {unknown} d @returns {boolean} */
 const pointsToCliBin = (d) => {
   if (!d || typeof d !== 'string') return false;
   return /\/runtime\/cli\/bin$/i.test(String(d).replace(/\\/g, '/'));
@@ -100,7 +106,7 @@ try {
   fs.mkdirSync(evidenceDir, { recursive: true });
   fs.writeFileSync(path.join(evidenceDir, 'e05-shim-diagnose.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
 } catch (e) {
-  findings.push('证据目录写入失败（不影响只读诊断结论）：' + String((e && e.message) || e));
+  findings.push('证据目录写入失败（不影响只读诊断结论）：' + String((e && /** @type {{message?:string}} */ (e).message) || e));
 }
 
 console.log('=== E-05 shim 定位诊断（只读）===');

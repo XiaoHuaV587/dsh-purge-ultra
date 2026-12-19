@@ -11,8 +11,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel */
 const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 
+/** @param {string} tag */
 function tmpDir(tag) {
   return fs.mkdtempSync(path.join(os.tmpdir(), `dsh6b-${tag}-`));
 }
@@ -193,8 +195,11 @@ test("B7 DEST 已被删掉时 --remove --purge 仍要清掉 *.old-<ts> 残留", 
 
 /* 造一个最小的 store 模式 zip（不压缩、不校验 CRC 也能被我们的解压器读）。
    entry: [name, contentString] */
+/** @param {[string,string][]} entries @returns {Buffer} */
 function makeStoreZip(entries) {
+  /** @type {Buffer[]} */
   const locals = [];
+  /** @type {Buffer[]} */
   const centrals = [];
   let offset = 0;
   for (const [name, content] of entries) {
@@ -244,7 +249,7 @@ test("B8 Node 解压路径也必须卡条目数（不能只看字节）", async 
     ze.extractZipBuffer(buf, dest, { maxBytes: 10 * 1024 * 1024, maxEntries: 2 });
     assert.fail("条目数超限必须抛错");
   } catch (e) {
-    assert.match(String(e.message), /条目/, "报错必须说明是条目数超限");
+    assert.match(String(e && /** @type {{message?:string}} */ (e).message), /条目/, "报错必须说明是条目数超限");
     assert.equal(fs.existsSync(path.join(dest, "c.txt")), false, "超限时不能继续写文件");
   }
   /* 正常上限下必须照常解压。 */
@@ -279,6 +284,7 @@ test("B10 buildHttpRequest 传 path 时不能把 URL 里的 query 丢掉", async
 
 test("B11 hooks-deny 文件已被旁路污染时，状态不能继续显示 applied", async () => {
   const hd = await imp("lib/hooks-deny.js");
+  /** @param {string} text */
   const io = (text) => ({
     hookDenyPaths: () => ["/fake/hooks.js"],
     loadText: async () => text,
@@ -306,6 +312,7 @@ test("B12 writeAllowText 必须原子落盘：替换失败时旧内容不能丢"
   try {
     await net.writeAllowText(home, "a.example.com\n");
     const fp = (() => {
+      /** @param {string} d @returns {string} */
       const walk = (d) => {
         for (const e of fs.readdirSync(d, { withFileTypes: true })) {
           const p = path.join(d, e.name);
@@ -360,12 +367,16 @@ test("B13 refusal-retry 的会话状态必须有上限，长跑不能无限涨",
 
 test("B14 continue-retry 同一会话重复 idle 只能留一根延时判定", async () => {
   const cr = await imp("lib/continue-retry.js");
+  /** @type {Set<{fn:()=>void,done:boolean}>} */
   const live = new Set();
   let scheduled = 0;
+  /** @param {()=>void} fn */
   const fakeSet = (fn) => { scheduled += 1; const h = { fn, done: false }; live.add(h); return h; };
+  /** @param {{fn:()=>void,done:boolean}|undefined} h */
   const fakeClear = (h) => { if (h) live.delete(h); };
+  /** @type {Record<string,Function>} */
   const handlers = {};
-  const ctx = { on: (name, fn) => { handlers[name] = fn; return () => delete handlers[name]; } };
+  const ctx = { on: (/** @type {string} */ name, /** @type {Function} */ fn) => { handlers[name] = fn; return () => delete handlers[name]; } };
   const inst = cr.installContinueRetry(ctx, {
     config: { autoContinue: true, continueMax: 3 },
     setTimeout: fakeSet,
@@ -432,6 +443,7 @@ test("B17 rules.setActive 必须原子落盘：写失败不能留下一半 state
   const home = tmpDir("setactive");
   try {
     const stFile = (() => {
+      /** @param {string} d @returns {string} */
       const walk = (d) => {
         for (const e of fs.readdirSync(d, { withFileTypes: true })) {
           const p = path.join(d, e.name);

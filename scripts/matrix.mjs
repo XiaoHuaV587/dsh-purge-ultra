@@ -25,6 +25,7 @@ const CACHE = path.join(os.tmpdir(), "purge-ultra-matrix-cache");
 const REG = "https://registry.npmjs.org";
 
 const args = process.argv.slice(2);
+/** @param {string} name @param {string} [fallback] */
 const opt = (name, fallback = "") => {
   const i = args.indexOf(name);
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
@@ -44,11 +45,11 @@ const core = await import(pathToFileURL(path.join(ROOT, "lib", "core.js")).href)
 function findDesktopAiBase() {
   const env = process.env.DSH_BASE;
   if (env && fs.existsSync(env)) return env;
-  const roots = [
+  const roots = /** @type {string[]} */ ([
     process.env.ProgramFiles && path.join(process.env.ProgramFiles, "DeepSeek Harness"),
     process.env.ProgramFiles && path.join(process.env.ProgramFiles, "dsh"),
     ...["C:\\", "D:\\", "E:\\"].map((d) => path.join(d, "DSH")),
-  ].filter(Boolean);
+  ].filter(Boolean));
   for (const root of roots) {
     for (const rel of [["resources", "app", "dsh", "node_modules", "@deepseek-ai"], ["resources", "app", "node_modules", "@deepseek-ai"]]) {
       const fp = path.join(root, ...rel);
@@ -59,6 +60,7 @@ function findDesktopAiBase() {
 }
 
 function neededPackages() {
+  /** @type {string[]} */
   const bases = [];
   const argBase = opt("--ai-base", "");
   if (argBase && fs.existsSync(argBase)) bases.push(argBase);
@@ -86,13 +88,16 @@ function neededPackages() {
   return names;
 }
 
+/** @typedef {{versions?: Record<string, {dist: {tarball: string}, dependencies?: Record<string, string>}>, dependencies?: Record<string, string>}} RegistryDocument */
+/** @param {string} pkg @returns {Promise<RegistryDocument>} */
 async function registryJson(pkg) {
   const url = `${REG}/${pkg.replace("/", "%2F")}`;
   const res = await fetch(url, { headers: { accept: "application/vnd.npm.install-v1+json, application/json" } });
   if (!res.ok) throw new Error(`${pkg}: HTTP ${res.status}`);
-  return res.json();
+  return /** @type {RegistryDocument} */ (await res.json());
 }
 
+/** @param {string} pkg @param {string} version */
 async function downloadTarball(pkg, version) {
   const safe = pkg.replace("@", "").replace("/", "-");
   const dir = path.join(CACHE, `${safe}-${version}`);
@@ -119,8 +124,10 @@ async function downloadTarball(pkg, version) {
   return dir;
 }
 
+/** @param {string} _name @param {string} version */
 function hostVersionOf(_name, version) { return version; }
 
+/** @param {string} version @param {Set<string>} needed */
 async function prepareHost(version, needed) {
   const meta = await registryJson("@deepseek-ai/dsh");
   const vmeta = meta.versions && meta.versions[version];
@@ -141,13 +148,15 @@ async function prepareHost(version, needed) {
       copyTreeSync(dir, dst);
       got.push(`${name}@${ver}`);
     } catch (e) {
-      missing.push(`${name}(${e.message})`);
+      missing.push(`${name}(${(/** @type {Error} */ (e)).message})`);
     }
   }
   return { aiBase, got, missing, hostVersion: version };
 }
 
+/** @param {Array<{status?: string, retiredIn?: unknown}|null|undefined>} report */
 function summarize(report) {
+  /** @type {Record<string, number>} */
   const out = { total: 0, applied: 0, skipped: 0, na: 0, missing_file: 0, retired: 0, pending: 0 };
   for (const row of report) {
     out.total += 1;
@@ -165,6 +174,8 @@ if (!needed.size) {
   process.exit(2);
 }
 
+/** @typedef {{version: string, error?: string, summary?: Record<string, number>, missingPackages?: string[], aiBase?: string}} MatrixResult */
+/** @type {MatrixResult[]} */
 const results = [];
 for (const version of VERSIONS) {
   process.stderr.write(`\n=== ${version} ===\n`);
@@ -177,8 +188,8 @@ for (const version of VERSIONS) {
     results.push({ version, summary, missingPackages: host.missing, aiBase: host.aiBase });
     process.stderr.write(`结果: applied ${summary.applied}/${summary.total} · skipped ${summary.skipped} · na ${summary.na} · missing_file ${summary.missing_file}\n`);
   } catch (e) {
-    results.push({ version, error: String((e && e.message) || e) });
-    process.stderr.write(`失败: ${e.message}\n`);
+    results.push({ version, error: String((e && /** @type {{message?: unknown}} */ (e).message) || e) });
+    process.stderr.write(`失败: ${/** @type {Error} */ (e).message}\n`);
   }
 }
 
@@ -188,7 +199,7 @@ if (JSON_OUT) {
   console.log("\n版本           可打(pending)  打不上(skipped)  无对应(na+missing)  已落地");
   for (const r of results) {
     if (r.error) { console.log(`${r.version.padEnd(15)}  —  ${r.error}`); continue; }
-    const s = r.summary;
+    const s = /** @type {Record<string, number>} */ (r.summary);
     const noTarget = (s.na || 0) + (s.missing_file || 0);
     console.log(`${r.version.padEnd(15)}  ${String(s.pending || 0).padStart(6)}        ${String(s.skipped || 0).padStart(6)}          ${String(noTarget).padStart(6)}            ${String(s.applied || 0)}`);
   }

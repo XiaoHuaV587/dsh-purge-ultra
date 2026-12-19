@@ -19,7 +19,8 @@ const root = path.resolve(__dirname, '..')
 const sa = await import(pathToFileURL(path.join(root, 'lib', 'redteam', 'skill-availability.js')).href)
 
 const summaries = sa.bundledSkillSummaries()
-const results = summaries.map((s) => sa.checkSkill(s, { env: process.env }))
+/** @type {Array<{name:string,issues:Array<{kind:string,tools?:string[]}>,status:string,problems?:string}>} */
+const results = summaries.map((/** @type {{name:string,description:string,content:string,path:string,library:string,resourceBase:{kind:string,path:string}}} */ s) => sa.checkSkill(s, { env: process.env }))
 const summary = sa.summarizeSkills(results)
 
 console.log('=== skill availability summary ===')

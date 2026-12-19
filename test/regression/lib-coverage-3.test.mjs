@@ -14,7 +14,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel */
 const imp = async (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
+/** @param {string} rel */
 const srcOf = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 const desktop = await imp("lib/desktop.js");

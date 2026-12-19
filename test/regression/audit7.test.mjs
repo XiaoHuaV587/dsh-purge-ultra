@@ -11,14 +11,17 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel */
 const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 
+/** @param {string} tag */
 function tmpDir(tag) {
   return fs.mkdtempSync(path.join(os.tmpdir(), `dsh7-${tag}-`));
 }
 
+/** @template T @param {Record<string,string|undefined>} overrides @param {()=>T} fn @returns {T} */
 function withEnv(overrides, fn) {
-  const prev = {};
+  const prev = /** @type {Record<string,string|undefined>} */ ({});
   for (const [k, v] of Object.entries(overrides)) {
     prev[k] = process.env[k];
     if (v === undefined) delete process.env[k];
@@ -47,7 +50,7 @@ test("H1 回滚源缺失时卸载必须中止，不能假成功", async () => {
   const dir = path.join(aiBase, "dsh-agent-instructions", "lib");
   fs.mkdirSync(dir, { recursive: true });
   const target = path.join(dir, "index.js");
-  const patch = core.ALL_PATCHES.find((x) => x.id === 1);
+  const patch = /** @type {{id:number,replacements:Array<{pattern:string}>}} */ (/** @type {unknown} */ (/** @type {Array<{id:number,replacements:Array<{pattern:string}>}>} */ (core.ALL_PATCHES).find((x) => x.id === 1)));
   const original = "// header\n" + patch.replacements[0].pattern + ";\n// footer\n";
   fs.writeFileSync(target, original, "utf8");
   try {
@@ -62,12 +65,12 @@ test("H1 回滚源缺失时卸载必须中止，不能假成功", async () => {
     if (fs.existsSync(bak)) fs.unlinkSync(bak);
     const sdir = core.stateDir(home);
     fs.rmSync(sdir, { recursive: true, force: true });
-    const result = await withEnv({ DSH_HOME: home, DSH_BASE: aiBase }, () => uninstallPurge({}));
+    const result = /** @type {{reverted:boolean,ok:boolean,partial:{error:unknown}[],errors:unknown[]}} */ (await withEnv({ DSH_HOME: home, DSH_BASE: aiBase }, () => uninstallPurge({})));
     assert.equal(result.reverted, false, "一个文件都没真回滚，不能置 reverted=true");
     assert.equal(result.ok, false, "回滚源缺失必须中止卸载（插件目录不能删）");
     assert.ok(
-      result.partial.some((p) => /回滚源|备份|快照/.test(p.error)) ||
-        result.errors.some((e) => /回滚源|备份|快照/.test(e)),
+      result.partial.some((p) => /回滚源|备份|快照/.test(String(p.error))) ||
+        result.errors.some((e) => /回滚源|备份|快照/.test(String(e))),
       "必须如实说明没有回滚源，实际：" + JSON.stringify(result.errors) + JSON.stringify(result.partial),
     );
     /* 宿主文件仍是补丁态（没被假回滚覆盖）。 */
@@ -104,6 +107,7 @@ test("H1 补：无快照时按标记区分 absent 与 missing", async () => {
 /* H2：插件目录是所有 profile 共享的一棵物理树。--remove --purge 以前只摘当前
    profile 的注册，然后无条件 rm 掉共享目录，别的 profile 还指着它，直接被打断。
    正确行为：发现别的 profile 仍引用本插件，就保留目录、非零退出并点名。 */
+/** @param {string} home @param {string} name @param {{ref?:boolean,mount?:boolean}} [options] */
 function writeProfile(home, name, { ref = true, mount = false } = {}) {
   const dir = path.join(home, "profiles", name);
   fs.mkdirSync(dir, { recursive: true });

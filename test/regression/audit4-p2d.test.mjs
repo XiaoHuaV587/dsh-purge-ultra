@@ -12,7 +12,9 @@ import { createTracker, continueUsedOf } from "../../lib/continue-retry.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const idx = fs.readFileSync(path.join(ROOT, "lib", "index.js"), "utf8");
 const cr = fs.readFileSync(path.join(ROOT, "lib", "continue-retry.js"), "utf8");
+/** @param {string} s @param {string} n */
 const has = (s, n) => s.includes(n);
+/** @param {string} s @param {string} a @param {string} b */
 const between = (s, a, b) => {
   const i = s.indexOf(a);
   assert.ok(i > 0, `找不到 ${a}`);

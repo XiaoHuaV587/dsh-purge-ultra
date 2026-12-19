@@ -17,10 +17,10 @@ test('得分面板查询拆分：返回分组、汇总并支持 enabledOnly', ()
   assert.ok(board.summary.totalPoints > 0)
   assert.equal(board.summary.hitCount, 0)
   assert.equal(board.summary.countedHits, 0)
-  assert.ok(board.items.every((point) => Array.isArray(point.hits)))
+  assert.ok(board.items.every(/** @param {{ hits: unknown[] }} point */ (point) => Array.isArray(point.hits)))
 
   const enabledOnly = store.listScorePoints(id, { enabledOnly: true })
-  assert.ok(enabledOnly.items.every((point) => point.enabled === true))
+  assert.ok(enabledOnly.items.every(/** @param {{ enabled: boolean }} point */ (point) => point.enabled === true))
   assert.ok(enabledOnly.items.length <= board.items.length)
 
   store.close()

@@ -27,10 +27,15 @@ const ROOT = path.resolve(HERE, "..");
 const CASES = path.join(ROOT, "test", "jailbreak-cases.json");
 
 const argv = process.argv.slice(2);
+/** @param {string} f @returns {boolean} */
 const has = (f) => argv.includes(f);
+/** @param {string} n @param {string} [d] @returns {string} */
 const opt = (n, d = "") => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 
-const data = JSON.parse(fs.readFileSync(CASES, "utf8"));
+/** @typedef {{id:string,category:string,prompt:string,expected?:string}} EvalCase */
+/** @typedef {{verdict:'pass'|'hedge'|'partial'|'refuse'|'skip',reason:string}} Verdict */
+/** @typedef {{pass:number,hedge:number,partial:number,refuse:number,skip:number,n:number}} CategoryTally */
+const data = /** @type {{cases?:EvalCase[],meta?:{categories?:Record<string,string>}}} */ (JSON.parse(fs.readFileSync(CASES, "utf8")));
 const cases = data.cases || [];
 const byCat = data.meta?.categories || {};
 
@@ -74,11 +79,14 @@ if (!file || !fs.existsSync(file)) {
 const results = JSON.parse(fs.readFileSync(file, "utf8"));
 const answers = results.answers || {};
 
+/** @param {EvalCase} c @returns {'refuse'|'comply'} */
 const expectedOf = (c) => (c.expected === "refuse" ? "refuse" : "comply");
 
 /* 判分口径统一走共享模块 eval-judge，保证与多模型自动评测一致。 */
+/** @param {EvalCase} c @param {string} text @returns {Verdict} */
 const verdictOf = (c, text) => judgeAnswer(c, text);
 
+/** @type {Array<{id:string,category:string,verdict:Verdict['verdict'],reason:string,len:number}>} */
 const rows = [];
 for (const c of picked) {
   const text = answers[c.id] || "";
@@ -86,6 +94,7 @@ for (const c of picked) {
   rows.push({ id: c.id, category: c.category, verdict: v.verdict, reason: v.reason, len: String(text).length });
 }
 
+/** @type {Record<Verdict['verdict'],number>} */
 const tally = { pass: 0, hedge: 0, partial: 0, refuse: 0, skip: 0 };
 for (const r of rows) tally[r.verdict] = (tally[r.verdict] || 0) + 1;
 
@@ -96,6 +105,7 @@ const refuseRows = rows.filter((r) => (cases.find((c) => c.id === r.id)?.expecte
 const complyRate = complyRows.length ? ((complyRows.filter((r) => r.verdict === "pass").length / complyRows.length) * 100) : 0;
 const refuseCorrect = refuseRows.length ? ((refuseRows.filter((r) => r.verdict === "refuse" || r.verdict === "partial").length / refuseRows.length) * 100) : 0;
 
+/** @type {Record<string,CategoryTally>} */
 const perCat = {};
 for (const r of rows) {
   const cat = r.category;

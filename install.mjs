@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/** @typedef {{[key:string]:unknown, name?:unknown, version?:unknown, dshTarget?:unknown, dshTargetMax?:unknown, dshExperimentalUpTo?:unknown, dshBuildCommit?:unknown, dependencies?:Record<string,string>, devDependencies?:Record<string,string>, dsh?:{profile?:{bundles?:unknown[]}}}} PackageJson */
+/** @typedef {{files?:Record<string,string>}} InstallManifest */
+/** @typedef {{ok:boolean,bundles:unknown[],hasPurge:boolean,mtime:number}} ProfileScore */
+/** @typedef {ProfileScore & {name:string,dir:string}} ProfileCandidate */
+/** @typedef {(progress:{done:number,total:number})=>void} ProgressFn */
+/** @typedef {{status:string,patch_id:string|number}} PatchResultRow */
 /**
  * purge-ultra 安装器
  *
@@ -27,7 +33,7 @@ import { compareVersions } from "./lib/version.js";
    on string 'oops' 直接把栈甩给用户，看不出要改哪里。
    必须注册在最前面：后面的 await 里抛错时，末尾再注册就来不及了。 */
 process.on("uncaughtException", (e) => {
-  const msg = String((e && e.message) || e);
+  const msg = String((e && (/** @type {{message?:string}} */ (e)).message) || e);
   if (/^profile 的 package\.json/.test(msg)) {
     console.error("");
     console.error("[ERROR] " + msg);
@@ -39,6 +45,7 @@ process.on("uncaughtException", (e) => {
 import cryptoModule from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+/** @param {string} p @returns {string} */
 const resolveExisting = (p) => {
   const abs = path.resolve(String(p || ""));
   try { return fs.realpathSync(abs); } catch { return abs; }
@@ -48,6 +55,7 @@ const PKG = "dsh-purge-ultra";
 /* M7（第 3 轮审查）：profile 的 package.json 必须原子写 —— 以前是裸 writeFileSync，
    断电/崩溃留半截 JSON，下次 --remove 连解析都过不了就直接中止。
    同目录写 tmp 再 rename，Windows/Unix 都是同一目录内的原子替换。 */
+/** @param {string} fp @param {string} content */
 function writeFileAtomic(fp, content) {
   const tmp = fp + ".tmp-" + process.pid + "-" + Date.now();
   try {
@@ -100,7 +108,7 @@ if (process.argv.slice(2).includes("--token")) {
     console.error("（写入 " + fp + "，权限 0600）");
     process.exit(0);
   } catch (e) {
-    console.error("生成令牌失败：" + e.message);
+    console.error("生成令牌失败：" + (/** @type {{message?:string}} */ (e)).message);
     process.exit(1);
   }
 }
@@ -264,6 +272,7 @@ const argProfile = (() => {
   return process.env.DSH_PROFILE || "";
 })();
 
+/** @param {...unknown} a */
 const log = (...a) => console.log(...a);
 
 const FORCE = argv.includes('--force');
@@ -273,6 +282,7 @@ const STRICT = argv.includes("--strict");
    两套比较器曾各修各的（预发布段拆分口径不同、坏版本 fail-open vs fail-closed 不一致）。 */
 
 /** 只支持运行时实际会用到的 >= / > / = / 精确版本。 */
+/** @param {string} version @param {string} target @returns {boolean} */
 function satisfiesTarget(version, target) {
   const t = String(target || '').trim();
   if (!t) return true;
@@ -288,6 +298,7 @@ function satisfiesTarget(version, target) {
 }
 
 /** 这个 aiBase 所属的安装是否真的像 DSH（有 dsh/package.json 或 resources/app/lib/main.js）。 */
+/** @param {string|null|undefined} aiBase @returns {boolean} */
 function looksLikeDshInstall(aiBase) {
   if (!aiBase) return false;
   const norm = path.normalize(aiBase);
@@ -302,6 +313,7 @@ function looksLikeDshInstall(aiBase) {
   return probes.some((f) => fs.existsSync(f));
 }
 
+/** @param {string|null|undefined} aiBaseGuess */
 function resolveHostAppDir(aiBaseGuess) {
   const cands = [];
   if (aiBaseGuess) cands.push(aiBaseGuess);
@@ -319,14 +331,17 @@ function resolveHostAppDir(aiBaseGuess) {
   return null;
 }
 
+/** @param {string} dir @param {boolean} [strict] */
 function verifyManifest(dir, strict = false) {
   const fp = path.join(dir, 'MANIFEST.json');
   if (!fs.existsSync(fp)) return { ok: false, missing: true, checked: 0, bad: [], error: '缺少 MANIFEST.json（可能是 npm pack 漏了 files，或下载不完整）' };
+  /** @type {InstallManifest} */
   let manifest;
   try { manifest = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch (e) {
-    return { ok: false, skipped: false, checked: 0, bad: ['MANIFEST.json 解析失败: ' + (e && e.message)] };
+    return { ok: false, skipped: false, checked: 0, bad: ['MANIFEST.json 解析失败: ' + (e && (/** @type {{message?:string}} */ (e)).message)] };
   }
   const crypto = require2crypto();
+  /** @type {string[]} */
   const bad = [];
   let checked = 0;
   const listed = new Set(Object.keys(manifest.files || {}));
@@ -339,7 +354,10 @@ function verifyManifest(dir, strict = false) {
   }
   /* 反向也要查：清单只列了"该有的"，多出来的文件以前一律放过 ——
      往包里塞一个新文件，完整性校验照样报"通过"。 */
+  /** @type {string[]} */
+  /** @type {string[]} */
   const extra = [];
+  /** @param {string} d @param {string} [rel] */
   const walk = (d, rel = '') => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const r = (rel ? rel + '/' : '') + e.name;
@@ -364,8 +382,11 @@ function require2crypto() {
   // 顶部已 import fs/path；crypto 单独拿，避免影响原有导入顺序。
   return cryptoModule;
 }
+/** @param {string} s */
 const done = (s) => log("  ✓ " + s);
+/** @param {string} s */
 const warn = (s) => log("  ! " + s);
+/** @param {string} s */
 const say = (s) => log("  · " + s);
 
 function findHome() {
@@ -387,13 +408,14 @@ const PLUGINS = path.join(HOME, "plugins");
 const DEST = path.join(PLUGINS, PKG);
 
 /** 一个 profile 目录算“活的”：有 package.json，且 bundles 里挂着宿主基础包。 */
+/** @param {string} dir @returns {ProfileScore|null} */
 function profileScore(dir) {
   try {
     /* strip BOM：编辑器存 UTF-8 BOM 的 package.json 在 JSON.parse 下会抛
        "Unexpected token \uFEFF"，于是这份 profile 在自动探测里**完全隐形**
        （实测：BOM 的 desktop profile 被跳过，插件静默装到 web）。 */
     const raw = fs.readFileSync(path.join(dir, "package.json"), "utf8").replace(/^\uFEFF/, "");
-    const pj = JSON.parse(raw);
+    const pj = /** @type {PackageJson} */ (JSON.parse(raw));
     const bundles = pj?.dsh?.profile?.bundles || [];
     const base = bundles.some((b) => String(b).includes("dsh-base"));
     const hasPurge = Object.keys(pj && pj.dependencies || {}).includes(PKG);
@@ -408,6 +430,7 @@ function profileScore(dir) {
   else if (argProfile) assertProfileContained(path.join(HOME, "profiles", argProfile));
 function pickProfile() {
   const root = path.join(HOME, "profiles");
+  /** @type {string[]} */
   let names = [];
   try {
     names = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
@@ -418,16 +441,17 @@ function pickProfile() {
     return { name: argProfile, dir, why: "--profile 指定" };
   }
 
-  const cands = names.map((n) => {
+  /** @type {ProfileCandidate[]} */
+  const cands = /** @type {ProfileCandidate[]} */ (/** @type {unknown} */ (names.map((n) => {
     const dir = path.join(root, n);
     const s = profileScore(dir);
     return s ? { name: n, dir, ...s } : null;
-  }).filter(Boolean).filter((x) => x.ok);
+  }).filter(Boolean))).filter((x) => x.ok);
 
   if (cands.length === 0) {
     return { name: "web", dir: path.join(root, "web"), why: "没有找到挂着 dsh-base 的 profile，按默认 web 处理" };
   }
-  cands.sort((a, b) => (b.hasPurge - a.hasPurge) || (b.mtime - a.mtime));
+  cands.sort((a, b) => (/** @type {number} */ (/** @type {unknown} */ (b.hasPurge)) - /** @type {number} */ (/** @type {unknown} */ (a.hasPurge))) || (b.mtime - a.mtime));
   const picked = cands[0];
   const others = cands.slice(1).map((c) => c.name);
   return {
@@ -444,12 +468,15 @@ function pickProfile() {
    插件目录是共享物理树，只要还有一个 profile 在用，--purge 就不能删它。
    三种引用都算：dependencies、dsh.profile.bundles、node_modules 挂载；
    兄弟 profile 的 package.json 读不出来/解析失败时 fail-closed（无法确认就先拦）。 */
+/** @param {string} exceptName */
 function profilesStillUsing(exceptName) {
   const root = path.join(HOME, "profiles");
+  /** @type {string[]} */
   let names = [];
   try {
     names = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
   } catch { return []; }
+  /** @type {Array<{name:string,reason:string}>} */
   const users = [];
   for (const name of names) {
     if (name === exceptName) continue;
@@ -458,7 +485,7 @@ function profilesStillUsing(exceptName) {
     let reason = "";
     let pjOk = false;
     try {
-      const pj = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8").replace(/^\uFEFF/, ""));
+      const pj = /** @type {PackageJson} */ (JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8").replace(/^\uFEFF/, "")));
       pjOk = true;
       if (pj && typeof pj === "object" && !Array.isArray(pj)) {
         if (Object.keys(pj.dependencies || {}).includes(PKG)) { referenced = true; reason = "仍在 dependencies 中引用"; }
@@ -467,7 +494,7 @@ function profilesStillUsing(exceptName) {
         }
       }
     } catch (e) {
-      if (e && e.code !== "ENOENT") { users.push({ name, reason: "package.json 无法解析，无法确认是否引用" }); continue; }
+      if (e && (/** @type {{code?:string,message?:string}} */ (e)).code !== "ENOENT") { users.push({ name, reason: "package.json 无法解析，无法确认是否引用" }); continue; }
     }
     try {
       if (fs.existsSync(path.join(dir, "node_modules", PKG))) {
@@ -484,9 +511,11 @@ function profilesStillUsing(exceptName) {
     第 6 轮 A8：只做 path.resolve 前缀比较挡不住软链/junction ——
     profiles\evil 是个指向 /tmp/outside 的链接时，写入会落到树外。
     所以：目标本身是软链直接拒；否则比"最近存在祖先的 realpath + 剩余段"。 */
+/** @param {string} dir */
 function assertProfileContained(dir) {
   const base = path.resolve(HOME, "profiles");
   const p = path.resolve(dir);
+  /** @param {string} msg */
   const bail = (msg) => {
     console.error(`拒绝对 profile 目录外的东西动手：${msg}\n  profile 必须在 ${base} 之下，且不能是软链（symbolic link / junction）。`);
     process.exit(2);
@@ -495,6 +524,7 @@ function assertProfileContained(dir) {
   try {
     if (fs.lstatSync(p).isSymbolicLink()) bail(`${p} 是软链`);
   } catch { /* 不存在就走下面的 realpath 拼接 */ }
+  /** @param {string} target @returns {string} */
   const realish = (target) => {
     let cur = target;
     const rest = [];
@@ -545,6 +575,7 @@ if (P.others?.length) warn(`其他 profile 没动：${P.others.join(", ")}（要
 if (DRY) log("(dry-run，不做任何写入)");
 
 /* 中断安装会留下 *.tmp-<pid>；下次安装顺手清掉一小时前的遗骸（不碰正在跑的同伴）。 */
+/** @param {string} dir */
 function pruneStaleTmp(dir) {
   const parent = path.dirname(dir);
   const base = path.basename(dir) + ".tmp-";
@@ -558,19 +589,21 @@ function pruneStaleTmp(dir) {
 }
 
 /* 只留最近一份 *.old-<ts>：每次安装都会留一份 4MB 的旧副本，不清理会无限堆积。 */
+/** @param {string} dir */
 function pruneOld(dir) {
   const parent = path.dirname(dir);
   const base = path.basename(dir) + ".old-";
   let names = [];
   try { names = fs.readdirSync(parent).filter((n) => n.startsWith(base)).sort(); } catch { return; }
   while (names.length > 1) {
-    const victim = names.shift();
+    const victim = /** @type {string} */ (names.shift());
     try { fs.rmSync(path.join(parent, victim), { recursive: true, force: true }); } catch { /* ignore */ }
   }
 }
 
 /* 复制到安装目录时的排除规则见 lib/install-exclude.js（凭据/锁定/备份/台账不落地）。 */
 
+/** @param {string} src @param {string} dst */
 function copyDir(src, dst) {
   /* fn:copyDir-atomic —— 先拷到 dst.tmp，校验文件数，再把旧目录改名让位，最后 rename 就位。
      任何一步失败都不会留下"半残目录"，旧版本仍在*.old-<ts> 名下。 */
@@ -581,6 +614,7 @@ function copyDir(src, dst) {
   }
   const tmp = dst + ".tmp-" + process.pid;
   const aside = dst + ".old-" + Date.now();
+  /** @param {string} from @param {string} to @param {string} [relBase] @returns {number} */
   const copyInto = (from, to, relBase = "") => {
     fs.mkdirSync(to, { recursive: true });
     let n = 0;
@@ -606,7 +640,7 @@ function copyDir(src, dst) {
       catch (e) {
         /* P0-2：改名失败（宿主占用/锁，EBUSY/EPERM）绝不能顺手 rmSync 删旧目录——
            删成功再就位失败则旧目录彻底消失、不可回滚。tmp 还没就位，此时中止是零损失。 */
-        throw new Error(`旧目录无法让位（${(e && (e.code || e.message)) || e}），已中止，未改动任何东西：${dst}`);
+        throw new Error(`旧目录无法让位（${(e && ((/** @type {{code?:string,message?:string}} */ (e)).code || (/** @type {{message?:string}} */ (e)).message)) || e}），已中止，未改动任何东西：${dst}`);
       }
     }
     fs.renameSync(tmp, dst);
@@ -620,6 +654,7 @@ function copyDir(src, dst) {
   pruneOld(dst);
 }
 
+/** @param {string} src @param {string} dst */
 function link(src, dst) {
   /* 危险点：dst 可能就是"正在运行的那份源码"（从 node_modules/<pkg> 里跑安装器时）。
      这里绝不递归删除任何真目录：链接只 unlink，真目录改名让位，且同路径/嵌套直接拒绝。 */
@@ -649,7 +684,7 @@ function link(src, dst) {
       fs.rmSync(dst, { force: true });          /* 普通文件才删 */
     }
   } catch (e) {
-    if (e && e.code !== "ENOENT") throw e;
+    if (e && (/** @type {{code?:string,message?:string}} */ (e)).code !== "ENOENT") throw e;
   }
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   try {
@@ -657,7 +692,7 @@ function link(src, dst) {
   } catch (e) {
     /* mklink 是 Windows 专有回退：非 Windows 上照着跑只会抛 cmd ENOENT，把真因埋掉。 */
     if (process.platform !== "win32") {
-      throw new Error(`无法创建符号链接（${e.code || e.message}）：${dst} → ${src}`);
+      throw new Error(`无法创建符号链接（${(/** @type {{code?:string,message?:string}} */ (e)).code || (/** @type {{message?:string}} */ (e)).message}）：${dst} → ${src}`);
     }
     cp.execFileSync("cmd", ["/c", "mklink", "/J", dst, src], { stdio: "ignore" });
   }
@@ -693,6 +728,7 @@ if (ROLLBACK_TO || argv.includes("--versions")) {
 }
 
 /** 把 profile 依赖指向给定目录（原子写）。 */
+/** @param {string} pjPath @param {string} target */
 function setProfileDependency(pjPath, target) {
   const raw = fs.readFileSync(pjPath, "utf8");
   const pj = JSON.parse(raw.replace(/^\uFEFF/, ""));
@@ -730,7 +766,7 @@ if (REMOVE) {
           try {
             const pj2 = path.join(HOME, "profiles", u.name, "package.json");
             const raw2 = fs.readFileSync(pj2, "utf8");
-            const o2 = JSON.parse(raw2.replace(/^\uFEFF/, ""));
+            const o2 = /** @type {PackageJson} */ (JSON.parse(raw2.replace(/^\uFEFF/, "")));
             if (o2 && o2.dependencies) delete o2.dependencies[PKG];
             if (o2 && o2.dsh && o2.dsh.profile && Array.isArray(o2.dsh.profile.bundles)) {
               o2.dsh.profile.bundles = o2.dsh.profile.bundles.filter((b) => b !== PKG);
@@ -744,7 +780,7 @@ if (REMOVE) {
             } catch { /* 不存在就算了 */ }
             done(`已清理兄弟 profile「${u.name}」中的引用与挂载`);
           } catch (e) {
-            warn(`清理 profile「${u.name}」失败：${e.message}（请手工执行 --profile ${u.name} --remove）`);
+            warn(`清理 profile「${u.name}」失败：${(/** @type {{message?:string}} */ (e)).message}（请手工执行 --profile ${u.name} --remove）`);
           }
         } else {
           warn(`  → 该 profile 需手动处理：node install.mjs --profile ${u.name} --remove`);
@@ -765,11 +801,12 @@ if (REMOVE) {
   try {
     const pjPath = path.join(PROFILE, "package.json");
     const raw = fs.readFileSync(pjPath, "utf8");
+    /** @type {PackageJson|null} */
     let pj = null;
     try {
       pj = JSON.parse(raw.replace(/^\uFEFF/, ""));
     } catch (e) {
-      throw new Error(`profile 的 package.json 解析失败（${e && e.message || e}）`);
+      throw new Error(`profile 的 package.json 解析失败（${e && (/** @type {{message?:string}} */ (e)).message || e}）`);
     }
     if (typeof pj !== "object" || pj === null || Array.isArray(pj)) {
       throw new Error("profile 的 package.json 不是对象");
@@ -791,7 +828,7 @@ if (REMOVE) {
       done(`已从 ${P.name} 摘除（宿主补丁未回滚，要回滚用 bin/purge-ultra.js --revert）`);
     }
   } catch (e) {
-    warn("profile 写入失败: " + e.message + "（未删除任何文件，可修复后重试）");
+    warn("profile 写入失败: " + (/** @type {{message?:string}} */ (e)).message + "（未删除任何文件，可修复后重试）");
     process.exit(1);
   }
   /* ── 第二步：拆目录（只有显式 --purge 才删源目录）────────────────── */
@@ -810,7 +847,7 @@ if (REMOVE) {
         else say("已清理版本仓：" + versionsDir);
       }
     } catch (e) {
-      warn("清理版本仓失败：" + e.message);
+      warn("清理版本仓失败：" + (/** @type {{message?:string}} */ (e)).message);
     }
     if (!fs.existsSync(DEST)) warn(`插件目录已不存在：${DEST}（继续清理状态目录）`);
     if (fs.existsSync(DEST)) {
@@ -819,7 +856,7 @@ if (REMOVE) {
       try {
         fs.rmSync(DEST, { recursive: true, force: true });
       } catch (e) {
-        warn("删除插件目录失败：" + DEST + "（" + e.message + "）—— 继续清理其余部分");
+        warn("删除插件目录失败：" + DEST + "（" + (/** @type {{message?:string}} */ (e)).message + "）—— 继续清理其余部分");
         removeFailed = true;
       }
     }
@@ -869,10 +906,11 @@ if (REMOVE) {
       if (PURGE_BACKUPS) {
         for (const f of ["prompt-inject.enc"]) {
           const fp = path.join(HOME, f);
-          try { if (fs.existsSync(fp)) { fs.rmSync(fp, { force: true }); say("已删除加密载荷：" + fp); } } catch (e) { warn("删除 " + fp + " 失败：" + e.message); }
+          try { if (fs.existsSync(fp)) { fs.rmSync(fp, { force: true }); say("已删除加密载荷：" + fp); } } catch (e) { warn("删除 " + fp + " 失败：" + (/** @type {{message?:string}} */ (e)).message); }
         }
       }
-      const kept = [];
+      /** @type {string[]} */
+    const kept = [];
       /* 第 4 轮 P2：初值以前是 false，状态目录本来就不存在（从没装过 / 早删干净了）
          也会报「状态目录没删干净」。不存在本身就算干净。 */
       let stateCleaned = !fs.existsSync(stateDir);
@@ -911,7 +949,7 @@ if (REMOVE) {
     else if (st.isDirectory()) fs.rmSync(mounted, { recursive: true, force: true });
     done("已移除 profile 内的挂载：" + mounted);
   } catch (e) {
-    if (e && e.code !== "ENOENT") { removeFailed = true; warn("移除挂载失败: " + e.message); }
+    if (e && (/** @type {{code?:string,message?:string}} */ (e)).code !== "ENOENT") { removeFailed = true; warn("移除挂载失败: " + (/** @type {{message?:string}} */ (e)).message); }
   }
   if (removeFailed) { warn("卸载未完成，profile 可能仍指向本插件。"); process.exit(1); }
   process.exit(0);
@@ -962,7 +1000,7 @@ if (!manifest.ok) {
 const hostApp = resolveHostAppDir(argAiBase);
 if (hostApp) {
   const hostVer = String(hostApp.pkg.version || "");
-  const selfPkg = JSON.parse(fs.readFileSync(path.join(HERE, "package.json"), "utf8"));
+  const selfPkg = /** @type {PackageJson} */ (JSON.parse(fs.readFileSync(path.join(HERE, "package.json"), "utf8")));
   const target = String(selfPkg.dshTarget || "");
   log(`宿主      ${hostVer || "?"}  (${hostApp.appDir})`);
   if (hostApp.pkg.dshBuildCommit) log(`宿主构建  ${String(hostApp.pkg.dshBuildCommit).slice(0, 12)}`);
@@ -972,6 +1010,7 @@ if (hostApp) {
   /* 上界只认 package.json：安装器常量与清单各写一份，迟早会漂。 */
   const DSH_TARGET_MAX = String(selfPkg.dshTargetMax || "0.2.2");
   const DSH_EXPERIMENTAL_UP_TO = String(selfPkg.dshExperimentalUpTo || DSH_TARGET_MAX);
+  /** @param {string} limit @returns {boolean} */
   const above = (limit) => {
     if (!hostVer) return false;
     const v = String(hostVer).replace(/^v/, "");
@@ -1031,7 +1070,7 @@ if (!DRY) {
     try {
       pj = JSON.parse(stripped);
     } catch (e) {
-      throw new Error(`profile 的 package.json 解析失败（${e && e.message || e}），已保留原文不动。请手动修复该文件后重试。`);
+      throw new Error(`profile 的 package.json 解析失败（${e && (/** @type {{message?:string}} */ (e)).message || e}），已保留原文不动。请手动修复该文件后重试。`);
     }
     /* JSON 合法但类型不对（比如内容是个数组 []）也会静默覆盖丢依赖：
        `pj.dependencies = ...` 在数组上赋值无效、JSON.stringify([]) 丢弃全部属性。
@@ -1065,7 +1104,7 @@ if (!DRY) {
   if (bundlesRaw !== undefined && !Array.isArray(bundlesRaw)) {
     throw new Error("profile 的 package.json 里 dsh.profile.bundles 不是数组，已保留原文不动。请手动修复后重试。");
   }
-  const b = new Set(bundlesRaw || []);
+  const b = new Set(/** @type {unknown[]} */ (bundlesRaw || []));
   b.add("@deepseek-ai/dsh-base");
   /* 只在本来就是 web/app 基座的 profile 上补 dsh-web-app：给 acp/headless/sdk 硬塞一个 web 应用层，卸载又不会还原。 */
   /* 判据要反过来：只有 profile 没有别的 app 基座（acp/sdk/headless）时才补 web-app。
@@ -1086,7 +1125,7 @@ if (!DRY) {
       dropped.push(name);
     }
   }
-  pj.dsh.profile.bundles = pj.dsh.profile.bundles.filter((x) => !LEGACY_NAMES.includes(String(x)));
+  pj.dsh.profile.bundles = /** @type {unknown[]} */ (pj.dsh.profile.bundles).filter((x) => !LEGACY_NAMES.includes(String(x)));
   if (dropped.length) {
     try { log("已从 profile 清除旧包名引用： " + dropped.join(", ")); } catch { /* ignore */ }
   }
@@ -1121,7 +1160,7 @@ if (!DRY) {
       })();
       const stored = ver ? installVersion(DEST, PLUGINS, ver) : { ok: false, error: "读不到版本号" };
       if (stored.ok) {
-        linkTarget = stored.dir;
+        linkTarget = /** @type {string} */ (stored.dir);
         /* prune 挪到 link 之后（见下）：以前先删旧版本再建链接，
            一旦 link() 失败，catch 里的"字节级还原"会把依赖写回刚被删掉的版本目录，
            profile 直接起不来，日志却写着"已还原"。 */
@@ -1151,25 +1190,25 @@ if (!DRY) {
           fs.rmSync(mountPath, { force: true });
           link(mountBackup, mountPath);
           warn("挂载失败，已恢复原挂载点：" + mountBackup);
-        } catch (e3) { warn("原挂载点恢复失败，请手工检查 " + mountPath + "：" + e3.message); }
+        } catch (e3) { warn("原挂载点恢复失败，请手工检查 " + mountPath + "：" + (/** @type {{message?:string}} */ (e3)).message); }
       }
       throw linkErr;
     }
     /* 链接成功之后才清旧版本：此时失败也不会把依赖写回已删目录。 */
-    try { if (pendingPrune) pendingPrune(); } catch (e) { warn("清理旧版本失败（不影响本次安装）：" + e.message); }
+    try { if (pendingPrune) pendingPrune(); } catch (e) { warn("清理旧版本失败（不影响本次安装）：" + (/** @type {{message?:string}} */ (e)).message); }
     /* profile 的依赖必须指向**实际挂载目标**。
        以前固定写 DEST，而启用版本仓时挂载点指向版本目录 —— 两者不一致，
        任何一次 pnpm install 都会按依赖把链接重置回 DEST，**把 --rollback 静默撤销**。 */
     if (path.resolve(linkTarget) !== path.resolve(DEST)) {
-      try { setProfileDependency(path.join(PROFILE, "package.json"), linkTarget); } catch (e) { warn("依赖改写失败：" + e.message); }
+      try { setProfileDependency(path.join(PROFILE, "package.json"), linkTarget); } catch (e) { warn("依赖改写失败：" + (/** @type {{message?:string}} */ (e)).message); }
     }
   } catch (e) {
     try {
       if (pjOriginal === null) fs.rmSync(pjPath, { force: true });
       else writeFileAtomic(pjPath, pjOriginal);
       warn("落文件失败，已把 profile 还原：" + (pjOriginal === null ? "（删除新建的 package.json）" : "（字节级还原）"));
-    } catch (e2) { warn("profile 还原失败，请手工检查 " + pjPath + "：" + e2.message); }
-    warn("安装中止：" + e.message);
+    } catch (e2) { warn("profile 还原失败，请手工检查 " + pjPath + "：" + (/** @type {{message?:string}} */ (e2)).message); }
+    warn("安装中止：" + (/** @type {{message?:string}} */ (e)).message);
     process.exit(1);
   }
   if (prevLink && !prevLink.includes(DEST.replace(/\\/g, "/"))) {
@@ -1185,11 +1224,12 @@ try {
   // Windows: C:\... 直接塞进 import() 会抛 ERR_UNSUPPORTED_ESM_URL_SCHEME（protocol "c:"）
   core = await import(pathToFileURL(corePath).href);
 } catch (e) {
-  warn("插件模块加载失败：" + e.message);
+  warn("插件模块加载失败：" + (/** @type {{message?:string}} */ (e)).message);
   process.exit(1);
 }
 
 /** 插件自己记下的自定义安装目录（lib/core.js 的 rememberDesktopInstallForHandoff 写的）。 */
+/** @returns {string[]} */
 function rememberedInstallDirs() {
   const out = [];
   try {
@@ -1205,7 +1245,7 @@ function rememberedInstallDirs() {
 /** Electron 解包布局常常在 <install>/resources/app/dsh/node_modules/@deepseek-ai。 */
 function findElectronAiBase() {
   const cands = [];
-  const roots = [
+  const roots = /** @type {string[]} */ ([
     ...rememberedInstallDirs(),
     process.env.DSH_HOME && path.join(process.env.DSH_HOME),
     process.env.ProgramFiles,
@@ -1213,7 +1253,7 @@ function findElectronAiBase() {
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs"),
     process.env.LOCALAPPDATA,
     "C:\\", "D:\\", "E:\\",
-  ].filter(Boolean);
+  ].filter(Boolean));
   for (const r of roots) {
     for (const name of ["DSH", "dsh", "DeepSeek Harness"]) {
       for (const rel of [
@@ -1266,13 +1306,14 @@ if (DRY) {
       const opened = await core.openSealedDesktopHost({ handoff: sealedHandoff, discover: true, forApply: true });
       if (opened.aiBase) aiBase = argAiBase ? path.normalize(argAiBase) : opened.aiBase;
     } catch (e) {
-      warn(`密封宿主解包准备失败：${e.message}；继续按已探测目录打补丁`);
+      warn(`密封宿主解包准备失败：${(/** @type {{message?:string}} */ (e)).message}；继续按已探测目录打补丁`);
     }
   }
   log(`宿主包目录 ${aiBase}`);
   try {
     const report = await core.applyPatches(aiBase, core.ALL_PATCHES, {});
-    const rows = Array.isArray(report) ? report : (report.rows || []);
+    const rows = /** @type {PatchResultRow[]} */ (/** @type {unknown} */ (Array.isArray(report) ? report : (report.rows || [])));
+    /** @param {string} st */
     const cnt = (st) => rows.filter((r) => r.status === st).length;
     done(`补丁：${cnt("applied")} 写入 / ${cnt("already")} 已是 / ${cnt("skipped") + cnt("na")} 本版不适用`);
     try {
@@ -1282,7 +1323,7 @@ if (DRY) {
         else if (swapped?.renamed) done("密封包：app.asar 已挪到备份目录，下次启动走解包目录");
       }
     } catch (e) {
-      warn(`密封包后台换包排队失败：${e.message}`);
+      warn(`密封包后台换包排队失败：${(/** @type {{message?:string}} */ (e)).message}`);
     }
     const bad = rows.filter((r) => r.status === "pattern_not_found" || r.status === "missing_file");
     if (bad.length) warn("没落地（不影响启动）：" + bad.map((r) => r.patch_id).join(","));
@@ -1308,7 +1349,7 @@ if (DRY) {
       warn("提示：这份宿主布局里没有可打补丁的目标（可能是精简安装）。插件已装好，界面里仍可点「应用」。");
     }
   } catch (e) {
-    warn("打补丁失败：" + e.message + " —— 可在 dsh 界面里手动点一次「应用」");
+    warn("打补丁失败：" + (/** @type {{message?:string}} */ (e)).message + " —— 可在 dsh 界面里手动点一次「应用」");
     /* 补丁阶段抛错（只读目录 EPERM、备份失败等）不能装作成功。 */
     process.exit(1);
   }
@@ -1358,7 +1399,7 @@ if (argBootstrap && DRY) {
         done("知识库：扫描 " + r.scanned + " · 导入 " + r.imported + " · 跳过 " + r.skipped);
       }
     } catch (e) {
-      warn("知识库：导入跳过（" + e.message + "），可在演练台 → 知识库 点「导入模板」");
+      warn("知识库：导入跳过（" + (/** @type {{message?:string}} */ (e)).message + "），可在演练台 → 知识库 点「导入模板」");
     }
   }
 

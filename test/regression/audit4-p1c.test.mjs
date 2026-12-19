@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(HERE, rel), "utf8");
 
 /* ---------- P1-249 release.mjs：可执行位写成了 0o100754 ---------- */
@@ -17,7 +18,7 @@ test("release：EXEC_MODE 必须是 0o100755（0x81ED0000）", () => {
   const val = Number(m[1]);
   // Zip 的 ExternalAttributes 高 16 位就是 unix mode，0o100755 = 0x81ED
   assert.equal(val + 0x100000000, 0x81ed0000, `EXEC_MODE=${val} 不是 0o100755`);
-  const fm = /\$FILE_MODE = (-?\d+)/.exec(src);
+  const fm = /** @type {RegExpExecArray} */ (/\$FILE_MODE = (-?\d+)/.exec(src));
   assert.equal(Number(fm[1]) + 0x100000000, 0x81a40000);
 });
 
@@ -71,6 +72,7 @@ test("export：输出目录与截图源重叠时拒绝执行", () => {
 
 test("export：重叠判断本身行为正确（同目录 / 互为父子都算重叠）", () => {
   const sep = path.sep;
+  /** @param {string} srcReal @param {string} dstReal @returns {boolean} */
   const overlap = (srcReal, dstReal) =>
     srcReal === dstReal || dstReal.startsWith(srcReal + sep) || srcReal.startsWith(dstReal + sep);
   const srcDir = path.join(os.tmpdir(), "eng", "id", "shots");
@@ -105,15 +107,17 @@ test("patch-client-dock：从 PURGE_CSS 声明处正向找行首 `;", () => {
   assert.equal(sample.slice(hit.index + 1, hit.index + 3), "`;", "定位到的不是 PURGE_CSS 的收尾");
 });
 
+/** @param {string[]} args @returns {{status:number,stdout:string,stderr:string}} */
 function runNode(args) {
   try {
     execFileSync(process.execPath, args, { stdio: "pipe", timeout: 60000 });
     return { status: 0, stdout: "", stderr: "" };
   } catch (e) {
+    const error = /** @type {{status?:unknown,stdout?:unknown,stderr?:unknown,message?:unknown}} */ (e);
     return {
-      status: typeof e.status === "number" ? e.status : -1,
-      stdout: String(e.stdout || ""),
-      stderr: String(e.stderr || (e.message || "")),
+      status: typeof error.status === "number" ? error.status : -1,
+      stdout: String(error.stdout || ""),
+      stderr: String(error.stderr || (error.message || "")),
     };
   }
 }

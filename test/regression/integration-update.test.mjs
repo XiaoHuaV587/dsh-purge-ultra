@@ -16,7 +16,9 @@ import {
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "integ-upd-"));
 after(() => fs.rmSync(root, { recursive: true, force: true }));
+/** @param {string} tag */
 const mkHome = (tag) => fs.mkdtempSync(path.join(root, tag + "-"));
+/** @param {string} t */
 const sha = (t) => createHash("sha256").update(t).digest("hex");
 
 describe("update 更新链路", () => {

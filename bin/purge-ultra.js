@@ -17,6 +17,7 @@ const ROOT_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 /* r7fix2 L3：把 --flag=value 展开成 --flag value，和 install.mjs 口径一致。
    只对「确实带值」的开关展开；其它开关写 = 直接报错，别静默丢弃。 */
 const VALUE_FLAGS = new Set(["--ai-base", "--batch", "--limit", "--update-from"]);
+/** @type {string[]} */
 const args = [];
 {
   const raw = process.argv.slice(2);
@@ -44,9 +45,10 @@ const args = [];
   }
 }
 
+/** @param {string[]} out */
 function stagingHintLines(out) {
-  const kind = globalThis.__purgeUltraAiBaseIsStaging;
-  const where = globalThis.__purgeUltraAiBaseStagingPath || "";
+  const kind = /** @type {typeof globalThis & {__purgeUltraAiBaseIsStaging?: unknown}} */ (globalThis).__purgeUltraAiBaseIsStaging;
+  const where = /** @type {typeof globalThis & {__purgeUltraAiBaseStagingPath?: string}} */ (globalThis).__purgeUltraAiBaseStagingPath || "";
   if (!kind) return;
   const label = kind === "matrix" ? "scripts/matrix.mjs 的多版本预检缓存（%TEMP%/purge-ultra-matrix-cache）"
     : kind === "bkhost" ? "安装器打补丁时的宿主暂存（%TEMP%/bkhost-*）"
@@ -57,6 +59,7 @@ function stagingHintLines(out) {
   out.push("    fix: 用 --ai-base <真宿主 @deepseek-ai 目录> 或设 DSH_BASE 指过去（--status 也认这个参数）");
 }
 
+/** @param {Awaited<ReturnType<typeof core.gatherState>>} state */
 function printStatus(state) {
   const out = [];
   /* -v 只作 --version 的短写法（CLI 惯例）。以前这里也认 -v 当 verbose：
@@ -83,9 +86,9 @@ function printStatus(state) {
          顶部显示「66/75」暗示还差 9 条，实际只有 4 条 pending。
          现在分母 = 82 - 12 = 70 = 66 applied + 4 pending，与明细的构成说明自洽。 */
       const notApplicable = new Set(["na", "skipped", "missing_file", "off"]);
-      const isNA = (p) => notApplicable.has(state.patch_status[p.id]);
-      const total = core.ALL_PATCHES.filter((p) => !isNA(p)).length;
-      const pend = core.ALL_PATCHES.filter((p) => state.patch_status[p.id] === "pending").length;
+      const isNA = (/** @type {typeof core.ALL_PATCHES[number]} */ p) => notApplicable.has(state.patch_status[p.id]);
+      const total = core.ALL_PATCHES.filter((/** @type {typeof core.ALL_PATCHES[number]} */ p) => !isNA(p)).length;
+      const pend = core.ALL_PATCHES.filter((/** @type {typeof core.ALL_PATCHES[number]} */ p) => state.patch_status[p.id] === "pending").length;
       const naCount = core.ALL_PATCHES.filter(isNA).length;
       lines.push(`补丁 ${state.patches_applied}/${total} 已清洗 · ${pend} 待清洗 · ${naCount} 本版不适用`);
       if (pend > 0) lines.push(`✗ ${pend} 条待清洗 —— 跑 purge-ultra --apply`);
@@ -179,20 +182,20 @@ function printStatus(state) {
   {
     /* 默认只列「需要看的」：applied / na 汇总成一行，别让 82 行把重点淹掉。 */
     const reasons = typeof core.patchStatusReasons === "function" ? core.patchStatusReasons(state.ai_base || state.dsh_home || "") : {};
-    const rows = core.ALL_PATCHES.map((p) => {
+    const rows = core.ALL_PATCHES.map((/** @type {typeof core.ALL_PATCHES[number]} */ p) => {
       /* 没定位到宿主时 patch_status 是空对象，直接取会打 82 行 undefined。 */
       const s = state.ai_base ? state.patch_status[p.id] : "未判定";
       return { p, s, rc: reasons[p.id] };
     });
-    const appliedCount = rows.filter((r) => r.s === "applied").length;
+    const appliedCount = rows.filter((/** @type {{s: string}} */ r) => r.s === "applied").length;
     /* 与顶部概要同一口径：na + skipped/missing_file/off 都算「本版不适用」。
        以前明细只数 na，于是概要说「12 本版不适用」而明细说「7」—— 差的就是 retired 那 5 条。 */
     /* na 只算真正「本版不适用」的 na（retiredIn 命中的那几条）。
        第 4 轮 P2：以前把 skipped / missing_file / off 也塞进这个集合，
        它们同时又出现在下面「需要注意的 N 条」里 → 「需要注意 M」+「其余 K」两份数把同一批重复计了一次。 */
-    const naCount = rows.filter((r) => r.s === "na").length;
+    const naCount = rows.filter((/** @type {{s: string}} */ r) => r.s === "na").length;
     const okCount = appliedCount + naCount;
-    const interesting = rows.filter((r) => r.s !== "applied" && r.s !== "na");
+    const interesting = rows.filter((/** @type {{s: string}} */ r) => r.s !== "applied" && r.s !== "na");
     /* 明细的「其余 N 条」要把构成写出来：
        applied 64 + na 7 = 71，和顶部概要的「64/75」是两套分母，
        以前只写一句「其余 71 条已清洗或不适用」，和上面的 64/75 对不上。 */
@@ -202,7 +205,7 @@ function printStatus(state) {
       for (const { p, s, rc } of rows) {
         const mark = s === "applied" ? "✓" : s === "pending" ? "✗" : "·";
         const why = rc && s !== "applied" && s !== "na"
-          ? `  (${rc}${typeof core.patchSkipReasonText === "function" && core.patchSkipReasonText(rc) ? " · " + core.patchSkipReasonText(rc) : ""})`
+          ? `  (${rc}${typeof core.patchSkipReasonText === "function" && core.patchSkipReasonText(/** @type {Parameters<typeof core.patchSkipReasonText>[0]} */ (rc)) ? " · " + core.patchSkipReasonText(/** @type {Parameters<typeof core.patchSkipReasonText>[0]} */ (rc)) : ""})`
           : "";
         out.push(`    ${mark} [#${String(p.id).padEnd(2)}] ${p.name.padEnd(30)} ${p.layer}/${p.layer_en} — ${s}${why}`);
       }
@@ -212,7 +215,7 @@ function printStatus(state) {
       out.push(`  ── 需要注意的 ${interesting.length} 条（其余 ${okCount} 条：${okNote}，加 --verbose 看全部）──`);
       for (const { p, s, rc } of interesting) {
         const mark = s === "pending" ? "✗" : "·";
-        const why = rc ? `  (${rc}${typeof core.patchSkipReasonText === "function" && core.patchSkipReasonText(rc) ? " · " + core.patchSkipReasonText(rc) : ""})` : "";
+        const why = rc ? `  (${rc}${typeof core.patchSkipReasonText === "function" && core.patchSkipReasonText(/** @type {Parameters<typeof core.patchSkipReasonText>[0]} */ (rc)) ? " · " + core.patchSkipReasonText(/** @type {Parameters<typeof core.patchSkipReasonText>[0]} */ (rc)) : ""})` : "";
         out.push(`    ${mark} [#${String(p.id).padEnd(2)}] ${p.name.padEnd(30)} ${p.layer}/${p.layer_en} — ${s}${why}`);
       }
     }
@@ -232,6 +235,7 @@ const SHIM_REVERT_OK = new Set([
   "stripped_inject",
   "missing",
 ]);
+/** @param {unknown} status @param {string} fp @returns {boolean} */
 function shimRevertFailed(status, fp) {
   const st = String(status == null ? "" : status);
   if (SHIM_REVERT_OK.has(st)) return false;
@@ -263,7 +267,7 @@ async function main() {
       }
       process.exit(0);
     } catch (e) {
-      console.error("载荷加解密失败：" + (e && e.message || e));
+      console.error("载荷加解密失败：" + (e && /** @type {{message?: unknown}} */ (e).message || e));
       process.exit(1);
     }
   }
@@ -293,7 +297,7 @@ async function main() {
       console.error("（写入 " + fp + "，权限 0600）");
       process.exit(0);
     } catch (e) {
-      console.error("生成令牌失败：" + e.message);
+      console.error("生成令牌失败：" + /** @type {{message?: unknown}} */ (e).message);
       process.exit(1);
     }
   }
@@ -610,10 +614,10 @@ async function main() {
       for (const item of r.results) console.log(`  · ${item.dest}`);
       console.log("重启 dsh 生效。");
     } catch (e) {
-      console.error("✗ 更新失败：", e && e.message ? e.message : e);
+      console.error("✗ 更新失败：", e && /** @type {{message?: unknown}} */ (e).message ? /** @type {{message?: unknown}} */ (e).message : e);
       /* r7fix M4/M4b：优先按错误 code 判断（不依赖中文文案）；老错误码缺失时退回文案匹配。 */
-      const gateCode = String((e && e.code) || "");
-      const gateByText = /^更新包与 MANIFEST|^更新包里没有可读的 version|^读不到已安装目录的版本|^拒绝降级|^当前是本地修补版|^版本号无法比较/.test(String(e && e.message || ""));
+      const gateCode = String((e && /** @type {{code?: unknown}} */ (e).code) || "");
+      const gateByText = /^更新包与 MANIFEST|^更新包里没有可读的 version|^读不到已安装目录的版本|^拒绝降级|^当前是本地修补版|^版本号无法比较/.test(String(e && /** @type {{message?: unknown}} */ (e).message || ""));
       if (gateCode === "UPDATE_NOT_STARTED" || gateCode.startsWith("GATE_") || gateByText) {
         console.error("  插件目录未做任何改动。");
       } else {
@@ -702,6 +706,7 @@ async function main() {
     const sd = core.stateDir(home);
     const base = core.findAiBase();
     const info = core.hostInfo(base);
+    /** @type {Array<[string, string]>} */
     const rows = [];
     const pkgVersion = (() => {
       try { return JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8")).version || "?"; } catch { return "?"; }
@@ -715,7 +720,7 @@ async function main() {
       fs.unlinkSync(probe);
       rows.push(["状态目录可写", "ok"]);
     } catch (e) {
-      rows.push(["状态目录可写", `✗ ${e && e.code ? e.code : e}`]);
+      rows.push(["状态目录可写", `✗ ${e && /** @type {{code?: unknown}} */ (e).code ? /** @type {{code?: unknown}} */ (e).code : e}`]);
     }
     rows.push(["宿主目录", base || "(未定位)"]);
     rows.push(["宿主版本", info.dshBaseVersion || "(未知)"]);
@@ -728,7 +733,7 @@ async function main() {
     const lockFile = path.join(sd, "apply.lock");
     try {
       const lock = JSON.parse(fs.readFileSync(lockFile, "utf8"));
-      const alive = (() => { try { process.kill(Number(lock.pid), 0); return true; } catch (err) { return Boolean(err && err.code === "EPERM"); } })();
+      const alive = (() => { try { process.kill(Number(lock.pid), 0); return true; } catch (err) { return Boolean(err && /** @type {{code?: string}} */ (err).code === "EPERM"); } })();
       rows.push(["应用锁", `持锁 pid ${lock.pid} ${alive ? "(活着)" : "(已死，下次 apply 自动清)"} ${Math.round((Date.now() - Number(lock.at || 0)) / 1000)}s`]);
     } catch {
       rows.push(["应用锁", "空闲"]);
@@ -755,12 +760,14 @@ async function main() {
     if (base) {
       try {
         const st = await core.patchStatus(base);
+        /** @type {Record<string, number>} */
         const counts = {};
         for (const v of Object.values(st || {})) counts[v] = (counts[v] || 0) + 1;
         rows.push(["补丁状态", Object.entries(counts).map(([k, n]) => `${k}:${n}`).join(" ")]);
         /* 原文未命中单列：这一类是宿主改写法导致的静默失效，和「本版没这功能」不是一回事。 */
         const rs = typeof core.patchStatusReasons === "function" ? core.patchStatusReasons(base) : {};
         /* 只报「确实没打上」的补丁：多文件补丁某个 key 缺文件但整体已 applied 的，不算问题。 */
+        /** @param {string} id */
         const effective = (id) => {
           const s = st[id];
           return s !== "applied" && s !== "already" && s !== "partial";
@@ -796,8 +803,9 @@ async function main() {
       for (const d of verdict.details) console.log(`  ${verdict.ok ? "✓" : "✗"} ${d}`);
     }
     /* 有 ✗ 就给出下一步该敲什么；以前只有结论没有出路。 */
+    /** @type {string[]} */
     const fixes = [];
-    const rowOf = (k) => String((rows.find(([kk]) => kk === k) || [])[1] || "");
+    const rowOf = (/** @type {string} */ k) => String((rows.find(([kk]) => kk === k) || [])[1] || "");
     if (rowOf("状态目录可写").startsWith("✗")) fixes.push("状态目录不可写：检查磁盘空间与权限，或把 DSH_HOME 指到可写目录");
     if (rowOf("宿主目录").startsWith("✗") || rowOf("宿主目录") === "(未定位)") fixes.push("找不到宿主：加 --ai-base \"<install>/resources/app/dsh/node_modules/@deepseek-ai\"");
     if (rowOf("补丁状态").startsWith("✗")) fixes.push("补丁状态读不出来：先跑 purge-ultra --status 看定位到的是不是真宿主");
@@ -888,7 +896,7 @@ async function main() {
     } catch (e) {
       injectionOk = false;
       injectionSkipped = true;
-      console.log(`  ⚠ 注入核对失败（不影响已应用结果）：${e && e.message ? e.message : e}`);
+      console.log(`  ⚠ 注入核对失败（不影响已应用结果）：${e && /** @type {{message?: unknown}} */ (e).message ? /** @type {{message?: unknown}} */ (e).message : e}`);
     }
     if (hosts.length > 1) {
       console.log(`  多宿主 / multi-host: ${hosts.length} 份 @deepseek-ai 已清洗`);
@@ -1022,7 +1030,7 @@ async function main() {
           console.log("  - DSH Doctor 自启动：没有备份可还原");
         }
       } catch (e) {
-        console.log(`  - DSH Doctor 自启动还原跳过：${String((e && e.message) || e)}`);
+        console.log(`  - DSH Doctor 自启动还原跳过：${String((e && /** @type {{message?: unknown}} */ (e).message) || e)}`);
       }
     }
     /* 手动回滚是明确的收尾动作：把守卫标记一并撤掉。
@@ -1071,7 +1079,7 @@ async function main() {
           }
         }
       } catch (e) {
-        console.log(`  - DSH Doctor 自启动还原跳过：${String((e && e.message) || e)}`);
+        console.log(`  - DSH Doctor 自启动还原跳过：${String((e && /** @type {{message?: unknown}} */ (e).message) || e)}`);
       }
       try {
         const home = state.dsh_home || core.findDshHome();
@@ -1097,9 +1105,9 @@ async function main() {
     }
     /* 备份路径要说出来：不然用户不知道自己的自定义人格/规则库去哪了（R-11） */
     for (const [label, rec] of [["人格", result.override], ["规则库", result.rules]]) {
-      if (rec && rec.backup) console.log(`  ${label}已备份到 ${rec.backup}`);
+      if (rec && /** @type {{backup?: string}} */ (rec).backup) console.log(`  ${label}已备份到 ${/** @type {{backup?: string}} */ (rec).backup}`);
       /* 备份失败必须说出来：否则用户以为有副本，实际卸载后就没了。 */
-      for (const f of (rec && rec.backup_failed) || []) {
+      for (const f of (rec && /** @type {{backup_failed?: Array<{from: string, error: string}>}} */ (rec).backup_failed) || []) {
         console.log(`  ⚠ ${label}备份失败（卸载后不可恢复）：${f.from} — ${f.error}`);
       }
     }
@@ -1122,7 +1130,7 @@ async function main() {
           (await import("node:fs")).rmSync(dir, { recursive: true, force: true });
           removed += 1;
         } catch (e) {
-          failed.push(dir + " (" + (e && e.message ? e.message : e) + ")");
+          failed.push(dir + " (" + (e && /** @type {{message?: unknown}} */ (e).message ? /** @type {{message?: unknown}} */ (e).message : e) + ")");
         }
       }
       if (removed) console.log(`  已清理 ${removed} 个目录/挂载点。`);

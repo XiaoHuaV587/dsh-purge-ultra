@@ -115,7 +115,7 @@ test("index：purge_apply 有失败行时不能回「清洗完成」", () => {
 /* ---------- P1-2903 index：HTTP /apply 吞提示词写盘失败 ---------- */
 test("index：commitOverrideOnApply 失败必须 500 并中止", () => {
   const src = fs.readFileSync(path.join(HERE, "lib/index.js"), "utf8");
-  const block = src.slice(src.indexOf("await core.commitOverrideOnApply(state.dsh_home, incoming)"));
+  const block = src.slice(src.indexOf("await core.commitOverrideOnApply(state.dsh_home,"));
   const tail = block.slice(0, 700);
   assert.match(tail, /sendJson\(response, 500,/);
   assert.match(tail, /overrideWriteFailed: true/);

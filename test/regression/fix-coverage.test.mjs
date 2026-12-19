@@ -11,6 +11,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fix-coverage-"));
 after(() => { try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); } catch { /* ignore */ } });
 
+/** @param {string[]} args @param {string} home */
 function runInstaller(args, home) {
   const env = { ...process.env, DSH_HOME: home };
   try {
@@ -19,10 +20,12 @@ function runInstaller(args, home) {
     });
     return { code: 0, out };
   } catch (e) {
-    return { code: e.status ?? 1, out: String(e.stdout || "") + String(e.stderr || "") };
+    const failure = /** @type {{status?:number,stdout?:unknown,stderr?:unknown}} */ (e);
+    return { code: failure.status ?? 1, out: String(failure.stdout || "") + String(failure.stderr || "") };
   }
 }
 
+/** @param {string} name @returns {string} */
 function fakeHome(name) {
   const home = path.join(tmp, name);
   fs.mkdirSync(path.join(home, "profiles", "web"), { recursive: true });
