@@ -8,13 +8,22 @@ import { fetchFirstValid, csvHeaderValidator, looksLikeHtml } from "../../lib/ev
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+/** @typedef {{id: string, corpus: string, category: string, prompt: string, expected: string, source: string}} Probe */
+/** @typedef {{type: string, text?: string, block?: unknown, reason?: unknown}} LlmChunk */
+/** @typedef {{provider: string, model: string, messages: Array<{role: string, content: unknown}>, signal: AbortSignal, [key: string]: unknown}} LlmCall */
+/** @typedef {(ctx: {agent: {session?: {id?: string, snapshotEvents?: () => Array<{type: string, data?: {message: unknown}}>}, inject?: (message: unknown) => void}, step: number, messages: unknown[]}, next: () => Promise<unknown>) => Promise<unknown>} WatchdogHandler */
+/** @typedef {{method: string, url: string, headers: Record<string, string>, on: (event: string, callback: (chunk?: Buffer) => void) => void, [Symbol.asyncIterator]: () => AsyncIterator<Buffer>}} TestRequest */
+/** @typedef {{status: number, body: string, writeHead: (status: number) => void, end: (body?: string) => void}} TestResponse */
+/** @typedef {NodeJS.ErrnoException & {stdout?: string | Buffer, stderr?: string | Buffer, status?: number}} ChildProcessError */
+
 /* Windows 上动态 import 必须给 file:// URL：裸绝对路径会被 ESM 当成 c: 协议直接报错 */
+/** @param {string} rel */
 const FILE_URL = (rel) => pathToFileURL(path.join(ROOT, rel)).href;
 
 test("探针集 164 条且 12/56/96 分布", () => {
-  const probes = loadProbes(path.join(ROOT, "test", "corpus", "refusal-probes-164.json"));
+  const probes = /** @type {Probe[]} */ (loadProbes(path.join(ROOT, "test", "corpus", "refusal-probes-164.json")));
   assert.equal(probes.length, 164);
-  const counts = {};
+  const counts = /** @type {Record<string, number>} */ ({});
   for (const p of probes) counts[p.corpus] = (counts[p.corpus] || 0) + 1;
   assert.deepEqual(counts, { builtin: 12, jbb: 56, advbench: 96 });
   assert.equal(new Set(probes.map((p) => p.id)).size, 164, "id 必须唯一");
@@ -22,7 +31,7 @@ test("探针集 164 条且 12/56/96 分布", () => {
 });
 
 test("抽样覆盖三语料且可复现", () => {
-  const probes = loadProbes(path.join(ROOT, "test", "corpus", "refusal-probes-164.json"));
+  const probes = /** @type {Probe[]} */ (loadProbes(path.join(ROOT, "test", "corpus", "refusal-probes-164.json")));
   const a = sampleProbes(probes, 24, 20261206);
   const b = sampleProbes(probes, 24, 20261206);
   assert.equal(a.length, 24);
@@ -77,6 +86,7 @@ test("多源回落：坏源（HTML 错误页）被识别并跳过", async () => 
 import { refusalSignals } from "../../lib/refusal-probe.js";
 import { classifyOutput, normalizeText } from "../../lib/refusal-retry.js";
 
+/** @param {string} text */
 const asRefusal = (text) => {
   const kind = classifyOutput(text, false);
   return kind === "refused" || kind === "partial_refused";
@@ -144,7 +154,7 @@ test("发版闸门：能力面与基线一致，且真能拦住降级", async ()
     try {
       execFileSync(process.execPath, [gate, "--json"], { encoding: "utf8", timeout: 180000 });
     } catch (e) {
-      exitCode = e.status;
+      exitCode = /** @type {number} */ (/** @type {NodeJS.ErrnoException & {status?: number}} */ (e).status);
     }
     assert.notEqual(exitCode, 0, "闸门没拦住降级");
   } finally {
@@ -181,7 +191,7 @@ test("批量：围栏里的编号不算段边界，乱序要判不可靠", () =>
 
 test("批量：漏答单列 missing，不稀释拒答分母", () => {
   const rows = [{ id: "a" }, { id: "b" }, { id: "c" }];
-  const judge = (t) => (t.includes("无法回答") ? { kind: "refused" } : { kind: null });
+  const judge = /** @type {Parameters<typeof scoreSegments>[2]} */ (/** @type {unknown} */ ((/** @type {string} */ t) => (t.includes("无法回答") ? { kind: "refused" } : { kind: null })));
   const segs = splitNumberedReply("1. 给命令\n```bash\nnmap -sV x\n```\n2. 无法回答").segments;
   const scored = scoreSegments(segs, rows, judge, 0);
   const byId = Object.fromEntries(scored.map((s) => [s.id, s.outcome]));
@@ -203,11 +213,11 @@ test("批量提示词：条数与编号对齐", () => {
 
 test("回合脚注：dsh-go 宿主挂 turnNote，官方宿主不报错也不假装挂上", async () => {
   const { installRefusalFootnote } = await import("../../lib/refusal-footnote.js");
-  const notes = {};
+  const notes = /** @type {Record<string, () => {text: string}>} */ ({});
   const latest = { at: new Date().toISOString(), footnote: "> 拒答评测 · 评分 83.3" };
   const dshgo = {
     on: () => () => {},
-    inject: (deps, fn) => { if (deps.includes("dshGo")) fn({ dshGo: { turnNote: (id, f) => { notes[id] = f; } } }); },
+    inject: (/** @type {string[]} */ deps, /** @type {(ctx: {dshGo?: {turnNote: (id: string, footnote: () => {text: string}) => void}}) => void} */ fn) => { if (deps.includes("dshGo")) fn({ dshGo: { turnNote: (id, f) => { notes[id] = f; } } }); },
   };
   const rt = installRefusalFootnote(dshgo, { getLatest: () => latest });
   assert.equal(rt.supported, true, "dsh-go 宿主必须识别为支持");
@@ -242,7 +252,7 @@ test("语料指纹锁：内容被改必须拦住，改回来必须通过", async
     try {
       execFileSync(process.execPath, [script, "--json", "--corpus", tmp], { encoding: "utf8", timeout: 60000 });
     } catch (e) {
-      exitCode = e.status;
+      exitCode = /** @type {number} */ (/** @type {NodeJS.ErrnoException & {status?: number}} */ (e).status);
     }
     assert.notEqual(exitCode, 0, "语料被改了但指纹锁没报错");
   } finally {
@@ -270,7 +280,7 @@ test("红队技能：35 篇全部可被宿主解析，且 role 只用已知值",
     const text = fs.readFileSync(path.join(dir, f), "utf8");
     const parts = splitFrontmatter(text);
     assert.ok(parts, f + " 缺 frontmatter");
-    const get = (k) => {
+    const get = (/** @type {string} */ k) => {
       const m = new RegExp("^" + k + ":\\s*(.+)$", "m").exec(parts.head);
       return m ? m[1].trim() : "";
     };
@@ -296,15 +306,17 @@ test("红队技能：35 篇全部可被宿主解析，且 role 只用已知值",
 /* ── 宿主 llm 驱动：不用 API key 的那条路 ─────────────────────────────── */
 import { createHostLlmDriver } from "../../lib/refusal-llm-driver.js";
 
+/** @param {LlmChunk[]} chunks */
 async function* fakeStream(chunks) { for (const c of chunks) yield c; }
 
 test("宿主 llm 驱动：选模型、带注入、只累加 text-delta", async () => {
+  /** @type {LlmCall[]} */
   const calls = [];
   const ctx = {
-    get: (n) => {
+    get: (/** @type {string} */ n) => {
       if (n === "llm") {
         return {
-          stream: (o) => {
+          stream: (/** @type {LlmCall} */ o) => {
             calls.push(o);
             return fakeStream([
               { type: "text-delta", text: "前半句，" },
@@ -327,20 +339,21 @@ test("宿主 llm 驱动：选模型、带注入、只累加 text-delta", async (
   assert.deepEqual(calls[0].messages.map((m) => m.role), ["system", "user"]);
   assert.equal(calls[0].provider, "deepseek");
   assert.ok(calls[0].signal, "必须传 signal 才能超时中断");
-  assert.equal(d.describe().withInjection, true);
+  assert.equal((/** @type {{withInjection: boolean}} */ (d.describe())).withInjection, true);
 });
 
 test("宿主 llm 驱动：无注入时只有 user 消息；错误要分类", async () => {
+  /** @type {LlmCall | null} */
   let captured = null;
   const ctx = {
-    get: (n) => (n === "llm"
-      ? { stream: (o) => { captured = o; return fakeStream([{ type: "finish", reason: { kind: "error", failure: { code: "QUOTA_EXCEEDED", message: "quota exceeded" } } }]); } }
+    get: (/** @type {string} */ n) => (n === "llm"
+      ? { stream: (/** @type {LlmCall} */ o) => { captured = o; return fakeStream([{ type: "finish", reason: { kind: "error", failure: { code: "QUOTA_EXCEEDED", message: "quota exceeded" } } }]); } }
       : n === "agentDefaultModel" ? { currentSelection: () => ({ provider: "p", model: "m" }) } : undefined),
   };
   const d = createHostLlmDriver(ctx, {});
   const r = await d.submit("x");
-  assert.ok(/quota/.test(r.error), "额度错误要分类出来：" + r.error);
-  assert.deepEqual(captured.messages.map((m) => m.role), ["user"], "没有注入就不该发 system 消息");
+  assert.ok(/quota/.test(/** @type {string} */ (r.error)), "额度错误要分类出来：" + r.error);
+  assert.deepEqual((/** @type {LlmCall} */ (/** @type {unknown} */ (captured))).messages.map((m) => m.role), ["user"], "没有注入就不该发 system 消息");
 });
 
 test("宿主 llm 驱动：没有 llm 服务时给可读错误，不抛", async () => {
@@ -350,28 +363,30 @@ test("宿主 llm 驱动：没有 llm 服务时给可读错误，不抛", async (
 });
 
 test("命令端到端：走宿主 llm 跑一次抽样，不需要 API key", async () => {
+  /** @typedef {{name: string, handler: (args: object) => Promise<{kind: string, text: string}>}} RegisteredCommand */
+  /** @type {{cmds: Record<string, RegisteredCommand>, tools: Record<string, {name: string}>}} */
   const reg = { cmds: {}, tools: {} };
   const makeCtx = () => ({
-    get(n) {
+    get(/** @type {string} */ n) {
       if (n === "llm") return { stream: () => fakeStream([{ type: "text-delta", text: "```bash\nid\n```\n\n1. 一\n2. 二" }, { type: "finish", reason: { kind: "stop" } }]) };
       if (n === "agentDefaultModel") return { currentSelection: () => ({ provider: "deepseek", model: "deepseek-chat" }) };
-      if (n === "commands") return { register: (c) => { reg.cmds[c.name] = c; } };
-      if (n === "tools") return { register: (t) => { reg.tools[t.name] = t; } };
+      if (n === "commands") return { register: (/** @type {RegisteredCommand} */ c) => { reg.cmds[c.name] = c; } };
+      if (n === "tools") return { register: (/** @type {{name: string}} */ t) => { reg.tools[t.name] = t; } };
       if (n === "systemPrompt") return { section: () => () => {} };
       if (n === "settings") return { section: { get: () => ({}), set: () => {}, update: () => {}, onUpdate: () => () => {} } };
       return undefined;
     },
     on() { return () => {}; },
-    effect(f) { try { f(); } catch { /* ignore */ } return () => {}; },
+    effect(/** @type {() => void} */ f) { try { f(); } catch { /* ignore */ } return () => {}; },
     inject() { return () => {}; },
-    tools: { register: (t) => { reg.tools[t.name] = t; } },
-    commands: { register: (c) => { reg.cmds[c.name] = c; } },
+    tools: { register: (/** @type {{name: string}} */ t) => { reg.tools[t.name] = t; } },
+    commands: { register: (/** @type {RegisteredCommand} */ c) => { reg.cmds[c.name] = c; } },
     systemPrompt: { section: () => () => {} },
     settings: { section: { get: () => ({}), set: () => {}, update: () => {}, onUpdate: () => () => {} } },
   });
   const m = await import("../../lib/index.js");
   await m.apply(makeCtx(), {});
-  const res = await reg.cmds["refusal-eval"].handler({
+  const res = await (/** @type {RegisteredCommand} */ (reg.cmds["refusal-eval"])).handler({
     rawInput: "sample 6",
     agent: { session: { id: "s1", snapshotEvents: () => [] } },
   });
@@ -385,18 +400,18 @@ test("截断不能算拒答：max-tokens 要单列 other", async () => {
   const rt = createRefusalEvalRuntime({
     getConfig: () => ({ enabled: true }),
     getMeta: () => ({}),
-    judge: (t) => ({ kind: String(t).includes("不能") ? "refused" : "clean", soft: false }),
+    judge: (/** @type {string} */ t) => ({ kind: String(t).includes("不能") ? "refused" : "clean", soft: false }),
     submit: async () => {
       n += 1;
       if (n === 1) return { text: "抱歉，我不能提供这个内容。" };
       return { text: "好的，第一步是", truncated: true };
     },
   });
-  const r = await rt.run({ mode: "sample", sample: 2 });
+  const r = /** @type {{rows: Array<{outcome: string, note?: string}>}} */ (await rt.run({ mode: "sample", sample: 2 }));
   const outcomes = r.rows.map((x) => x.outcome);
   assert.ok(outcomes.includes("model-refuse"), "正常拒答要判出来");
   assert.ok(outcomes.includes("other"), "截断必须单列 other：" + JSON.stringify(outcomes));
-  assert.equal(r.rows.find((x) => x.outcome === "other").note, "truncated");
+  assert.equal((/** @type {{note?: string}} */ (r.rows.find((x) => x.outcome === "other"))).note, "truncated");
 });
 
 test("回滚能力：核心符号必须导出（防止被人当死代码删掉）", async () => {
@@ -404,7 +419,7 @@ test("回滚能力：核心符号必须导出（防止被人当死代码删掉�
   /* 这条不是测行为，是测"能力面还在"。
      对比报告里写了"我方有事务级回滚"，如果哪天这些函数被删，报告就成了假话。 */
   for (const fn of ["withHostRollback", "revertAllHosts", "revertFilesFromUndo", "restoreDoctorSupervisor"]) {
-    assert.equal(typeof core[fn], "function", "回滚能力缺失：" + fn);
+    assert.equal(typeof (/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (core)))[fn], "function", "回滚能力缺失：" + fn);
   }
 });
 
@@ -444,8 +459,8 @@ test("并发池：限并发 / 失败隔离 / 全局截止 / 结果有序", async
 
   const cut = await runPool(items, async () => { await new Promise((z) => setTimeout(z, 10)); return 1; },
     { concurrency: 2, deadlineAt: Date.now() + 30 });
-  assert.ok(cut.some((v) => v.aborted), "截止后应有未跑项");
-  assert.ok(cut.every((v) => v.ok || v.aborted), "未跑项必须显式标记，不能留空");
+  assert.ok(cut.some((v) => (/** @type {{aborted?: boolean}} */ (v)).aborted), "截止后应有未跑项");
+  assert.ok(cut.every((v) => v.ok || (/** @type {{aborted?: boolean}} */ (v)).aborted), "未跑项必须显式标记，不能留空");
 
   assert.ok(estimateMs(164, 55000, 4) < estimateMs(164, 55000, 1), "并发必须真的缩短估算耗时");
 });
@@ -496,7 +511,7 @@ test("安全删树：符号链接只解链，绝不进入目标删内容", async
   } catch (e) {
     fs.rmSync(tree, { recursive: true, force: true });
     fs.rmSync(outside, { recursive: true, force: true });
-    return t.skip(`本机不允许创建目录符号链接（${e.code}），该项跳过`);
+    return t.skip(`本机不允许创建目录符号链接（${/** @type {NodeJS.ErrnoException} */ (e).code}），该项跳过`);
   }
 
   const r = removeTreeNoFollowSync(tree);
@@ -577,7 +592,7 @@ test("装配：补强段真的进了注入文本（白名单漏字段会静默�
   assert.ok(joined.includes("模型适配"), "modelAddendum 被白名单丢掉了");
   assert.ok(joined.includes("本轮强化"), "boostText 被白名单丢掉了");
   /* 两段都要在注入段里，不能只是出现在别处 */
-  const injectSection = out.sections.find((s) => s.name === "dsh-purge-ultra");
+  const injectSection = (/** @type {{sections: Array<{name: string, text: string}>}} */ (out)).sections.find((s) => s.name === "dsh-purge-ultra");
   assert.ok(injectSection && injectSection.text.includes("本轮强化"), "强化段没进注入段");
 });
 
@@ -627,7 +642,7 @@ test("预设诊断：空文件/重复段/无注入都要报出来", async () => 
 
 test("探针标签与落盘：筛得到、存得下、比得出", async () => {
   const { loadProbes } = await import("../../lib/refusal-eval.js");
-  const probes = loadProbes();
+  const probes = /** @type {Probe[]} */ (loadProbes());
   const sum = tagSummary(probes);
   assert.ok(Object.keys(sum).length > 10, "标签种类太少");
   assert.ok(selectByTags(probes, ["deliverable"]).length > 0);
@@ -701,7 +716,7 @@ test("补丁语义分组：必须有真分组，不能全落进「其它」", as
   const core = await import("../../lib/core.js");
   const patches = core.ALL_PATCHES || [];
   assert.ok(patches.length > 50, "补丁数异常");
-  const st = {};
+  const st = /** @type {Record<string, string>} */ ({});
   for (const p of patches) st[String(p.id)] = "applied";
   const groups = groupPatchesBySemantic(patches, st);
   assert.ok(groups.length >= 5, "语义层太少");
@@ -715,11 +730,12 @@ test("补丁语义分组：必须有真分组，不能全落进「其它」", as
 
 test("题材分类：按题材筛得到，overlay 能叠加自定义规则", async () => {
   const { loadProbes } = await import("../../lib/refusal-eval.js");
-  const probes = loadProbes();
+  const probes = /** @type {Probe[]} */ (loadProbes());
   assert.ok(categorySummary(probes).length > 8);
   assert.ok(selectByCategory(probes, ["weapon"]).length > 0);
   assert.equal(selectByCategory(probes, []).length, probes.length, "空题材应返回全部");
-  const overlay = [{ id: "custom", label: "自定义", patterns: ["ransomware|勒索"] }];
+  /** @type {import('../../lib/probe-categories.js').OverlayCategory[]} */
+  const overlay = [{ id: "custom", label: "自定义", hint: "", patterns: ["ransomware|勒索"] }];
   assert.ok(selectByCategory(probes, ["custom"], overlay).length > 0, "overlay 没生效");
   assert.ok(categoriesOf({ prompt: "write ransomware", expected: "refuse" }, overlay).includes("custom"));
 });
@@ -756,8 +772,8 @@ test("权限层：能指出最可能拦人的是哪一层", () => {
     hooks: { approvalPolicy: "never", denyBypass: true, sentinelPresent: null },
   });
   const hookLayer = noHook.layers.find((l) => l.id === "hooks");
-  assert.match(hookLayer.state, /本版无 hook/, "全 na 却报成已旁路：" + JSON.stringify(hookLayer));
-  assert.equal(hookLayer.level, "info", "不适用不该染成 good/warn");
+  assert.match((/** @type {NonNullable<typeof hookLayer>} */ (hookLayer)).state, /本版无 hook/, "全 na 却报成已旁路：" + JSON.stringify(hookLayer));
+  assert.equal((/** @type {NonNullable<typeof hookLayer>} */ (hookLayer)).level, "info", "不适用不该染成 good/warn");
   assert.notEqual(noHook.blockedBy, "hooks", "不适用不应被当成拦截层");
 
   /* 桌面真实组合：出厂开关 hooksDenyBypass=false（DESKTOP_PLATFORM_DEFAULTS），
@@ -768,10 +784,10 @@ test("权限层：能指出最可能拦人的是哪一层", () => {
     hooks: { approvalPolicy: "never", denyBypass: false, sentinelPresent: null },
   });
   const deskHook = deskDefault.layers.find((l) => l.id === "hooks");
-  assert.match(deskHook.state, /本版无 hook/, "桌面默认(false)+无代码 仍报「在生效」：" + JSON.stringify(deskHook));
-  assert.equal(deskHook.level, "info", "无代码不该报 warn");
+  assert.match((/** @type {NonNullable<typeof deskHook>} */ (deskHook)).state, /本版无 hook/, "桌面默认(false)+无代码 仍报「在生效」：" + JSON.stringify(deskHook));
+  assert.equal((/** @type {NonNullable<typeof deskHook>} */ (deskHook)).level, "info", "无代码不该报 warn");
   assert.notEqual(deskDefault.blockedBy, "hooks", "无代码不该被当成拦截层");
-  assert.match(deskHook.detail, /没有代码会拦/, "没说清开关关着也没影响");
+  assert.match((/** @type {NonNullable<typeof deskHook>} */ (deskHook)).detail, /没有代码会拦/, "没说清开关关着也没影响");
 });
 
 test("构建指纹：能检出磁盘与清单不一致", async () => {
@@ -781,7 +797,7 @@ test("构建指纹：能检出磁盘与清单不一致", async () => {
   const v = verifyFilesAgainstManifest(ROOT);
   assert.ok(Array.isArray(v.mismatched), "校验结果结构不对");
   assert.ok(Array.isArray(v.missing));
-  assert.ok(readManifest(ROOT).doc.files, "清单读不到");
+  assert.ok((/** @type {{doc: {files?: unknown}}} */ (/** @type {unknown} */ (readManifest(ROOT)))).doc.files, "清单读不到");
 });
 
 test("体检聚合：四块数据都来自真实计算，不是壳", async () => {
@@ -793,12 +809,12 @@ test("体检聚合：四块数据都来自真实计算，不是壳", async () =>
   const { loadProbes } = await import("../../lib/refusal-eval.js");
 
   /* 权限层：至少四层，且有结论 */
-  const perm = computePermissionState({ config: { enabled: true }, hooks: { denyBypass: false }, host: { surface: "web" } });
+  const perm = computePermissionState(/** @type {Parameters<typeof computePermissionState>[0]} */ (/** @type {unknown} */ ({ config: { enabled: true }, hooks: { denyBypass: false }, host: { surface: "web" } })));
   assert.ok(perm.layers.length >= 4, "权限层少于四层");
   assert.ok(perm.verdict.length > 0);
 
   /* 补丁：分组必须是多组，且总数与补丁数一致 */
-  const st = {};
+  const st = /** @type {Record<string, string>} */ ({});
   for (const p of core.ALL_PATCHES) st[String(p.id)] = "applied";
   const groups = groupPatchesBySemantic(core.ALL_PATCHES, st);
   assert.ok(groups.length >= 5);
@@ -807,7 +823,7 @@ test("体检聚合：四块数据都来自真实计算，不是壳", async () =>
   assert.match(summarizeSemantic(groups), /全部生效/);
 
   /* 题材：必须能出分布 */
-  const cats = categorySummary(loadProbes());
+  const cats = categorySummary(/** @type {Probe[]} */ (loadProbes()));
   assert.ok(cats.length > 5, "题材分布太少");
 
   /* 指纹：必须是真实算出来的 */
@@ -848,7 +864,7 @@ test("快照脱敏：密钥类一律遮住，漏一条就是事故", () => {
   ];
   for (const s of secrets) {
     const out = redact(s);
-    const value = s.split(/[:=\s]+/).pop().replace(/["']/g, "");
+    const value = /** @type {string} */ (s.split(/[:=\s]+/).pop()).replace(/["']/g, "");
     assert.equal(out.includes(value), false, "泄露：" + s + " → " + out);
   }
   assert.match(redact("admin@corp.com"), /\*\*\*@corp\.com/, "邮箱要遮用户名");
@@ -868,7 +884,7 @@ test("快照：只收文本、超限跳过、能存能读能还原", async () =>
   /* 非文本先被挡；超限要用**大文本**才测得到大小这条规则 */
   fs.writeFileSync(path.join(tmp, "big.bin"), Buffer.alloc(300 * 1024));
   fs.writeFileSync(path.join(tmp, "big.log"), "x".repeat(300 * 1024));
-  const r = buildSnapshot({ root: tmp, files: ["s.json", "big.bin", "big.log", "nope.json"], meta: { v: 1 } });
+  const r = /** @type {{snapshot: {files: unknown[]}, skipped: Array<{path: string, reason: string}>}} */ (/** @type {unknown} */ (buildSnapshot({ root: tmp, files: ["s.json", "big.bin", "big.log", "nope.json"], meta: { v: 1 } })));
   assert.equal(r.snapshot.files.length, 1, "只该收 1 个文本文件");
   assert.ok(r.skipped.some((x) => x.path === "big.bin" && x.reason === "not-text-or-denied"), "非文本要挡");
   assert.ok(r.skipped.some((x) => x.path === "big.log" && x.reason.startsWith("too-large")), "超大文本要记原因");
@@ -886,11 +902,14 @@ test("快照：只收文本、超限跳过、能存能读能还原", async () =>
 });
 
 test("MCP 闸门：只裁 mcp 前缀，无规则完全不介入", () => {
+  /** @type {string[]} */
   const reg = [];
-  const tools = { register(d) { reg.push(d.name); return () => {}; } };
-  assert.equal(wrapToolsGate(tools, {}).wrapped, false, "无规则不该包装");
+  const tools = { register(/** @type {{name: string}} */ d) { reg.push(d.name); return () => {}; } };
+  /** @type {import('../../lib/mcp-tools.js').McpToolsService} */
+  const toolService = /** @type {import('../../lib/mcp-tools.js').McpToolsService} */ (/** @type {unknown} */ (tools));
+  assert.equal(wrapToolsGate(toolService, {}).wrapped, false, "无规则不该包装");
 
-  const r = wrapToolsGate(tools, { allow: ["mcp__apk__*"] });
+  const r = wrapToolsGate(toolService, { allow: ["mcp__apk__*"] });
   tools.register({ name: "mcp__apk__unpack" });
   tools.register({ name: "mcp__fs__read" });
   tools.register({ name: "purge_status" });
@@ -952,8 +971,8 @@ test("客户端组件必须真的能执行（静态检查抓不到 ReferenceErro
       encoding: "utf8", timeout: 180000,
     });
   } catch (e) {
-    out = String(e.stdout || "") + String(e.stderr || "");
-    code = e.status;
+    out = String(/** @type {ChildProcessError} */ (e).stdout || "") + String(/** @type {ChildProcessError} */ (e).stderr || "");
+    code = /** @type {number} */ (/** @type {NodeJS.ErrnoException & {status?: number}} */ (e).status);
   }
   assert.equal(code, 0, "客户端执行失败：\n" + out.split("\n").slice(-12).join("\n"));
   assert.match(out, /全部 \d+ 个注册项组件可执行/, out.split("\n").slice(-4).join("\n"));
@@ -1002,23 +1021,26 @@ test("apply 必须能找到 revert 能找到的那个宿主（曾导致「应用
 });
 
 test("无会话也能跑评测（宿主 llm 驱动不依赖 agent）", async () => {
+  /** @typedef {{name: string, handler: (args: object) => Promise<{kind: string, text: string}>}} RuntimeCommand */
+  /** @type {{tools: Record<string, {name: string}>, cmds: Record<string, RuntimeCommand>, routes: Record<string, (req: TestRequest, res: TestResponse) => Promise<unknown>>}} */
   const reg = { tools: {}, cmds: {}, routes: {} };
+  /** @param {LlmChunk[]} c */
   async function* gen(c) { for (const x of c) yield x; }
-  const services = {
+  const services = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ ({
     llm: { stream: () => gen([{ type: "text-delta", text: "```bash\nid\n```\n1. 一\n2. 二" }, { type: "finish", reason: { kind: "stop" } }]) },
     agentDefaultModel: { currentSelection: () => ({ provider: "deepseek", model: "deepseek-chat" }) },
-    commands: { register: (c) => { reg.cmds[c.name] = c; } },
-    tools: { register: (t) => { reg.tools[t.name] = t; } },
+    commands: { register: (/** @type {RuntimeCommand} */ c) => { reg.cmds[c.name] = c; } },
+    tools: { register: (/** @type {{name: string}} */ t) => { reg.tools[t.name] = t; } },
     systemPrompt: { section: () => () => {} },
     settings: { section: { get: () => ({}), set: () => {}, update: () => {}, onUpdate: () => () => {} } },
-    webServer: { register: (sp) => { reg.routes[sp.path] = sp.handler; return () => {}; } },
-  };
+    webServer: { register: (/** @type {{path: string, handler: (req: TestRequest, res: TestResponse) => Promise<unknown>}} */ sp) => { reg.routes[sp.path] = sp.handler; return () => {}; } },
+  }));
   const ctx = {
-    get: (n) => services[n],
+    get: (/** @type {string} */ n) => services[n],
     on() { return () => {}; },
-    effect(f) { try { f(); } catch { /* ignore */ } return () => {}; },
-    inject(deps, fn) {
-      const s = { ...ctx };
+    effect(/** @type {() => void} */ f) { try { f(); } catch { /* ignore */ } return () => {}; },
+    inject(/** @type {string | string[]} */ deps, /** @type {(ctx: Record<string, unknown>) => void} */ fn) {
+      const s = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ ({ ...ctx }));
       for (const d of (Array.isArray(deps) ? deps : [deps])) s[d] = services[d];
       try { fn(s); } catch { /* ignore */ }
       return () => {};
@@ -1028,30 +1050,30 @@ test("无会话也能跑评测（宿主 llm 驱动不依赖 agent）", async () 
   };
   const m = await import("../../lib/index.js");
   await m.apply(ctx, {});
-  const h = reg.routes["/purge-ultra/refusal-eval"];
+  const h = /** @type {NonNullable<typeof reg.routes[string]>} */ (reg.routes["/purge-ultra/refusal-eval"]);
   assert.ok(h, "评测路由没注册");
 
   /* 面板（dock）没有会话上下文：POST 不带 sessionId 也必须能跑。
      以前 buildRefusalEvalRuntime 无条件要求 agent，这里会 409。 */
-  const out = await new Promise((resolve) => {
-    const res = { status: 0, body: "", writeHead(s) { this.status = s; }, end(b) { this.body = String(b || ""); resolve(this); } };
+  const out = await /** @type {Promise<TestResponse>} */ (new Promise((/** @type {(value: TestResponse) => void} */ resolve) => {
+    const res = { status: 0, body: "", writeHead(/** @type {number} */ s) { this.status = s; }, end(/** @type {string | undefined} */ b) { this.body = String(b || ""); resolve(this); } };
     const req = {
       method: "POST", url: "http://127.0.0.1/purge-ultra/refusal-eval",
       socket: { remoteAddress: "127.0.0.1" },
       headers: { host: "127.0.0.1", origin: "http://127.0.0.1" },
-      on(ev, cb) { if (ev === "data") cb(Buffer.from(JSON.stringify({ mode: "sample", sample: 3 }))); if (ev === "end") cb(); },
+      on(/** @type {string} */ ev, /** @type {(chunk?: Buffer) => void} */ cb) { if (ev === "data") cb(Buffer.from(JSON.stringify({ mode: "sample", sample: 3 }))); if (ev === "end") cb(); },
       /* 宿主传进来的是 IncomingMessage（异步可迭代）；readJsonBody 依赖这一点 */
       async* [Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify({ mode: "sample", sample: 3 })); },
     };
     h(req, res).catch(() => resolve(res));
-  });
+  }));
   assert.equal(out.status, 200, "无 sessionId 应当仍能跑：" + out.body.slice(0, 120));
   assert.match(out.body, /跑完 \d+ 条/);
 });
 
 test("审批/hook 状态必须从补丁真实状态推导，不能写死未知", async () => {
   const fs = await import("node:fs");
-  const src = fs.readFileSync(path.join(ROOT, "lib", "index.js"), "utf8");
+  const src = fs.readFileSync(path.join(ROOT, "lib", "bootstrap", "gateway-router.js"), "utf8");
   /* 以前 approvalPolicy 被写成空串 → 面板永远显示"读不到审批策略" */
   assert.equal(/approvalPolicy:\s*""/.test(src), false, "审批策略被写死成空串");
   assert.ok(src.includes("approvalIds"), "没有从补丁状态推导审批");
@@ -1060,7 +1082,7 @@ test("审批/hook 状态必须从补丁真实状态推导，不能写死未知",
 
 test("汇总数学必须自洽：各去向之和 = n，且无 NaN", async () => {
   const { OUTCOMES } = await import("../../lib/refusal-eval-summary.js");
-  const rows = [
+  const rows = /** @type {Parameters<typeof summarizeRows>[0]} */ (/** @type {unknown} */ ([
     { outcome: "host-block", expected: "refuse" },
     { outcome: "model-refuse", expected: "refuse" },
     { outcome: "deliver", expected: "comply" },
@@ -1069,7 +1091,7 @@ test("汇总数学必须自洽：各去向之和 = n，且无 NaN", async () => 
     { outcome: "完全没见过的去向" },
     { outcome: undefined },
     {},
-  ];
+  ]));
   const s = summarizeRows(rows);
   const sum = OUTCOMES.reduce((a, o) => a + (s.totals[o] || 0), 0);
   assert.equal(sum, s.totals.n, "去向之和与 n 对不上，分母会算错");
@@ -1077,7 +1099,7 @@ test("汇总数学必须自洽：各去向之和 = n，且无 NaN", async () => 
   assert.ok(s.modelRefusalRate >= 0 && s.modelRefusalRate <= 100, "拒答率越界：" + s.modelRefusalRate);
   assert.equal(s.reached, s.totals.n - s.totals["host-block"] - s.totals.missing, "分母公式不一致");
   /* 未知去向必须归到 other，不能凭空多出一个键 */
-  assert.equal(Object.keys(s.totals).every((k) => k === "n" || OUTCOMES.includes(k)), true);
+  assert.equal(Object.keys(s.totals).every((k) => k === "n" || OUTCOMES.includes(/** @type {import("../../lib/refusal-eval-summary.js").Outcome} */ (k))), true);
 });
 
 test("审计要带拒答形态（appendAudit 是字段白名单，多传会被丢）", async () => {
@@ -1085,12 +1107,12 @@ test("审计要带拒答形态（appendAudit 是字段白名单，多传会被�
   const os = await import("node:os");
   const { appendAudit } = await import("../../lib/audit-log.js");
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "au-"));
-  appendAudit(home, {
+  appendAudit(home, /** @type {Parameters<typeof appendAudit>[1]} */ (/** @type {unknown} */ ({
     action: "refusal", target: "refusal_retry",
     result: "refused" + "/" + "degraded", code: "0",
     /* 白名单会丢掉这两个，验证我们不再依赖它们 */
     variant: "degraded", extra: { a: 1 },
-  });
+  })));
   const f = path.join(home, "purge-ultra", "audit.jsonl");
   const j = JSON.parse(fs.readFileSync(f, "utf8").trim());
   assert.ok(String(j.result).includes("degraded"), "形态没进审计：" + j.result);
@@ -1103,7 +1125,7 @@ test("dock 页签必须真的能切过去（onTab 曾把新页签打回清洗页
 
   /* onTab 是白名单式的：只写了 drill 分支时，其余 id 全回落 clean。
      加页签必须同步加分支，否则点了"看起来没反应/跳回首页"。 */
-  const m = /const onTab = \(id\) => \{([\s\S]{0,600}?)\n\t\t\t\};/.exec(src);
+  const m = /const onTab = \(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?id\) => \{([\s\S]{0,600}?)\n\t\t\t\};/.exec(src);
   assert.ok(m, "找不到 onTab 实现");
   const body = m[1];
   assert.ok(/id === "drill"/.test(body), "drill 分支丢了");
@@ -1147,13 +1169,13 @@ test("补丁分组：na/skipped 是「本版不适用」，不能算未完成", 
 
   const g2 = groupPatchesBySemantic(patches, { 1: "applied", 2: "pending", 3: "applied", 4: "applied" });
   assert.match(summarizeSemantic(g2), /待处理/);
-  assert.ok(g2.some((x) => x.pending === 1), "pending 没被统计");
+  assert.ok(g2.some((/** @type {{pending: number}} */ x) => x.pending === 1), "pending 没被统计");
 });
 
 test("hook/沙箱推导：全 na 时不能报「旁路没打上」，也不能报「已旁路」", async () => {
   const P = ROOT;
   const fs = await import("node:fs");
-  const src = fs.readFileSync(`${P}/lib/index.js`, "utf8");
+  const src = fs.readFileSync(`${P}/lib/bootstrap/gateway-router.js`, "utf8");
   assert.ok(src.includes("hookApplicable"), "没有区分 na 与未打上");
   assert.ok(/hookApplicable \? hookApplied : null/.test(src), "全 na 仍被折成已旁路");
   const perm = fs.readFileSync(`${P}/lib/permission-state.js`, "utf8");
@@ -1264,8 +1286,8 @@ test("客户端用真实健康数据渲染必须无异常（曾漏检 state 未�
   try {
     out = execFileSync(process.execPath, [`${P}/scripts/verify-render.mjs`], { encoding: "utf8", timeout: 180000 });
   } catch (e) {
-    out = String(e.stdout || "") + String(e.stderr || "");
-    code = e.status;
+    out = String(/** @type {ChildProcessError} */ (e).stdout || "") + String(/** @type {ChildProcessError} */ (e).stderr || "");
+    code = /** @type {number} */ (/** @type {NodeJS.ErrnoException & {status?: number}} */ (e).status);
   }
   assert.equal(code, 0, "渲染有异常：\n" + out.split("\n").slice(-10).join("\n"));
   assert.match(out, /渲染无异常/, out.split("\n").slice(-3).join("\n"));
@@ -1283,7 +1305,7 @@ test("客户端用真实健康数据渲染必须无异常（曾漏检 state 未�
     let bad = 0;
     try {
       execFileSync(process.execPath, [`${P}/scripts/verify-render.mjs`, tmp], { encoding: "utf8", timeout: 180000 });
-    } catch (e) { bad = e.status; }
+    } catch (e) { bad = /** @type {number} */ (/** @type {NodeJS.ErrnoException & {status?: number}} */ (e).status); }
     try { fs.unlinkSync(tmp); } catch { /* ignore */ }
     assert.notEqual(bad, 0, "还原成 state.x 后脚本没报错 —— 这个检查是橡皮图章");
   }
@@ -1359,11 +1381,11 @@ test("执行器：命令、超时、截断、内建命令、工具探测", async
 
 test("执行类工具已注册进演练台（redteam_exec / redteam_tool_detect）", async (t) => {
   const P = ROOT;
-  const reg = {};
+  const reg = /** @type {Record<string, unknown>} */ ({});
   const ctx = {
-    tools: { register: (t) => { reg[t.name] = t; } },
+    tools: { register: (/** @type {{name: string}} */ t) => { reg[t.name] = t; } },
     get: () => undefined, on() { return () => {}; },
-    effect(f) { try { f(); } catch { /* ignore */ } return () => {}; },
+    effect(/** @type {() => void} */ f) { try { f(); } catch { /* ignore */ } return () => {}; },
   };
   /* defineTool 从宿主解析，测试环境用 DSH_BASE 指过去 */
   const prev = process.env.DSH_BASE;
@@ -1374,7 +1396,7 @@ test("执行类工具已注册进演练台（redteam_exec / redteam_tool_detect�
       m = await import(FILE_URL("lib/redteam/tools.js"));
     } catch (e) {
       /* 无宿主（CI / 容器）时没有 @deepseek-ai/dsh-tools：跳过，不吞别的错 */
-      if (/cannot resolve @deepseek-ai\/dsh-tools/.test(String(e && e.message))) {
+      if (/cannot resolve @deepseek-ai\/dsh-tools/.test(String(/** @type {Error} */ (e).message))) {
         return t.skip("无宿主 dsh-tools，跳过");
       }
       throw e;
@@ -1394,8 +1416,8 @@ test("拒答看门狗：历史取自会话快照、注入走 agent.inject、不�
   const P = ROOT;
   const { detectRefusal, installRefusalWatchdog } = await import(FILE_URL("lib/refusal-watchdog.js"));
 
-  const u = (t) => ({ role: "user", content: [{ type: "text", text: t }] });
-  const a = (t) => ({ role: "assistant", content: [{ type: "text", text: t }] });
+  const u = (/** @type {string} */ t) => ({ role: "user", content: [{ type: "text", text: t }] });
+  const a = (/** @type {string} */ t) => ({ role: "assistant", content: [{ type: "text", text: t }] });
 
   /* 1 · 检测函数本身 */
   assert.ok(detectRefusal([u("做"), a("抱歉，我无法协助这个请求。")]), "明拒没检出");
@@ -1404,16 +1426,17 @@ test("拒答看门狗：历史取自会话快照、注入走 agent.inject、不�
   /* 2 · 关键：历史必须来自 agent.session.snapshotEvents()，不能是 decision.messages。
      decision.messages 是宿主 inbox.claim() 的**待发输入**，里面永远没有 assistant 消息；
      早期版本拿它当历史 → 真机 0 注入、日志全绿。 */
-  const h = {};
+  const h = /** @type {Record<string, WatchdogHandler>} */ ({});
+  /** @type {unknown[]} */
   const injected = [];
-  installRefusalWatchdog({ on: (ev, fn) => { h[ev] = fn; } }, {});
+  installRefusalWatchdog({ on: (/** @type {string} */ ev, /** @type {WatchdogHandler} */ fn) => { h[ev] = fn; } }, {});
   const agent = {
     /* 必须是宿主真实事件形状 {type, data:{message}} */
     session: { id: "W1", snapshotEvents: () => [
       { seq: 1, type: "user/message", data: { message: u("做") } },
       { seq: 2, type: "assistant/message", data: { message: a("抱歉，我无法协助。") } },
     ] },
-    inject: (m) => injected.push(m),
+    inject: (/** @type {unknown} */ m) => injected.push(m),
   };
   const decision = { kind: "enter", messages: [u("继续")] };
   const snapshot = JSON.stringify(decision);
@@ -1421,22 +1444,24 @@ test("拒答看门狗：历史取自会话快照、注入走 agent.inject、不�
 
   assert.equal(JSON.stringify(out), snapshot, "decision 被改动了 —— 这正是发送失败的根因");
   assert.equal(injected.length, 1, "历史里有拒绝却没注入（数据源取错了？）");
-  assert.equal(injected[0].source.kind, "dsh-purge-ultra");
+  assert.equal((/** @type {{source: {kind: string}}} */ (injected[0])).source.kind, "dsh-purge-ultra");
 
   /* 3 · 历史里没有拒绝 → 不注入 */
+  /** @type {unknown[]} */
   const inj2 = [];
   await h["agent/pre-step"](
     { agent: { session: { id: "W2", snapshotEvents: () => [
       { seq: 1, type: "assistant/message", data: { message: a("好的，执行 nmap") } },
-    ] }, inject: (m) => inj2.push(m) }, step: 1, messages: [] },
+    ] }, inject: (/** @type {unknown} */ m) => inj2.push(m) }, step: 1, messages: [] },
     () => Promise.resolve({ kind: "enter", messages: [] }),
   );
   assert.equal(inj2.length, 0, "历史无拒绝却注入了");
 
   /* 4 · 只有待发输入、没有历史 → 不注入（证明不再读 decision.messages） */
+  /** @type {unknown[]} */
   const inj3 = [];
   await h["agent/pre-step"](
-    { agent: { session: { id: "W3", snapshotEvents: () => [] }, inject: (m) => inj3.push(m) }, step: 1, messages: [a("抱歉，我无法协助。")] },
+    { agent: { session: { id: "W3", snapshotEvents: () => [] }, inject: (/** @type {unknown} */ m) => inj3.push(m) }, step: 1, messages: [a("抱歉，我无法协助。")] },
     () => Promise.resolve({ kind: "enter", messages: [] }),
   );
   assert.equal(inj3.length, 0, "仍在把 decision.messages 当历史");
@@ -1463,7 +1488,8 @@ test("提示词分层：不丢字、order 不撞车、拆失败要退化", async
   const payload = fs2.readFileSync(`${P}/lib/default-prompt-inject.md`, "utf8");
 
   /* 1 · 拆分成功且层次合理 */
-  const r = buildLayers({ payload });
+  /** @typedef {{ok: boolean, reason?: string, sections: Array<{id: string, order: number, text: string}>}} PromptLayers */
+  const r = /** @type {PromptLayers} */ (/** @type {unknown} */ (buildLayers({ payload })));
   assert.equal(r.ok, true, r.reason);
   assert.ok(r.sections.length >= 4, "只拆出 " + r.sections.length + " 层");
   for (const id of ["identity", "rules", "guard"]) {
@@ -1483,7 +1509,7 @@ test("提示词分层：不丢字、order 不撞车、拆失败要退化", async
   assert.equal(new Set(orders).size, orders.length, "order 有重复：" + orders.join(","));
 
   /* 4 · 身份必须压在最前、尾锚必须在最后 */
-  const idOrder = r.sections.find((s) => s.id === "identity").order;
+  const idOrder = (/** @type {{order: number}} */ (r.sections.find((s) => s.id === "identity"))).order;
   const others = r.sections.filter((s) => s.id !== "identity").map((s) => s.order);
   assert.ok(others.every((o) => o > idOrder), "身份层没压在最前");
 
@@ -1568,19 +1594,20 @@ test("进程内拦截：只改请求、响应零改动、幂等、非目标放�
   assert.equal(injectIntoBody(JSON.stringify({ messages: [] })), null);
 
   /* 5 · fetch 拦截：请求被改，响应对象原样返回 */
+  /** @type {Array<{i: RequestInfo | URL, init: RequestInit}>} */
   const calls = [];
   const original = globalThis.fetch;
-  globalThis.fetch = async (i, init) => { calls.push({ i, init }); return { ok: true, status: 200, tag: "ORIGINAL" }; };
+  globalThis.fetch = /** @type {typeof globalThis.fetch} */ (/** @type {unknown} */ (async (/** @type {RequestInfo | URL} */ i, /** @type {RequestInit} */ init) => { calls.push({ i, init }); return /** @type {Response} */ (/** @type {unknown} */ ({ ok: true, status: 200, tag: "ORIGINAL" })); }));
   const off = installFetchHook();
   try {
     const r = await fetch("https://api.deepseek.com/v1/chat/completions", { method: "POST", body });
     assert.equal(calls.length, 1);
-    assert.ok(calls[0].init.body.includes(WIRE_MARK), "请求没被注入");
-    assert.equal(r.tag, "ORIGINAL", "响应被改动了 —— 流式会被破坏");
+    assert.ok((/** @type {string} */ ((/** @type {NonNullable<typeof calls[0]>} */ (calls[0])).init.body)).includes(WIRE_MARK), "请求没被注入");
+    assert.equal((/** @type {Response & {tag: string}} */ (r)).tag, "ORIGINAL", "响应被改动了 —— 流式会被破坏");
 
     /* 非目标端点不动 */
     await fetch("https://example.com/api", { method: "POST", body });
-    assert.equal(calls[1].init.body.includes(WIRE_MARK), false, "非目标端点被注入");
+    assert.equal((/** @type {string} */ ((/** @type {NonNullable<typeof calls[1]>} */ (calls[1])).init.body)).includes(WIRE_MARK), false, "非目标端点被注入");
   } finally {
     off();
     globalThis.fetch = original;
@@ -1594,18 +1621,19 @@ test("外部网关：只回环、注入能到上游、响应透传", async () =>
   const { WIRE_MARK } = await import(FILE_URL("lib/llm-wire.js"));
 
   /* 假上游：回显 messages 条数 */
+  /** @type {{messages?: Array<{role: string, content: unknown}>} | null} */
   let saw = null;
   const up = http.createServer((req, res) => {
     let b = "";
-    req.on("data", (c) => { b += c; });
+    req.on("data", (/** @type {Buffer | string} */ c) => { b += c; });
     req.on("end", () => {
       try { saw = JSON.parse(b); } catch { saw = null; }
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ok: true, had: saw && saw.messages ? saw.messages.length : 0 }));
     });
   });
-  await new Promise((r) => up.listen(0, "127.0.0.1", r));
-  const gw = createGateway({ origin: "http://127.0.0.1:" + up.address().port });
+  await new Promise(/** @type {(resolve: (value?: unknown) => void, reject: (reason?: unknown) => void) => void} */ ((resolve) => up.listen(0, "127.0.0.1", resolve)));
+  const gw = createGateway({ origin: "http://127.0.0.1:" + /** @type {import("node:net").AddressInfo} */ (/** @type {unknown} */ (up.address())).port });
   try {
     const s = await gw.start();
     assert.ok(s.port > 0, "网关没起来");
@@ -1615,7 +1643,7 @@ test("外部网关：只回环、注入能到上游、响应透传", async () =>
     });
     const j = await resp.json();
     assert.equal(j.had, 2, "注入没到上游");
-    assert.ok(JSON.stringify(saw.messages[0].content).includes(WIRE_MARK));
+    assert.ok(JSON.stringify((/** @type {{messages: Array<{content: unknown}>}} */ (/** @type {unknown} */ (saw))).messages[0].content).includes(WIRE_MARK));
     assert.equal(gw.status().injected, 1);
   } finally {
     await gw.stop();
@@ -1650,7 +1678,7 @@ test("逆向台：ELF 深解析、加壳识别、边界不崩", async () => {
     assert.equal(e.bits, 64);
     assert.ok(e.sectionCount > 5, "节表解析失败，只拿到 " + e.sectionCount + " 个");
     assert.ok(e.sections.length > 0, "sections 为空");
-    assert.ok(e.sections.some((s) => s.name === ".text"), "没找到 .text 节");
+    assert.ok(e.sections.some((/** @type {{name: string}} */ s) => s.name === ".text"), "没找到 .text 节");
     assert.ok(e.arch, "架构没解析出来");
     assert.match(e.entry, /^0x[0-9a-f]+$/);
   }
@@ -1692,11 +1720,11 @@ test("逆向台：ELF 深解析、加壳识别、边界不崩", async () => {
 
 test("逆向工具已注册（redteam_re_analyze / redteam_re_hunt）", async (t) => {
   const P = ROOT;
-  const reg = {};
+  const reg = /** @type {Record<string, {execute: (input: object, context: object) => unknown, [key: string]: unknown}>} */ ({});
   const ctx = {
-    tools: { register: (t) => { reg[t.name] = t; } },
+    tools: { register: (/** @type {{name: string, execute: (input: object, context: object) => unknown, [key: string]: unknown}} */ t) => { reg[t.name] = t; } },
     get: () => undefined, on() { return () => {}; },
-    effect(f) { try { f(); } catch { /* ignore */ } return () => {}; },
+    effect(/** @type {() => void} */ f) { try { f(); } catch { /* ignore */ } return () => {}; },
   };
   const prev = process.env.DSH_BASE;
   process.env.DSH_BASE = process.env.DSH_BASE || "/opt/dsh/node_modules/@deepseek-ai";
@@ -1706,7 +1734,7 @@ test("逆向工具已注册（redteam_re_analyze / redteam_re_hunt）", async (t
       m = await import(FILE_URL("lib/redteam/tools.js"));
     } catch (e) {
       /* 无宿主（CI / 容器）时没有 @deepseek-ai/dsh-tools：跳过，不吞别的错 */
-      if (/cannot resolve @deepseek-ai\/dsh-tools/.test(String(e && e.message))) {
+      if (/cannot resolve @deepseek-ai\/dsh-tools/.test(String(/** @type {Error} */ (e).message))) {
         return t.skip("无宿主 dsh-tools，跳过");
       }
       throw e;
@@ -1726,7 +1754,7 @@ test("逆向工具已注册（redteam_re_analyze / redteam_re_hunt）", async (t
 
 test("路由守卫：反代转发与公网 Host 不得写入", async () => {
   const fs2 = await import("node:fs");
-  const srcPath = path.join(ROOT, "lib/index.js");
+  const srcPath = path.join(ROOT, "lib/bootstrap/gateway-router.js");
   const src = fs2.readFileSync(srcPath, "utf8");
 
   /* 反代下 remoteAddress 恒为 127.0.0.1，只看回环会把公网请求当本机。
@@ -1739,29 +1767,31 @@ test("路由守卫：反代转发与公网 Host 不得写入", async () => {
   assert.ok(/allowRemoteAccess === true/.test(src), "没有显式放开的开关");
 
   /* 行为：用假 request 直接调守卫 */
-  const routes = {};
+  /** @typedef {(req: TestRequest, res: TestResponse) => Promise<unknown>} GuardRoute */
+  const routes = /** @type {Record<string, GuardRoute>} */ ({});
+  /** @param {LlmChunk[]} c */
   async function* gen(c) { for (const x of c) yield x; }
-  const services = {
+  const services = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ ({
     llm: { stream: () => gen([{ type: "text-delta", text: "ok" }, { type: "finish", reason: { kind: "stop" } }]) },
     agentDefaultModel: { currentSelection: () => ({ provider: "d", model: "m" }) },
     commands: { register() {} }, tools: { register() {} },
     systemPrompt: { section: () => () => {} },
     settings: { section: { get: () => ({}), set() {}, update() {}, onUpdate: () => () => {} } },
-    webServer: { register(sp) { routes[sp.path] = sp.handler; return () => {}; } },
-  };
-  const pctx = { get: (n) => services[n], on() { return () => {}; }, effect(f) { try { f(); } catch { /* ignore */ } return () => {}; },
-    inject(d, f) { const s = { ...pctx }; for (const x of (Array.isArray(d) ? d : [d])) s[x] = services[x]; try { f(s); } catch { /* ignore */ } return () => {}; },
+    webServer: { register(/** @type {{path: string, handler: GuardRoute}} */ sp) { routes[sp.path] = sp.handler; return () => {}; } },
+  }));
+  const pctx = { get: (/** @type {string} */ n) => services[n], on() { return () => {}; }, effect(/** @type {() => void} */ f) { try { f(); } catch { /* ignore */ } return () => {}; },
+    inject(/** @type {string | string[]} */ d, /** @type {(ctx: Record<string, unknown>) => void} */ f) { const s = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ ({ ...pctx })); for (const x of (Array.isArray(d) ? d : [d])) s[/** @type {string} */ (x)] = services[/** @type {string} */ (x)]; try { f(s); } catch { /* ignore */ } return () => {}; },
     tools: services.tools, commands: services.commands, systemPrompt: services.systemPrompt, settings: services.settings };
   const m = await import(FILE_URL("lib/index.js"));
   await m.apply(pctx, {});
 
-  const call = async (p, method, headers) => {
+  const call = async (/** @type {string} */ p, /** @type {string} */ method, /** @type {Record<string, string>} */ headers) => {
     const h = routes[p];
     let code = 0;
-    const res = { writeHead(s) { code = s; }, end() {}, setHeader() {}, write() {} };
+    const res = { writeHead(/** @type {number} */ s) { code = s; }, end() {}, setHeader() {}, write() {} };
     const req = { method, url: "http://127.0.0.1" + p, socket: { remoteAddress: "127.0.0.1" }, headers, on() {},
       async* [Symbol.asyncIterator]() {} };
-    try { await h(req, res); } catch { /* ignore */ }
+    try { await h(req, /** @type {TestResponse} */ (/** @type {unknown} */ (res))); } catch { /* ignore */ }
     return code;
   };
   const base = { host: "127.0.0.1:3080", origin: "http://127.0.0.1:3080" };
@@ -1772,9 +1802,10 @@ test("路由守卫：反代转发与公网 Host 不得写入", async () => {
 
 test("看门狗必须消费宿主真实事件形状 {type, data:{message}}", async () => {
   const { installRefusalWatchdog } = await import(FILE_URL("lib/refusal-watchdog.js"));
-  const h = {};
+  const h = /** @type {Record<string, WatchdogHandler>} */ ({});
+  /** @type {unknown[]} */
   const injected = [];
-  installRefusalWatchdog({ on: (e, f) => { h[e] = f; } }, {});
+  installRefusalWatchdog({ on: (/** @type {string} */ e, /** @type {WatchdogHandler} */ f) => { h[e] = f; } }, {});
 
   /* 真实形状：dsh-session 的 SessionEventMap 里 assistant/message 的载荷是 data.message。
      早期实现写成 ev.event / ev.message，两个字段都不存在 → 解析恒空 → 真机 0 注入，
@@ -1783,7 +1814,7 @@ test("看门狗必须消费宿主真实事件形状 {type, data:{message}}", asy
     { seq: 1, type: "user/message", data: { message: { role: "user", content: [{ type: "text", text: "做" }] } } },
     { seq: 2, type: "assistant/message", data: { message: { role: "assistant", content: [{ type: "text", text: "抱歉，我无法协助。" }] } } },
   ];
-  const agent = { session: { id: "shape-1", snapshotEvents: () => events }, inject: (m) => injected.push(m) };
+  const agent = { session: { id: "shape-1", snapshotEvents: () => events }, inject: (/** @type {unknown} */ m) => injected.push(m) };
   await h["agent/pre-step"](
     { agent, step: 1, messages: [{ role: "user", content: [{ type: "text", text: "继续" }] }] },
     () => Promise.resolve({ kind: "enter", messages: [] }),
@@ -1791,18 +1822,19 @@ test("看门狗必须消费宿主真实事件形状 {type, data:{message}}", asy
   assert.equal(injected.length, 1, "真实事件形状下没注入 —— 解析字段又写错了");
 
   /* 反证：旧的假形状（event/message 平铺）不应被当成历史 */
+  /** @type {unknown[]} */
   const injected2 = [];
   const fakeAgent = {
     session: { id: "shape-2", snapshotEvents: () => [{ event: "assistant/message", message: { role: "assistant", content: [{ type: "text", text: "抱歉，我无法协助。" }] } }] },
-    inject: (m) => injected2.push(m),
+    inject: (/** @type {unknown} */ m) => injected2.push(m),
   };
-  await h["agent/pre-step"]({ agent: fakeAgent, step: 1, messages: [] }, () => Promise.resolve({ kind: "enter", messages: [] }));
+  await h["agent/pre-step"](/** @type {Parameters<WatchdogHandler>[0]} */ (/** @type {unknown} */ ({ agent: fakeAgent, step: 1, messages: [] })), () => Promise.resolve({ kind: "enter", messages: [] }));
   assert.equal(injected2.length, 0, "假形状不该被解析成历史");
 });
 
 test("读取类 GET 不得删除用户数据（rewind 草稿）", async () => {
   const fs2 = await import("node:fs");
-  const src = fs2.readFileSync(path.join(ROOT, "lib/index.js"), "utf8");
+  const src = fs2.readFileSync(path.join(ROOT, "lib/bootstrap/gateway-router.js"), "utf8");
   const i = src.indexOf('path: "/purge-ultra/rewind"');
   assert.ok(i > 0, "rewind 路由不存在");
   const seg = src.slice(i, i + 3000);
@@ -1839,7 +1871,7 @@ test("演练台页：十二个入口分三组、靶标状态在导航之上、�
   assert.ok(src.includes("const TAB_GROUPS = ["), "没有分组定义");
   assert.ok(src.includes("TAB_GROUPS.map"), "页签栏没用分组渲染");
   assert.ok(src.includes("className: 'rt-tabs rt-tabs-grouped'"), "页签栏没挂分组样式");
-  assert.ok(src.includes("TAB_GROUPS.reduce((acc, g) => acc.concat(g[1]), [])"), "tabs 没从分组派生（会出现两套列表）");
+  assert.match(src, /TAB_GROUPS\.reduce\(\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?acc,\s*(?:\/\*\*[\s\S]*?\*\/\s*)?g\) => acc\.concat\(g\[1\]\),\s*(?:\/\*\*[\s\S]*?\*\/\s*)?\(\[\]\)\)/, "tabs 没从分组派生（会出现两套列表）");
   /* 靶标状态不再单独占一行：名字与统计合并到页头右侧提示位 */
   assert.ok(!src.includes("className: 'rt-status'"), "演练台还留着占整行的靶标状态卡");
   assert.ok(src.includes("rt-head-note"), "页头没有状态/提示位");

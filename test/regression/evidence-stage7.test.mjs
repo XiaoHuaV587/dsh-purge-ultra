@@ -8,6 +8,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const { RedteamStore } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/store-core.js')).href)
 const { renderEvidenceHtml } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/evidence-report.js')).href)
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pu-evidence-stage7-'))
+/** @param {string} name */
 function setup(name) {
   const store = new RedteamStore(path.join(temp, name))
   const engagement = store.openEngagement(name, ['10.0.0.0/8']).id

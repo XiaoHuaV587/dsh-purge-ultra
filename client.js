@@ -1,9 +1,9 @@
-window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
+(/** @type {Window & {__ModuleLoader__:{load:(definition:{id:string,factory:(require:NodeJS.Require)=>unknown})=>unknown}}} */ (/** @type {unknown} */ (window))).__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (/** @type {NodeJS.Require} */ require) => {
 
 		var module = { exports: {} };
 		var exports = module.exports;
 		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-		let react = require("react");
+		let react = require(/** @type {string} */ ("react"));
 		const h = react.createElement;
 		const { useState, useEffect, useCallback, useRef, useLayoutEffect, Component } = react;
 
@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 		
 		/* 模块级桥接（HealthBanner 等顶层组件用）。与下方控制台的 api 必须保持同样的头部与错误语义，
 		   否则按钮发出的写操作会被宿主的 CSRF 头校验拒掉。 */
+		/** @param {unknown} req */
 		const api = (req) => fetch("/redteam/api", {
 			method: "POST",
 			headers: { "content-type": "application/json", "x-purge-ultra-client": "1" },
@@ -31,7 +32,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 				});
 			}
 			return data;
-		}).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+		}).catch((e) => ({ ok: false, error: String((e && /** @type {{message?:string}} */ (e).message) || e) }));
+		/** @type {(key:string, params?:Record<string,unknown>)=>string} */
 		let translate = (key) => key;
 		/* 一次性迁移旧版本的 localStorage 键。 */
 		try {
@@ -64,9 +66,11 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			} catch { /* ignore */ }
 			return "";
 		}
+		/** @param {{surface?:string}|null|undefined} [s] */
 		function hostSurfaceOf(s) {
 			return (s && s.surface) || clientGuessSurface() || "web";
 		}
+		/** @param {(key:string)=>string} t @param {string} key @param {string} [surface] */
 		function hostText(t, key, surface) {
 			if (surface && surface !== "web") {
 				const specific = key + "." + surface;
@@ -75,9 +79,11 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			}
 			return t(key);
 		}
+		/** @param {string} p @returns {string} */
 		function apiUrl(p) {
 			try { return new URL(p, window.location.origin).toString(); } catch { return p; }
 		}
+		/** @param {string} p @param {{method?:string}|null|undefined} init @returns {number} */
 		function apiTimeoutMs(p, init) {
 			const path = String(p || "");
 			const method = String((init && init.method) || "GET").toUpperCase();
@@ -94,9 +100,10 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			if (path.indexOf("/purge-ultra/insight") !== -1) return 60000;
 			return 20000;
 		}
+		/** @param {unknown} e @returns {boolean} */
 		function isAbortError(e) {
-			const msg = String((e && e.message) || e || "");
-			return (e && e.name === "AbortError") || /aborted|abort/i.test(msg);
+			const msg = String((e && /** @type {{message?:string}} */ (e).message) || e || "");
+			return /** @type {boolean} */ ((e && /** @type {{name?:string}} */ (e).name === "AbortError") || /aborted|abort/i.test(msg));
 		}
 		/* 破坏性操作（应用/回滚/卸载/重启/更新）要带外令牌。
 		   令牌只在本机文件里（0600），隧道/反代拿不到 —— 这是唯一能区分
@@ -106,6 +113,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 		function getWriteToken() {
 			try { return String(window.localStorage.getItem(TOKEN_KEY) || ""); } catch { return ""; }
 		}
+		/** @param {string} v */
 		function setWriteToken(v) {
 			try { if (v) window.localStorage.setItem(TOKEN_KEY, String(v)); else window.localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
 		}
@@ -117,6 +125,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			return v;
 		}
 
+		/** @param {string} p @param {(RequestInit & {__retried?:boolean})|null|undefined} [init] */
 		async function apiJson(p, init) {
 			const ctrl = new AbortController();
 			const timer = setTimeout(() => ctrl.abort(), apiTimeoutMs(p, init));
@@ -135,7 +144,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 				}
 				if (!r.ok) {
 					/* 缺令牌就现场问一次再重试，别让按钮变成"点了没反应"。 */
-					const msg = String((data && (data.error || data.message)) || "");
+					const msg = String((data && ((/** @type {{error?:unknown,message?:unknown}} */ (data)).error || (/** @type {{error?:unknown,message?:unknown}} */ (data)).message)) || "");
 					const needToken = r.status === 403 && /令牌|token/i.test(msg) && !(init && init.__retried);
 					if (needToken) {
 						const v = askWriteToken();
@@ -149,7 +158,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 				return data;
 			} catch (e) {
 				if (isAbortError(e)) throw new Error("timeout");
-				const msg = String((e && e.message) || e || "");
+				const msg = String((e && /** @type {{message?:string}} */ (e).message) || e || "");
 				if (/failed to fetch|networkerror|load failed/i.test(msg)) {
 					throw new Error("连不上接口，请确认 dsh 还在跑后 Ctrl+F5");
 				}
@@ -157,26 +166,32 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			} finally { clearTimeout(timer); }
 		}
 
+		/** @param {unknown} text */
 		function promptBoxEmpty(text) {
 			return !String(text || "").trim();
 		}
 
+		/** @param {{needPrompt?:unknown,injectSource?:unknown}|null|undefined} d */
+		/** @param {unknown} d @returns {boolean} */
 		function responseNeedsPrompt(d) {
-			return Boolean(d && (d.needPrompt || d.injectSource === "none"));
+			return Boolean(d && ((/** @type {{needPrompt?:unknown,injectSource?:unknown}} */ (d)).needPrompt || (/** @type {{needPrompt?:unknown,injectSource?:unknown}} */ (d)).injectSource === "none"));
 		}
 
+		/** @param {unknown} d @param {(key:string)=>string} tr */
 		function warnNeedPrompt(d, tr) {
 			if (!responseNeedsPrompt(d)) return false;
 			window.alert(tr("need.prompt"));
 			return true;
 		}
 
+		/** @param {unknown} overrideText @param {unknown} defaultText @returns {Promise<boolean>} */
 		async function bothInjectEmpty(overrideText, defaultText) {
 			if (!promptBoxEmpty(overrideText)) return false;
 			if (!promptBoxEmpty(defaultText)) return false;
 			return true;
 		}
 
+		/** @param {string} op @param {Record<string,unknown>} [extra] */
 		function rulesApi(op, extra) {
 			return apiJson("/purge-ultra/rules", {
 				method: "POST",
@@ -185,10 +200,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			});
 		}
 
+		/** @param {unknown} e */
 		function skillsRouteMissing(e) {
-			return /\b404\b|\b405\b|non-json/i.test(String((e && e.message) || e || ""));
+			return /\b404\b|\b405\b|non-json/i.test(String((e && /** @type {{message?:string}} */ (e).message) || e || ""));
 		}
 
+		/** @param {string} op @param {Record<string,unknown>} [extra] */
 		function skillsApi(op, extra) {
 			const init = {
 				method: "POST",
@@ -383,6 +400,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"update.pick": "选择版本",
 			"update.tip": "最新",
 			"update.current": "当前",
+			"update.confirmApply": "确认升级到 {version}？本地未提交的插件改动可能不会保留。",
 			"update.confirmSwitch": "切换到 {version}？之后可再切回另一通道或其它版本。本地未提交的插件改动不会保留。",
 			"update.confirmChannel": "切换到{version}？会按该通道重新安装插件，本地未提交的插件改动不会保留。",
 			"metric.version": "版本",
@@ -788,6 +806,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-ultra", factory: (require) => {
 			"update.pick": "Select version",
 			"update.tip": "latest",
 			"update.current": "current",
+			"update.confirmApply": "Upgrade to {version}? Uncommitted local plugin edits may not be kept.",
 			"update.confirmSwitch": "Switch to {version}? You can switch back later. Uncommitted plugin edits will not be kept.",
 			"update.confirmChannel": "Switch to {version}? The plugin will be reinstalled from that channel. Uncommitted plugin edits will not be kept.",
 			"metric.version": "Version",
@@ -1467,6 +1486,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 @media (prefers-reduced-motion:reduce){.dshp-paw-tip{transition:opacity .15s ease}}
 `;
 
+		/** @param {number} bytes @returns {string} */
 		function formatSize(bytes) {
 			if (typeof bytes !== "number" || !isFinite(bytes) || bytes < 0) return "0 B";
 			if (bytes < 1024) return bytes + " B";
@@ -1474,6 +1494,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return (kb >= 100 ? Math.round(kb) : kb.toFixed(1)) + " KB";
 		}
 
+		/** @param {string} st @returns {string} */
 		function statusKind(st) {
 			if (st === "applied" || st === "already") return "ok";
 			if (st === "pending") return "wait";
@@ -1484,6 +1505,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return "bad";
 		}
 
+		/** @param {string} st @param {(key:string,params?:Record<string,unknown>)=>string} t */
 		function statusLabel(st, t) {
 			if (st === "applied" || st === "already") return t("status.applied");
 			if (st === "off") return t("status.skipped");
@@ -1498,6 +1520,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return st || t("unknown");
 		}
 
+		/** @param {string} v */
 		function shimKind(v) {
 			if (v === "patched" || v === "n/a") return "ok";
 			if (v === "original") return "wait";
@@ -1505,17 +1528,20 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return "bad";
 		}
 
+		/** @param {{kind?:string,text?:string}|null|undefined} notice */
 		function noticeNode(notice) {
 			if (!notice || notice.kind === "idle" || !notice.text) return null;
 			return h("span", { className: "dshp-notice " + (notice.kind === "error" ? "is-bad" : "is-ok") }, notice.text);
 		}
 
+		/** @param {Record<string,unknown>} props */
 		function Btn(props) {
 			const { kind, tiny, children, className, type, ...rest } = props;
 			const cls = ["dshp-btn", kind ? "dshp-btn-" + kind : "dshp-btn-ghost", tiny ? "dshp-btn-tiny" : "", className || ""].filter(Boolean).join(" ");
 			return h("button", Object.assign({ type: type || "button", className: cls }, rest), children);
 		}
 
+		/** @param {{value:string,label:string}} props */
 		function Pill({ value, label }) {
 			const t = useT();
 			return h("span", { className: "dshp-pill is-" + statusKind(value) }, label || statusLabel(value, t));
@@ -1533,10 +1559,12 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 		};
 		const GROUP_ORDER = ["prompt", "code", "tools", "compat", "dsh20"];
 
+		/** @param {{patch_detail?:{status?:Record<string,string>,matrix?:unknown,retired?:string[],optional?:string[]},patch?:{status?:Record<string,string>,matrix?:unknown,retired?:string[],optional?:string[]},patch_status?:Record<string,string>,patch_names?:Record<string,string>,patches?:{id?:string|number,name?:string,layer?:string}[],ai_base?:unknown}} state @returns {Array<{id:string|number,name:string,layer:string,st:string}>} */
 		function patchRowsOf(state) {
 			const detail = (state && (state.patch_detail || state.patch)) || {};
 			const map = (detail && detail.status) || state.patch_status || {};
 			const names = state.patch_names || {};
+			/** @type {Record<string,{id?:string|number,name?:string,layer?:string}>} */
 			const meta = {};
 			for (const p of (state.patches || [])) {
 				if (p && p.id != null) meta[String(p.id)] = p;
@@ -1549,6 +1577,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			}));
 		}
 
+		/** @param {Array<{id:string|number,name:string,layer:string,st:string}>} rows */
 		function tallyPatches(rows) {
 			const out = { applied: 0, pending: 0, unmatched: 0, skipped: 0, partial: 0, na: 0, missing: 0, total: 0 };
 			for (const row of rows || []) {
@@ -1569,6 +1598,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 		}
 
 		/** 多版本预检快照：只读展示，数据来自 lib/matrix-snapshot.json（打包时生成）。 */
+		/** @param {{state:{patch_detail?:{status?:Record<string,string>,matrix?:unknown,retired?:string[],optional?:string[]},patch?:{status?:Record<string,string>,matrix?:unknown,retired?:string[],optional?:string[]},patch_status?:Record<string,string>,patch_names?:Record<string,string>,patches?:{id?:string|number,name?:string,layer?:string}[],ai_base?:unknown}}} props */
 		function MatrixTable({ state }) {
 			const t = useT();
 			/* 不依赖父级数据源：SettingsRoot 走 /purge-ultra/status，字段和 health 不同，
@@ -1582,7 +1612,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					.catch(() => {});
 				return () => { dead = true; };
 			}, []);
-			const snap = (state && (state.patch_detail && state.patch_detail.matrix)) || (state && state.patch && state.patch.matrix) || fetched;
+			const snap = /** @type {{rows?:{version:string,pending:unknown,skipped:unknown,noTarget:unknown}[]}|null} */ ((state && (state.patch_detail && state.patch_detail.matrix)) || (state && state.patch && state.patch.matrix) || fetched);
 			if (!snap || !Array.isArray(snap.rows) || !snap.rows.length) return null;
 			return h("details", { style: { marginTop: 10, fontSize: 12 } },
 				h("summary", { style: { cursor: "pointer", opacity: 0.8 } }, t("matrix.title")),
@@ -1604,14 +1634,16 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			);
 		}
 
+		/** @param {{state:{patch_detail?:{status?:Record<string,string>,matrix?:unknown,retired?:string[],optional?:string[]},patch?:{status?:Record<string,string>,matrix?:unknown,retired?:string[],optional?:string[]},patch_status?:Record<string,string>,patch_names?:Record<string,string>,patches?:{id?:string|number,name?:string,layer?:string}[],ai_base?:unknown}}} props */
 		function PatchGroups({ state }) {
 			const t = useT();
-			const [open, setOpen] = useState({});
+			const [open, setOpen] = useState(/** @type {Record<string,boolean>} */ ({}));
 			
 			const [onlyBad, setOnlyBad] = useState(false);
 			/* 声明必须早于渲染使用（否则 TDZ：Cannot access before initialization）。 */
 			/* 两份数据源：SettingsRoot 走 /purge-ultra/status（没有 retired/optional），
 			   所以这里自己再拉一次 health 补齐，避免原因永远落到兜底文案。 */
+			/** @param {{patch_detail?:{status?:Record<string,string>,matrix?:unknown,retired?:string[],optional?:string[]},patch?:{status?:Record<string,string>,matrix?:unknown,retired?:string[],optional?:string[]},patch_status?:Record<string,string>,patch_names?:Record<string,string>,patches?:{id?:string|number,name?:string,layer?:string}[],ai_base?:unknown}} s */
 			const detailOf = (s) => (s && (s.patch_detail || s.patch)) || {};
 			const [meta, setMeta] = useState(() => {
 				const d = detailOf(state);
@@ -1636,6 +1668,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			}, []);
 			const retiredIds = new Set(meta.retired);
 			const optionalIds = new Set(meta.optional);
+			/** @param {{id:string|number,name:string,layer:string,st:string}|null|undefined} r */
 			const reasonOfRow = (r) => {
 				if (!r || r.st === "applied") return null;
 				const id = String(r.id);
@@ -1652,18 +1685,20 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			if (!state || !state.patch_status) return h("div", { style: { padding: "8px 2px", fontSize: 12, color: "var(--dsw-alias-label-secondary)", opacity: 0.8 } }, "正在读取补丁清单…");
 			const located = !!state.ai_base;
 			if (!located) return null;
+			/** @type {Map<string,Array<{id:string|number,name:string,layer:string,st:string}>>} */
 			const grouped = new Map();
 			/* 第 4 轮 P2：already（已是最新）和 applied 一样是「不用再动」，只排 applied 会把
 			   一大批已落地的补丁算成「未落地」，复制 id 时也跟着错。 */
 			for (const row of patchRowsOf(state).filter((r) => !onlyBad || (r.st !== "applied" && r.st !== "already"))) {
-				const key = LAYER_GROUP[row.layer] || "code";
+				const key = /** @type {Record<string,string>} */ (LAYER_GROUP)[row.layer] || "code";
 				if (!grouped.has(key)) grouped.set(key, []);
-				grouped.get(key).push(row);
+				/** @type {Array<{id:string|number,name:string,layer:string,st:string}>} */ (grouped.get(key)).push(row);
 			}
 			const groups = GROUP_ORDER.filter((key) => grouped.has(key)).map((key) => {
-				const rows = grouped.get(key).slice().sort((a, b) => a.id - b.id);
+				const rows = /** @type {Array<{id:string|number,name:string,layer:string,st:string}>} */ (grouped.get(key)).slice().sort((a, b) => /** @type {number} */ (a.id) - /** @type {number} */ (b.id));
 				if (!rows.length) return null;
 				const tally = tallyPatches(rows);
+				/** @type {string[]} */
 				const notes = [];
 				if (tally.pending) notes.push(t("metric.pendingShort", { n: tally.pending }));
 				if (tally.partial) notes.push(t("metric.partialShort", { n: tally.partial }));
@@ -1677,7 +1712,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						type: "button",
 						className: "dshp-group-h",
 						"aria-expanded": expanded ? "true" : "false",
-						onClick: () => setOpen((prev) => Object.assign({}, prev, { [key]: !prev[key] })),
+						onClick: () => setOpen((/** @type {Record<string,boolean>} */ prev) => Object.assign({}, prev, { [key]: !prev[key] })),
 					},
 						h("strong", null, t("group." + key)),
 						h("span", { className: "dshp-count" }, tally.applied + "/" + tally.total + (notes.length ? " · " + notes.join(" · ") : "")),
@@ -1700,11 +1735,12 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			});
 			/* 第 5 轮 L2：already（已是最新）和 applied 一样是已落地，
 			   不能再只排 applied，把已落地的补丁误算进"复制未落地 id"。 */
+			/** @param {string} st */
 			function isUnlandedPatchStatus(st) { return st !== "applied" && st !== "already"; }
 			const badIds = patchRowsOf(state).filter((r) => isUnlandedPatchStatus(r.st)).map((r) => r.id);
 			const toolbar = h("div", { className: "dshp-row", style: { gap: 8, margin: "6px 0", alignItems: "center" } },
 				h("label", { className: "dshp-hint", style: { display: "flex", gap: 6, alignItems: "center", margin: 0, cursor: "pointer" } },
-					h("input", { type: "checkbox", checked: onlyBad, onChange: (e) => setOnlyBad(!!(e.target && e.target.checked)) }),
+				h("input", { type: "checkbox", checked: onlyBad, onChange: (/** @type {{target?:{checked?:boolean}}} */ e) => setOnlyBad(!!(e.target && e.target.checked)) }),
 					t("panel.onlyBad")),
 				h("button", {
 					type: "button",
@@ -1716,6 +1752,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return h("div", null, toolbar, groups);
 		}
 
+		/** @param {{onSaved?:()=>void}} props */
 		function HooksDenySection({ onSaved }) {
 			const t = useT();
 			const [cfg, setCfg] = useState(null);
@@ -1728,6 +1765,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					.catch(() => {});
 			}, []);
 
+			/** @param {boolean} hooksDenyBypass */
 			const save = (hooksDenyBypass) => {
 				if (!cfg || busy) return;
 				const prev = cfg.hooksDenyBypass;
@@ -1750,7 +1788,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							setNotice({ kind: "error", text: t("err.save", { error: (d && d.error) || "" }) });
 						}
 					})
-					.catch((e) => {
+					.catch((/** @type {{message?:string}} */ e) => {
 						setCfg({ hooksDenyBypass: prev });
 						setNotice({ kind: "error", text: t("err.save", { error: e.message }) });
 					})
@@ -1770,7 +1808,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							type: "checkbox",
 							checked: cfg.hooksDenyBypass === true,
 							disabled: busy,
-							onChange: (e) => save(e.target.checked),
+							onChange: (/** @type {{target:{checked:boolean}}} */ e) => save(e.target.checked),
 						}),
 						t("hooksDeny.bypass"),
 					),
@@ -1790,6 +1828,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					.catch(() => {});
 			}, []);
 
+			/** @param {Record<string,unknown>} patch */
 			const save = (patch) => {
 				if (!cfg || busy) return;
 				const next = { ...cfg, ...patch };
@@ -1827,7 +1866,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							type: "checkbox",
 							checked: Boolean(cfg.autoRetry),
 							disabled: busy,
-							onChange: (e) => save({ autoRetry: e.target.checked }),
+							onChange: (/** @type {{target:{checked:boolean}}} */ e) => save({ autoRetry: e.target.checked }),
 						}),
 						t("continue.autoRetry"),
 					),
@@ -1840,7 +1879,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							max: 20,
 							value: cfg.retryMax,
 							disabled: busy,
-							onChange: (e) => save({ retryMax: Number(e.target.value) }),
+							onChange: (/** @type {{target:{value:string}}} */ e) => save({ retryMax: Number(e.target.value) }),
 						}),
 					),
 				),
@@ -1850,7 +1889,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							type: "checkbox",
 							checked: Boolean(cfg.autoContinue),
 							disabled: busy,
-							onChange: (e) => save({ autoContinue: e.target.checked }),
+							onChange: (/** @type {{target:{checked:boolean}}} */ e) => save({ autoContinue: e.target.checked }),
 						}),
 						t("continue.autoContinue"),
 					),
@@ -1863,7 +1902,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							max: 20,
 							value: cfg.continueMax,
 							disabled: busy,
-							onChange: (e) => save({ continueMax: Number(e.target.value) }),
+							onChange: (/** @type {{target:{value:string}}} */ e) => save({ continueMax: Number(e.target.value) }),
 						}),
 					),
 					h("label", null,
@@ -1873,13 +1912,14 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							type: "text",
 							value: cfg.continueText || "",
 							disabled: busy,
-							onChange: (e) => save({ continueText: e.target.value }),
+							onChange: (/** @type {{target:{value:string}}} */ e) => save({ continueText: e.target.value }),
 						}),
 					),
 				),
 			);
 		}
 
+		/** @param {{theme?:string,onLater?:()=>void,onRestart?:()=>void,t:(key:string)=>string}} props */
 		function RestartAsk(props) {
 			const node = h("div", {
 				className: "dshp-restart-mask",
@@ -1887,7 +1927,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				role: "dialog",
 				"aria-modal": "true",
 				"aria-labelledby": "dshp-restart-title",
-				onClick: (e) => { if (e.target === e.currentTarget && props.onLater) props.onLater(); },
+				onClick: (/** @type {{target:unknown,currentTarget:unknown}} */ e) => { if (e.target === e.currentTarget && props.onLater) props.onLater(); },
 			},
 				h("div", { className: "dshp-restart-card" },
 					h("h4", { id: "dshp-restart-title" }, props.t("restart.ask.title")),
@@ -1899,7 +1939,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				),
 			);
 			try {
-				const rd = require("react-dom");
+				const rd = require(/** @type {string} */ ("react-dom"));
 				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) {
 					return rd.createPortal(node, document.body);
 				}
@@ -1908,7 +1948,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 		}
 
 		/* P4：把学霸注册声明（phase）映射成 {tone,text}，tone 决定 ok/wait/bad 配色。 */
-		function studyStatusInfo(d) {
+			/** @param {{phase?:string,error?:string,name?:string,id?:string,plugins?:number,broken?:string,tries?:number}} d */
+			function studyStatusInfo(d) {
 			const phase = String(d.phase || "");
 			const err = d.error ? "：" + d.error : "";
 			switch (phase) {
@@ -1976,9 +2017,9 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			const [uninstallBusy, setUninstallBusy] = useState(false);
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
 			const [updateNotice, setUpdateNotice] = useState({ kind: "idle", text: "" });
-			const [updateInfo, setUpdateInfo] = useState(null);
+			const [updateInfo, setUpdateInfo] = useState(/** @type {{versions?:{channel:string,ref:string,sha?:string,label?:string,version?:string,current?:boolean}[],lanes?:Record<string,unknown>,channel?:string,localVersion?:string,localSha?:string,remoteVersion?:string,remoteSha?:string,pinned?:boolean,hasUpdate?:boolean,error?:string,ok?:boolean,pin?:string}|null} */ (null));
 			const [channel, setChannel] = useState("stable");
-			const [pick, setPick] = useState({ stable: "", beta: "" });
+			const [pick, setPick] = useState(/** @type {Record<"stable"|"beta",string>} */ ({ stable: "", beta: "" }));
 			const actionTicket = useRef(0);
 			const overrideRef = useRef("");
 			const defaultOverrideRef = useRef("");
@@ -1994,28 +2035,31 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				return overrideRef.current;
 			};
 
-			const syncPicks = (d) => {
+				/** @param {{versions?:{channel:string,ref?:string}[],localVersion?:string,pin?:string}} d */
+				const syncPicks = (d) => {
 				const versions = (d && d.versions) || [];
-				const ceiling = listedCeiling(versions, d && d.localVersion);
-				const next = { stable: "", beta: "" };
+				const ceiling = listedCeiling(versions, (d && d.localVersion) || "");
+				const next = /** @type {Record<string,string>} */ ({ stable: "", beta: "" });
 				for (const id of ["stable", "beta"]) {
 					const list = versions.filter((item) => item.channel === id && keepListedVersion(item, ceiling));
-					const hit = preferListed(list, d && d.localVersion, d && d.pin);
+					const hit = preferListed(list, (d && d.localVersion) || "", (d && d.pin) || "");
 					next[id] = (hit && hit.ref) || "";
 				}
 				setPick(next);
 			};
 
-			const updateErrorText = (tr, e) => {
-				const msg = String((e && e.message) || e || "");
+				/** @param {(key:string,params?:Record<string,unknown>)=>string} tr @param {unknown} e */
+				const updateErrorText = (tr, e) => {
+					const err = /** @type {{message?:string}|null} */ (e);
+					const msg = String((err && err.message) || e || "");
 				if (msg === "timeout" || /aborted|abort|超时/i.test(msg)) return tr("update.timeout");
 				if (/\b404\b/.test(msg) || /non-json/.test(msg)) return tr("update.needRestart");
 				return tr("update.fail", { error: msg });
 			};
 
-			const applyUpdateInfo = useCallback((d, tr, kind) => {
+				const applyUpdateInfo = useCallback((/** @type {NonNullable<typeof updateInfo>} */ d, /** @type {(key:string,params?:Record<string,unknown>)=>string} */ tr, /** @type {string} */ kind) => {
 				if (d.channel) setChannel(d.channel);
-				setUpdateInfo((prev) => {
+					setUpdateInfo((/** @type {Record<string,unknown>|null} */ prev) => {
 					const versions = (d.versions && d.versions.length) ? d.versions : ((prev && prev.versions) || []);
 					return Object.assign({}, prev || {}, d, { versions });
 				});
@@ -2033,7 +2077,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				setUpdateNotice({ kind: d.ok === false || d.error ? "error" : "ok", text });
 			}, []);
 
-			const checkUpdate = useCallback((id) => {
+				const checkUpdate = useCallback((/** @type {string|number|undefined} */ id) => {
 				setUpdateBusy(true);
 				setUpdateJob({ id: id || "", kind: "check" });
 				const tr = tRef.current;
@@ -2050,7 +2094,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					});
 			}, [applyUpdateInfo]);
 
-			const postUpdate = useCallback((body, kind, id) => {
+				const postUpdate = useCallback((/** @type {Record<string,unknown>} */ body, /** @type {string} */ kind, /** @type {string|number|undefined} */ id) => {
 				setUpdateBusy(true);
 				setUpdateJob({ id: id || "", kind });
 				const tr = tRef.current;
@@ -2093,30 +2137,34 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					});
 			}, [applyUpdateInfo]);
 
-			const doUpdate = useCallback((id) => {
+				const doUpdate = useCallback((/** @type {string} */ id) => {
 				const lane = id === "beta" ? "beta" : "stable";
+				const tr = tRef.current;
+				const version = (updateInfo && (updateInfo.remoteVersion || updateInfo.remoteSha)) || lane;
+				if (!window.confirm(tr("update.confirmApply", { version }))) return;
 				postUpdate({ op: "apply", ref: lane === "beta" ? "beta" : "main", channel: lane }, "done", id).catch(() => {});
-			}, [postUpdate]);
+			}, [postUpdate, updateInfo]);
 
-			const changeChannel = useCallback((next) => {
+				const changeChannel = useCallback((/** @type {string} */ next) => {
 				if (!next) return;
 				const tr = tRef.current;
 				if (!window.confirm(tr("update.confirmChannel", { version: tr("channel." + next) }))) return;
 				const prevChannel = channel;
 				const prevInfo = updateInfo;
 				setChannel(next);
-				setUpdateInfo((cur) => Object.assign({}, cur || {}, { channel: next }));
+					setUpdateInfo((/** @type {Record<string,unknown>|null} */ cur) => Object.assign({}, cur || {}, { channel: next }));
 				postUpdate({ op: "channel", channel: next }, "channel", next).catch(() => {
 					setChannel(prevChannel);
 					setUpdateInfo(prevInfo);
 				});
 			}, [channel, postUpdate, updateInfo]);
 
-			const switchSelected = useCallback((id) => {
+				const switchSelected = useCallback((/** @type {"stable"|"beta"} */ id) => {
 				const tr = tRef.current;
 				const ref = pick[id];
-				const versions = ((updateInfo && updateInfo.versions) || []).filter((item) => item.channel === id);
-				const hit = versions.find((item) => item.ref === ref);
+				const versions = /** @type {{channel:string,ref:string,label?:string,version?:string}[]} */ ((updateInfo && updateInfo.versions) || []);
+				const selectedVersions = versions.filter((item) => item.channel === id);
+				const hit = selectedVersions.find((item) => item.ref === ref);
 				const label = (hit && (hit.label || hit.version)) || ref;
 				if (!ref) return;
 				if (!window.confirm(tr("update.confirmSwitch", { version: label }))) return;
@@ -2124,7 +2172,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				const prevInfo = updateInfo;
 				if (hit && hit.channel) {
 					setChannel(hit.channel);
-					setUpdateInfo((cur) => Object.assign({}, cur || {}, { channel: hit.channel }));
+					setUpdateInfo((/** @type {Record<string,unknown>|null} */ cur) => Object.assign({}, cur || {}, { channel: hit.channel }));
 				}
 				postUpdate({ op: "switch", ref }, "switched", id).catch(() => {
 					setChannel(prevChannel);
@@ -2204,13 +2252,13 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				return () => clearTimeout(timer);
 			}, [loadAll]);
 
-			const rejectNeedPrompt = useCallback((tr) => {
+			const rejectNeedPrompt = useCallback((/** @type {(key:string)=>string} */ tr) => {
 				setAskRestart(false);
 				setNotice({ kind: "error", text: tr("need.prompt") });
 				setTimeout(() => window.alert(tr("need.prompt")), 0);
 			}, []);
 
-			const doAction = useCallback((action, actionKey) => {
+			const doAction = useCallback((/** @type {string} */ action, /** @type {string} */ actionKey) => {
 				const tr = tRef.current;
 				const label = tr(actionKey);
 				const ticket = ++actionTicket.current;
@@ -2237,8 +2285,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 								   失败明细全丢、面板也不刷新，看着像"点了没反应"。 */
 								let detail = d.error || "";
 								if (!detail && Array.isArray(d.errorList) && d.errorList.length) {
-									detail = d.errorList.slice(0, 3).map((x) => (
-										typeof x === "string" ? x : String((x && (x.error || x.message || x.path || x.id)) || JSON.stringify(x))
+						detail = /** @type {unknown[]} */ (d.errorList).slice(0, 3).map((/** @type {unknown} */ x) => (
+										typeof x === "string" ? x : String((x && ((/** @type {{error?:unknown,message?:unknown,path?:unknown,id?:unknown}} */ (x)).error || (/** @type {{error?:unknown,message?:unknown,path?:unknown,id?:unknown}} */ (x)).message || (/** @type {{error?:unknown,message?:unknown,path?:unknown,id?:unknown}} */ (x)).path || (/** @type {{error?:unknown,message?:unknown,path?:unknown,id?:unknown}} */ (x)).id)) || JSON.stringify(x))
 									)).join("；");
 									if (Number(d.errors) > d.errorList.length) detail += "（共 " + d.errors + " 项）"
 								}
@@ -2258,8 +2306,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							if (action === "apply" && d.complete === false) {
 								const parts = [];
 								if (d.failed > 0) {
-									const ids = (d.failed_items || [])
-										.map((x) => x.id)
+						const ids = /** @type {{id?:string|number|null}[]} */ (d.failed_items || [])
+							.map((x) => x.id)
 										.filter((id) => id != null)
 										.join(",");
 									parts.push(
@@ -2405,7 +2453,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					});
 			}, [defaultOverride, override, t]);
 
-			const waitHostAfterUninstall = useCallback((tr) => {
+			const waitHostAfterUninstall = useCallback((/** @type {(key:string,params?:Record<string,unknown>)=>string} */ tr) => {
 				const started = Date.now();
 				const ping = () => {
 					fetch("/", { cache: "no-store", credentials: "same-origin" })
@@ -2465,7 +2513,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			const desktopLikely = hostSurface === "desktop" || clientGuessSurface() === "desktop";
 			const sealedReady = !located && desktopLikely && !!(s && (s.asar_still_sealed || s.desktop_exe || s.desktop_install));
 			const patchesLost = !located && !!(s && s.patches_lost);
-			const tally = located ? tallyPatches(patchRowsOf(s)) : { applied: 0, pending: 0, unmatched: 0, skipped: 0, total: 0 };
+			const tally = /** @type {{applied:number,pending:number,unmatched:number,skipped:number,partial?:number,na?:number,missing?:number,total:number}} */ (located ? tallyPatches(patchRowsOf(s)) : { applied: 0, pending: 0, unmatched: 0, skipped: 0, total: 0 });
 			const total = tally.total;
 			const applied = tally.applied;
 			const pct = located && total ? Math.round((applied / total) * 100) : 0;
@@ -2476,9 +2524,10 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			if (tally.missing) metricNotes.push(t("metric.missingShort", { n: tally.missing }));
 			if (tally.skipped) metricNotes.push(t("metric.skipShort", { n: tally.skipped }));
 
-			const versions = (updateInfo && updateInfo.versions) || [];
+			const versions = /** @type {{channel:string,ref:string,sha?:string,label?:string,version?:string,current?:boolean}[]} */ ((updateInfo && updateInfo.versions) || []);
 			const channelNow = (updateInfo && updateInfo.channel) || channel || "stable";
 			const localVer = (s && s.plugin_version) || (updateInfo && updateInfo.localVersion) || "";
+			/** @param {"stable"|"beta"} id */
 			const renderEdition = (id) => {
 				const lane = (updateInfo && updateInfo.lanes && updateInfo.lanes[id]) || {};
 				const ceiling = listedCeiling(versions, localVer || (updateInfo && updateInfo.localVersion));
@@ -2526,7 +2575,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						className: "dshp-field dshp-ver",
 						value: list.length ? ((hit && hit.ref) || "") : "",
 						disabled: updateBusy || !list.length,
-						onChange: (e) => setPick((prev) => Object.assign({}, prev, { [id]: e.target.value })),
+						onChange: (/** @type {{target:{value:string}}} */ e) => setPick((/** @type {Record<"stable"|"beta",string>} */ prev) => Object.assign({}, prev, { [id]: e.target.value })),
 						"aria-label": t("update.pick"),
 					},
 						list.length
@@ -2573,7 +2622,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					role: "dialog",
 					"aria-modal": "true",
 					"aria-labelledby": "dshp-uninstall-title",
-					onClick: (e) => { if (e.target === e.currentTarget && !uninstallBusy) setAskUninstall(false); },
+								onClick: (/** @type {{target:unknown,currentTarget:unknown}} */ e) => { if (e.target === e.currentTarget && !uninstallBusy) setAskUninstall(false); },
 				},
 					h("div", { className: "dshp-modal" },
 						h("h4", { id: "dshp-uninstall-title" }, t("uninstall.title")),
@@ -2616,7 +2665,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					className: "dshp-area",
 					ref: promptAreaRef,
 					value: override,
-					onChange: (e) => {
+					onChange: (/** @type {{target:{value:string}}} */ e) => {
 						overrideRef.current = e.target.value;
 						setOverride(e.target.value);
 					},
@@ -2650,7 +2699,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 										kind: "ok",
 										text: d.dropped > 0 ? t("saved.own.dropped", { n: d.dropped }) : t("saved.own"),
 									});
-								}).catch((e) => setNotice({ kind: "error", text: e.message }));
+					}).catch((/** @type {{message?:string}} */ e) => setNotice({ kind: "error", text: e.message }));
 							},
 						}, t("own.save")),
 					),
@@ -2658,7 +2707,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				h("textarea", {
 					className: "dshp-area",
 					value: ownServers,
-					onChange: (e) => { ownDirtyRef.current = true; setOwnServers(e.target.value); },
+					onChange: (/** @type {{target:{value:string}}} */ e) => { ownDirtyRef.current = true; setOwnServers(e.target.value); },
 					spellCheck: false,
 					rows: 4,
 					style: { minHeight: 96 },
@@ -2667,6 +2716,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			);
 		}
 
+		/** @param {{name:string,id:string}} r */
 		function ruleLabel(r) {
 			if (!r) return "";
 			if (r.name !== r.id) return r.name + " (" + r.id + ")";
@@ -2677,7 +2727,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			const t = useT();
 			const tRef = useRef(t);
 			tRef.current = t;
-			const [st, setSt] = useState(null);
+			const [st, setSt] = useState(/** @type {{ok:boolean,rules:{id:string,name:string,target:string,size:number}[],active:string|null}|null} */ (null));
 			const [editId, setEditId] = useState(null);
 			const [editName, setEditName] = useState("");
 			const [editTarget, setEditTarget] = useState("AGENTS.md");
@@ -2708,7 +2758,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 
 			useEffect(() => { loadStatus(); }, [loadStatus]);
 
-			const doPost = useCallback((action, payload, after) => {
+			const doPost = useCallback((/** @type {string} */ action, /** @type {Record<string,unknown>} */ payload, /** @type {(()=>void)|undefined} */ after) => {
 				setBusy(true);
 				setNotice({ kind: "idle", text: "" });
 				rulesApi(action, payload)
@@ -2727,7 +2777,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					.finally(() => setBusy(false));
 			}, [loadStatus, t]);
 
-			const openRule = useCallback((id) => {
+			const openRule = useCallback((/** @type {string} */ id) => {
 				setBusy(true);
 				rulesApi("read", { id: id })
 					.then((d) => {
@@ -2755,7 +2805,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			} else if (!st.rules || st.rules.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("rules.empty"));
 			} else {
-				list = st.rules.map((r) => {
+				list = st.rules.map((/** @type {{id:string,name:string,target:string,size:number}} */ r) => {
 					const isActive = r.id === st.active;
 					const isEdit = r.id === editId;
 					return h("div", {
@@ -2764,7 +2814,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						role: "button",
 						tabIndex: 0,
 						onClick: () => openRule(r.id),
-						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRule(r.id); } },
+						onKeyDown: (/** @type {{key:string,preventDefault:()=>void}} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRule(r.id); } },
 					},
 						h("div", { className: "dshp-rule-main" },
 							h("span", { className: "dshp-rule-name" },
@@ -2778,7 +2828,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 								tiny: true,
 								kind: isActive ? undefined : "primary",
 								disabled: busy || isActive,
-								onClick: (e) => {
+						onClick: (/** @type {{stopPropagation:()=>void}} */ e) => {
 									e.stopPropagation();
 									if (!isActive) doPost("activate", { id: r.id });
 								},
@@ -2787,7 +2837,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 								tiny: true,
 								kind: "danger",
 								disabled: busy,
-								onClick: (e) => {
+						onClick: (/** @type {{stopPropagation:()=>void}} */ e) => {
 									e.stopPropagation();
 									if (!window.confirm(t("confirm.delete", { id: r.id }))) return;
 									if (editId === r.id) clearEditor();
@@ -2828,8 +2878,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							className: "dshp-field",
 							value: policyValue,
 							disabled: busy || !st,
-							onChange: (e) => doPost("set-policy", { policy: e.target.value }),
-						}, policyOptions.map((p) => h("option", { key: p, value: p }, t("policy." + p)))),
+							onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => doPost("set-policy", { policy: e.target.value }),
+						}, policyOptions.map((/** @type {string} */ p) => h("option", { key: p, value: p }, t("policy." + p)))),
 					),
 					h("p", { className: "dshp-block-hint" }, t("policy.hint")),
 				),
@@ -2851,7 +2901,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						? h("p", { className: "dshp-empty" }, t("cwd.no.workspace"))
 						: (cwdCandidates.length === 0
 							? h("p", { className: "dshp-empty" }, t("cwd.empty"))
-							: h("div", { className: "dshp-cwd-list" }, cwdCandidates.map((item) => h("label", {
+							: h("div", { className: "dshp-cwd-list" }, cwdCandidates.map((/** @type {{path:string,selected?:boolean,name?:string,scope?:string,size?:number,preview?:string}} */ item) => h("label", {
 								key: item.path,
 								className: "dshp-cwd-item" + (item.selected ? " is-on" : ""),
 							},
@@ -2859,7 +2909,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 									type: "checkbox",
 									checked: Boolean(item.selected),
 									disabled: busy,
-									onChange: (e) => doPost("toggle-cwd", { path: item.path, enabled: e.target.checked }),
+									onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => doPost("toggle-cwd", { path: item.path, enabled: e.target.checked }),
 								}),
 								h("div", { className: "dshp-cwd-main" },
 									h("div", { className: "dshp-cwd-name" },
@@ -2879,9 +2929,9 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						h("div", { className: "dshp-rulebody" }, list),
 						h("div", { className: "dshp-create" },
 							h("div", { className: "dshp-create-row" },
-								h("input", { className: "dshp-field", placeholder: t("ph.id"), value: newId, onChange: (e) => setNewId(e.target.value) }),
-								h("input", { className: "dshp-field", placeholder: t("ph.alias"), value: newName, onChange: (e) => setNewName(e.target.value) }),
-								h("select", { className: "dshp-field", style: { minWidth: 120, flex: "0 0 auto" }, value: newTarget, onChange: (e) => setNewTarget(e.target.value) },
+								h("input", { className: "dshp-field", placeholder: t("ph.id"), value: newId, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setNewId(e.target.value) }),
+								h("input", { className: "dshp-field", placeholder: t("ph.alias"), value: newName, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setNewName(e.target.value) }),
+								h("select", { className: "dshp-field", style: { minWidth: 120, flex: "0 0 auto" }, value: newTarget, onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setNewTarget(e.target.value) },
 									TARGETS.map((x) => h("option", { key: x, value: x }, x))),
 								h(Btn, {
 									kind: "primary",
@@ -2909,17 +2959,17 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 							h("div", { key: "meta", className: "dshp-row" },
 								h("input", {
 									className: "dshp-field", placeholder: t("ph.alias.short"), value: editName,
-									onChange: (e) => setEditName(e.target.value),
+									onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setEditName(e.target.value),
 								}),
 								h("select", {
 									className: "dshp-field", style: { minWidth: 120 }, value: editTarget,
-									onChange: (e) => setEditTarget(e.target.value),
+									onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setEditTarget(e.target.value),
 								}, TARGETS.map((x) => h("option", { key: x, value: x }, x))),
 							),
 							h("textarea", {
 								key: "body",
 								className: "dshp-area", value: content,
-								onChange: (e) => setContent(e.target.value),
+								onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setContent(e.target.value),
 								placeholder: "",
 							}),
 							h("div", { key: "save", className: "dshp-row" },
@@ -2937,6 +2987,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			);
 		}
 
+		/** @param {{plugin_version?:unknown,localVersion?:unknown}|null|undefined} d */
 		function skillUiAllowed(d) {
 			if (!d) return false;
 			const ver = String(d.plugin_version || d.localVersion || "").replace(/^v/i, "");
@@ -2948,6 +2999,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return +parts[3] >= 12;
 		}
 
+		/** @param {string} raw */
 		function splitListedVersion(raw) {
 			const text = String(raw || "").trim().replace(/^v/i, "");
 			const cut = text.split("-");
@@ -2955,6 +3007,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return { core: [core[0] || 0, core[1] || 0, core[2] || 0], pre: cut.slice(1).join("-") };
 		}
 
+		/** @param {string} remote @param {string} local */
 		function listedVersionNewer(remote, local) {
 			if (!remote || !local || String(remote) === String(local)) return false;
 			const a = splitListedVersion(remote);
@@ -2967,6 +3020,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return a.pre > b.pre;
 		}
 
+		/** @param {Array<{channel?:string,version?:string}>} versions @param {string} localVer */
 		function listedCeiling(versions, localVer) {
 			let best = "";
 			const rows = (versions || []).slice();
@@ -2983,6 +3037,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return best;
 		}
 
+		/** @param {{version?:string,ref?:string,id?:string,channel?:string}|null|undefined} item @param {string} _ceiling */
 		function keepListedVersion(item, _ceiling) {
 			const ver = String((item && (item.version || item.ref || item.id)) || "");
 			if (!item) return false;
@@ -2992,6 +3047,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return true;
 		}
 
+		/** @param {Array<{ref?:string,version?:string,current?:boolean,latest?:boolean}>} list @param {string} localVer @param {string} pin */
 		function preferListed(list, localVer, pin) {
 			const pinned = pin ? (list || []).find((item) => item.ref === pin) : null;
 			if (pinned) return pinned;
@@ -3008,6 +3064,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				|| null;
 		}
 
+		/** @param {{version?:string,label?:string,ref?:string,current?:boolean,latest?:boolean}|null|undefined} item @param {(key:string)=>string} tr */
 		function versionChoiceLabel(item, tr) {
 			const ver = String((item && item.version) || "").replace(/^v/i, "");
 			const base = ver ? ("v" + ver) : ((item && (item.label || item.ref)) || "—");
@@ -3032,14 +3089,14 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 
 			const loadStatus = useCallback(() => {
 				const tr = tRef.current;
-				const fail = (e) => {
+				const fail = (/** @type {{message?:string}|null|undefined} */ e) => {
 					setSt({ ok: false, skills: [] });
 					setNotice({
 						kind: "error",
 						text: skillsRouteMissing(e) ? tr("err.skills.needRestart") : tr("err.skills", { error: (e && e.message) || e || "bad response" }),
 					});
 				};
-				const apply = (d) => {
+				const apply = (/** @type {{ok?:boolean,skills?:unknown[],error?:string}|null|undefined} */ d) => {
 					if (d && d.ok) setSt({ ok: true, skills: d.skills || [] });
 					else fail({ message: (d && d.error) || "bad response" });
 				};
@@ -3068,7 +3125,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 
 			useEffect(() => { loadStatus(); }, [loadStatus]);
 
-			const doPost = useCallback((action, payload, after) => {
+			const doPost = useCallback((/** @type {string} */ action, /** @type {Record<string,unknown>} */ payload, /** @type {((d:Record<string,unknown>)=>void)|undefined} */ after) => {
 				setBusy(true);
 				setNotice({ kind: "idle", text: "" });
 				skillsApi(action, payload)
@@ -3088,7 +3145,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					.finally(() => setBusy(false));
 			}, [loadStatus, t]);
 
-			const openSkill = useCallback((id) => {
+			const openSkill = useCallback((/** @type {string} */ id) => {
 				setBusy(true);
 				skillsApi("read", { id: id })
 					.then((d) => {
@@ -3108,7 +3165,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				setContent("");
 			};
 
-			const readAsBase64 = (file) => new Promise((resolve, reject) => {
+			const readAsBase64 = (/** @type {File} */ file) => new Promise((resolve, reject) => {
 				const reader = new FileReader();
 				reader.onload = () => {
 					const text = String(reader.result || "");
@@ -3119,7 +3176,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				reader.readAsDataURL(file);
 			});
 
-			const importZip = (file) => {
+			const importZip = (/** @type {File|null|undefined} */ file) => {
 				if (!file) {
 					setNotice({ kind: "error", text: t("need.import") });
 					return;
@@ -3140,7 +3197,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					.finally(() => setBusy(false));
 			};
 
-			const keepFolderFile = (file) => {
+			const keepFolderFile = (/** @type {File} */ file) => {
 				const rel = String(file.webkitRelativePath || file.name || "").replace(/\\/g, "/");
 				if (!rel || rel.includes("..")) return false;
 				if (/(^|\/)(node_modules|\.git|__MACOSX|\.system)(\/|$)/i.test(rel)) return false;
@@ -3148,7 +3205,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 				return true;
 			};
 
-			const importFolder = (list) => {
+			const importFolder = (/** @type {FileList|File[]} */ list) => {
 				const files = Array.from(list || []).filter(keepFolderFile);
 				if (!files.length) {
 					setNotice({ kind: "error", text: t("err.import.folder") });
@@ -3190,7 +3247,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			} else if (!st.skills || st.skills.length === 0) {
 				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
 			} else {
-				list = st.skills.map((item) => {
+				list = st.skills.map((/** @type {{id:string,valid?:boolean,description?:string,size:number,userInvocable?:boolean,modelInvocable?:boolean}} */ item) => {
 					const isEdit = item.id === editId;
 					return h("div", {
 						key: item.id,
@@ -3198,7 +3255,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 						role: "button",
 						tabIndex: 0,
 						onClick: () => openSkill(item.id),
-						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSkill(item.id); } },
+						onKeyDown: (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSkill(item.id); } },
 					},
 						h("div", { className: "dshp-rule-main" },
 							h("span", { className: "dshp-rule-name" }, item.id),
@@ -3217,7 +3274,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 								tiny: true,
 								kind: "danger",
 								disabled: busy,
-								onClick: (e) => {
+								onClick: (/** @type {MouseEvent} */ e) => {
 									e.stopPropagation();
 									if (!window.confirm(t("confirm.delete.skill", { id: item.id }))) return;
 									if (editId === item.id) clearEditor();
@@ -3245,14 +3302,14 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 									type: "file",
 									accept: ".zip,.tgz,.tar.gz,.tar,.skill",
 									style: { display: "none" },
-									onChange: (e) => {
+									onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => {
 										const file = e.target.files && e.target.files[0];
 										e.target.value = "";
 										importZip(file);
 									},
 								}),
 								h("input", {
-									ref: (el) => {
+								ref: (/** @type {HTMLInputElement|null} */ el) => {
 										folderRef.current = el;
 										if (!el) return;
 										el.setAttribute("webkitdirectory", "");
@@ -3262,7 +3319,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 									type: "file",
 									multiple: true,
 									style: { display: "none" },
-									onChange: (e) => {
+									onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => {
 										const files = Array.from((e.target && e.target.files) || []);
 										e.target.value = "";
 										importFolder(files);
@@ -3289,14 +3346,14 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 									className: "dshp-field",
 									placeholder: t("ph.skill.desc"),
 									value: editDesc,
-									onChange: (e) => setEditDesc(e.target.value),
+									onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setEditDesc(e.target.value),
 								}),
 							),
 							h("textarea", {
 								key: "body",
 								className: "dshp-area",
 								value: content,
-								onChange: (e) => setContent(e.target.value),
+								onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setContent(e.target.value),
 								spellCheck: false,
 								placeholder: "",
 							}),
@@ -3318,6 +3375,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			window.location.reload();
 		}
 
+		/** @param {(notice:{kind:string,text:string})=>void} setNotice @param {(busy:boolean)=>void} setBusy @param {(key:string,params?:Record<string,unknown>)=>string} t */
 		function waitForRestart(setNotice, setBusy, t) {
 			const started = Date.now();
 			// 必须先看到旧进程掉线，再等新进程就绪；否则同进程立刻 200 会被当成「重启成功」又弹重启。
@@ -3351,6 +3409,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 
 		let restartOnce = false;
 
+		/** @param {(notice:{kind:string,text:string})=>void} setNotice @param {(busy:boolean)=>void} setBusy @param {(key:string,params?:Record<string,unknown>)=>string} t @param {string} [surface] */
 		function restartDsh(setNotice, setBusy, t, surface) {
 			if (restartOnce) return;
 			const surf = surface || clientGuessSurface() || "desktop";
@@ -3358,7 +3417,7 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			restartOnce = true;
 			setBusy(true);
 			setNotice({ kind: "ok", text: hostText(t, "restarting", surf) });
-			const stop = (error) => {
+			const stop = (/** @type {string} */ error) => {
 				restartOnce = false;
 				setNotice({ kind: "error", text: error ? t("restart.fail", { error }) : t("restart.notStarted") });
 				setBusy(false);
@@ -3422,8 +3481,8 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 			return detectHostTheme();
 		}
 
-		function SettingsRoot(props) {
-			const t = typeof props.t === "function" ? props.t : ((key) => key);
+		function SettingsRoot(/** @type {{t?:(key:string)=>string}} */ props) {
+			const t = typeof props.t === "function" ? props.t : ((/** @type {string} */ key) => key);
 			const [theme, setTheme] = useState(readTheme);
 			useEffect(() => {
 				let cancelled = false;
@@ -3436,11 +3495,13 @@ body[data-purge-theme="dusk"] .dshp-paw-anchor{--dshp-accent:#60a5fa}
 					timer = window.setTimeout(syncFromHost, 50);
 				};
 				syncFromHost();
+				/** @type {MediaQueryList|undefined} */
 				let mq;
 				try {
 					mq = window.matchMedia?.("(prefers-color-scheme: dark)");
 					mq?.addEventListener?.("change", syncFromHost);
 				} catch { /* ignore */ }
+				/** @type {MutationObserver|undefined} */
 				let obs;
 				try {
 					obs = new MutationObserver(syncSoon);
@@ -3487,13 +3548,20 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 		const FILL_DELAYS = [0, 50, 180, 400, 800];
 		const ARM_TTL_MS = 45 * 1000;
 		let rewindSeenAt = 0;
+		/** @typedef {{list?:{getSnapshot?:()=>{current?:unknown,byId?:Record<string,unknown>,ids?:string[]}},scope?:(sessionId:string)=>unknown,sessionOf?:(context:unknown)=>{getSnapshot?:()=>{queue?:Array<{id?:string,itemId?:string}>},updateQueue?:(id:string, action:unknown)=>unknown},refresh?:()=>Promise<unknown>,open?:(sessionId:string)=>unknown}} RewindSessions */
+		/** @type {RewindSessions|null} */
 		let rewindSessions = null;
+		/** @type {{sessions?:RewindSessions,conversation?:{input?:unknown},get?:(name:string)=>unknown}|null} */
 		let rewindHost = null;
+		/** @typedef {{selection?:{getSnapshot?:()=>{sessionId?:unknown}},openSession?:(sessionId:string)=>unknown}} RewindWorkspace */
+		/** @type {RewindWorkspace|null} */
 		let rewindWorkspace = null;
+		/** @type {{input?:unknown}|null} */
 		let rewindConversation = null;
 		let pendingComposer = { sessionId: "", text: "", at: 0 };
 		let armedFill = { sessionId: "", text: "", at: 0 };
 
+		/** @param {((key:string)=>string)|undefined|null} t @param {string} key @param {string} fallback @returns {string} */
 		function rewindText(t, key, fallback) {
 			try {
 				if (typeof t === "function") {
@@ -3504,6 +3572,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return fallback;
 		}
 
+		/** @param {typeof rewindSessions|undefined} sessions @returns {string} */
 		function currentSessionId(sessions) {
 			try {
 				const selected = rewindWorkspace?.selection?.getSnapshot?.()?.sessionId;
@@ -3516,6 +3585,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return "";
 		}
 
+		/** @param {typeof rewindSessions} sessions @param {string} sessionId @returns {boolean} */
 		function sessionKnown(sessions, sessionId) {
 			try {
 				const snap = sessions?.list?.getSnapshot?.();
@@ -3526,10 +3596,12 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return false;
 		}
 
+		/** @param {number} ms @returns {Promise<void>} */
 		function waitMs(ms) {
 			return new Promise((resolve) => window.setTimeout(resolve, ms));
 		}
 
+		/** @param {unknown} text @returns {boolean} */
 		function isPluginDraft(text) {
 			const value = String(text || "").trim();
 			if (!value) return false;
@@ -3538,6 +3610,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				|| /^MNEMON VIEW TOOLS/im.test(value);
 		}
 
+		/** @param {string} sessionId @param {string} text */
 		function writeDraft(sessionId, text) {
 			if (!sessionId) return;
 			const value = isPluginDraft(text) ? "" : (text || "");
@@ -3545,12 +3618,14 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			try { sessionStorage.setItem(DRAFT_KEY + sessionId, value); } catch { /* ignore */ }
 		}
 
+		/** @param {string} sessionId @returns {string} */
 		function peekDraft(sessionId) {
 			if (!sessionId) return "";
 			if (pendingComposer.sessionId === sessionId && pendingComposer.text) return pendingComposer.text;
 			try { return sessionStorage.getItem(DRAFT_KEY + sessionId) || ""; } catch { return ""; }
 		}
 
+		/** @param {string} sessionId */
 		function clearStoredDraft(sessionId) {
 			if (!sessionId) return;
 			if (pendingComposer.sessionId === sessionId) pendingComposer = { sessionId: "", text: "", at: 0 };
@@ -3558,6 +3633,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			try { sessionStorage.removeItem(ARM_KEY + sessionId); } catch { /* ignore */ }
 		}
 
+		/** @param {string} sessionId @param {string} text */
 		function armComposerFill(sessionId, text) {
 			if (!sessionId || !text || isPluginDraft(text)) return;
 			const at = Date.now();
@@ -3566,6 +3642,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			try { sessionStorage.setItem(ARM_KEY + sessionId, String(at)); } catch { /* ignore */ }
 		}
 
+		/** @param {string} sessionId @returns {string} */
 		function takeArmedFill(sessionId) {
 			if (!sessionId) return "";
 			let text = "";
@@ -3586,32 +3663,35 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return text;
 		}
 
+		/** @returns {{input?:{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown,shell?:(sessionId:string)=>unknown,for?:(context:unknown)=>unknown}}|null|undefined} */
 		function conversationFace() {
-			if (rewindConversation) return rewindConversation;
+			if (rewindConversation) return /** @type {{input?:{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown,shell?:(sessionId:string)=>unknown,for?:(context:unknown)=>unknown}}} */ (rewindConversation);
 			const host = rewindHost;
-			if (host?.conversation) return host.conversation;
+			if (host?.conversation) return /** @type {{input?:{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown,shell?:(sessionId:string)=>unknown,for?:(context:unknown)=>unknown}}} */ (host.conversation);
 			if (typeof host?.get === "function") {
-				try { return host.get("conversation"); } catch { return undefined; }
+				try { return /** @type {{input?:{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown,shell?:(sessionId:string)=>unknown,for?:(context:unknown)=>unknown}}|undefined} */ (host.get("conversation")); } catch { return undefined; }
 			}
 			return undefined;
 		}
 
+		/** @param {string} sessionId @returns {{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown,submit?:(...args:unknown[])=>unknown,actions?:{submit?:(...args:unknown[])=>unknown},shell?:(sessionId:string)=>unknown,for?:(context:unknown)=>unknown}|null} */
 		function conversationInput(sessionId) {
 			try {
 				const input = conversationFace()?.input;
 				if (!input || !sessionId) return null;
 				if (typeof input.shell === "function") {
-					try { return input.shell(sessionId); } catch { /* session not retained yet */ }
+					try { return /** @type {NonNullable<ReturnType<typeof conversationInput>>} */ (input.shell(sessionId)); } catch { /* session not retained yet */ }
 				}
 				const sessions = rewindHost?.sessions || rewindSessions;
 				const actx = typeof sessions?.scope === "function" ? sessions.scope(sessionId) : undefined;
-				if (typeof input.for === "function" && actx) return input.for(actx);
+				if (typeof input.for === "function" && actx) return /** @type {NonNullable<ReturnType<typeof conversationInput>>} */ (input.for(actx));
 				return null;
 			} catch {
 				return null;
 			}
 		}
 
+		/** @param {string} sessionId @param {{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown}|null|undefined} inputActions */
 		function liveDraft(sessionId, inputActions) {
 			try {
 				const fromActions = inputActions?.state?.getSnapshot?.()?.draft;
@@ -3624,6 +3704,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return "";
 		}
 
+		/** @param {string} sessionId @param {string} text */
 		function hostSetDraft(sessionId, text) {
 			if (!sessionId) return false;
 			try {
@@ -3636,17 +3717,19 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return false;
 		}
 
+		/** @param {{setDraft?:(text:string)=>unknown}|null|undefined} inputActions @param {string} text */
 		function fillComposer(inputActions, text) {
 			if (inputActions && typeof inputActions.setDraft === "function") {
 				try { inputActions.setDraft(text || ""); } catch { /* ignore */ }
 			}
 		}
 
+		/** @param {string} sessionId @param {string} text @param {{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown}|null|undefined} [inputActions] @returns {()=>void} */
 		function scheduleComposerFill(sessionId, text, inputActions) {
 			if (!sessionId || !text || isPluginDraft(text)) return () => {};
 			let stopped = false;
 			let filled = false;
-			const timers = [];
+			const timers = /** @type {number[]} */ ([]);
 			const tryFill = () => {
 				if (stopped) return;
 				const current = liveDraft(sessionId, inputActions);
@@ -3673,11 +3756,12 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			};
 		}
 
+		/** @param {string} sessionId @param {{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown}|null|undefined} inputActions @returns {()=>void} */
 		function scheduleEchoClear(sessionId, inputActions) {
 			if (!sessionId) return () => {};
 			let last = "";
 			let stopped = false;
-			const timers = [];
+			const timers = /** @type {number[]} */ ([]);
 			const tryClear = () => {
 				if (stopped || !last) return;
 				const current = String(liveDraft(sessionId, inputActions) || "").trim();
@@ -3704,6 +3788,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			};
 		}
 
+		/** @param {typeof rewindSessions} sessions @param {string} sessionId */
 		async function dropInheritedQueue(sessions, sessionId) {
 			if (!sessions || !sessionId) return;
 			const drop = async () => {
@@ -3714,7 +3799,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					for (const item of queue) {
 						const id = item?.id || item?.itemId;
 						if (!id) continue;
-						try { await face.updateQueue?.(id, { kind: "remove" }); } catch { /* ignore */ }
+						try { await (/** @type {NonNullable<typeof face>} */ (face)).updateQueue?.(id, { kind: "remove" }); } catch { /* ignore */ }
 					}
 				} catch { /* ignore */ }
 			};
@@ -3722,6 +3807,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			window.setTimeout(() => { drop(); }, 80);
 		}
 
+		/** @param {typeof rewindSessions} sessions @param {string} sessionId */
 		async function openRewoundSession(sessions, sessionId) {
 			if (!sessionId) return;
 			const workspace = rewindWorkspace;
@@ -3752,13 +3838,13 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				}
 				await waitMs(120);
 			}
-			throw new Error((lastError && lastError.message) || "回退后的会话没有打开");
+			throw new Error(/** @type {string} */ ((lastError && /** @type {{message?:string}} */ (lastError).message) || "回退后的会话没有打开"));
 		}
 
 		class RewindSafe extends Component {
-			constructor(p) { super(p); this.state = { failed: false }; }
+			constructor(/** @type {object} */ p) { super(p); this.state = { failed: false }; }
 			static getDerivedStateFromError() { return { failed: true }; }
-			componentDidCatch(error) { try { console.error("[dsh-kernel] rewind slot:", error); } catch { /* ignore */ } }
+			componentDidCatch(/** @type {unknown} */ error) { try { console.error("[dsh-kernel] rewind slot:", error); } catch { /* ignore */ } }
 			render() {
 				if (this.state.failed) return h(RewindFallback, this.props);
 				return h(RewindButton, this.props);
@@ -3766,16 +3852,16 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 		}
 
 		class ContinueSafe extends Component {
-			constructor(p) { super(p); this.state = { failed: false }; }
+			constructor(/** @type {object} */ p) { super(p); this.state = { failed: false }; }
 			static getDerivedStateFromError() { return { failed: true }; }
-			componentDidCatch(error) { try { console.error("[dsh-kernel] continue slot:", error); } catch { /* ignore */ } }
+			componentDidCatch(/** @type {unknown} */ error) { try { console.error("[dsh-kernel] continue slot:", error); } catch { /* ignore */ } }
 			render() {
 				if (this.state.failed) {
 					return h("button", {
 						type: "button",
 						className: "dshp-continue",
 						title: rewindText(translate, "continue.label", "继续"),
-						onMouseDown: (e) => e.preventDefault(),
+						onMouseDown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
 						onClick: async () => {
 							const sessionId = currentSessionId(rewindSessions);
 							if (!sessionId) return;
@@ -3787,7 +3873,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 								});
 								if (!data || !data.ok) throw new Error((data && data.error) || "continue");
 							} catch (e) {
-								window.alert(rewindText(translate, "continue.fail", "继续失败: {error}").replace("{error}", String((e && e.message) || e)));
+							window.alert(rewindText(translate, "continue.fail", "继续失败: {error}").replace("{error}", String((e && /** @type {{message?:string}} */ (e).message) || e)));
 							}
 						},
 					}, rewindText(translate, "continue.label", "继续"));
@@ -3796,13 +3882,13 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			}
 		}
 
-		function ContinueButton(props) {
+		function ContinueButton(/** @type {{t?:(key:string)=>string,sessionId?:string}} */ props) {
 			const t = props.t || translate;
 			const sessions = rewindSessions;
 			const sessionId = props.sessionId || currentSessionId(sessions);
 			const [busy, setBusy] = useState(false);
 			const [notice, setNotice] = useState("");
-			const [info, setInfo] = useState(null);
+				const [info, setInfo] = useState(/** @type {{canContinue?:boolean,continueMax?:number,continueUsed?:number,reason?:string}|null} */ (null));
 
 			useEffect(() => {
 				if (!sessionId) {
@@ -3836,9 +3922,9 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 						body: JSON.stringify({ sessionId }),
 					});
 					if (!data || !data.ok) throw new Error((data && data.error) || "continue");
-					setInfo((prev) => prev ? { ...prev, ...data, canContinue: false, continueUsed: data.used } : data);
+					setInfo((/** @type {typeof info} */ prev) => prev ? { ...prev, ...data, canContinue: false, continueUsed: data.used } : data);
 				} catch (e) {
-					setNotice(rewindText(t, "continue.fail", "继续失败: {error}").replace("{error}", String((e && e.message) || e)));
+					setNotice(rewindText(t, "continue.fail", "继续失败: {error}").replace("{error}", String((e && /** @type {{message?:string}} */ (e).message) || e)));
 				} finally {
 					setBusy(false);
 				}
@@ -3859,8 +3945,8 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				title,
 				"aria-label": rewindText(t, "continue.aria", "异常停止后继续"),
 				disabled: busy || !sessionId || !canContinue,
-				onMouseDown: (e) => e.preventDefault(),
-				onClick: (e) => {
+				onMouseDown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
+				onClick: (/** @type {MouseEvent} */ e) => {
 					e.preventDefault();
 					e.stopPropagation();
 					runContinue();
@@ -3873,6 +3959,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			);
 		}
 
+		/** @param {(key:string)=>string} t @param {{left:number,top:number}|null} menuPos @param {(node:HTMLElement|null)=>void} menuRef @param {(mode:string)=>void} runRewind */
 		function rewindMenuNode(t, menuPos, menuRef, runRewind) {
 			const menu = h("div", {
 				className: "dshp-rewind-menu",
@@ -3883,8 +3970,8 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				h("button", {
 					type: "button",
 					className: "dshp-rewind-item",
-					onMouseDown: (e) => { e.preventDefault(); e.stopPropagation(); },
-					onClick: (e) => { e.preventDefault(); e.stopPropagation(); runRewind("once"); },
+					onMouseDown: (/** @type {MouseEvent} */ e) => { e.preventDefault(); e.stopPropagation(); },
+					onClick: (/** @type {MouseEvent} */ e) => { e.preventDefault(); e.stopPropagation(); runRewind("once"); },
 				},
 					h("b", null, rewindText(t, "rewind.once", "回退一次")),
 					h("span", null, rewindText(t, "rewind.once.hint", "把这一轮发出去的那句放回输入框，并清掉这一轮")),
@@ -3892,15 +3979,15 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				h("button", {
 					type: "button",
 					className: "dshp-rewind-item",
-					onMouseDown: (e) => { e.preventDefault(); e.stopPropagation(); },
-					onClick: (e) => { e.preventDefault(); e.stopPropagation(); runRewind("round"); },
+					onMouseDown: (/** @type {MouseEvent} */ e) => { e.preventDefault(); e.stopPropagation(); },
+					onClick: (/** @type {MouseEvent} */ e) => { e.preventDefault(); e.stopPropagation(); runRewind("round"); },
 				},
 					h("b", null, rewindText(t, "rewind.round", "回退上一轮")),
 					h("span", null, rewindText(t, "rewind.round.hint", "把这一轮发出去的那句放回输入框；子代理也只撤这一轮")),
 				),
 			);
 			try {
-				const rd = require("react-dom");
+				const rd = require(/** @type {string} */ ("react-dom"));
 				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined") {
 					return rd.createPortal(menu, document.body);
 				}
@@ -3909,14 +3996,14 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 		}
 
 		class RewindFallback extends Component {
-			constructor(p) {
+			constructor(/** @type {{sessionId?:string,t?:(key:string)=>string}} */ p) {
 				super(p);
 				this.state = { menu: false, busy: false, notice: "", menuPos: null };
 				this.wrap = null;
 				this.menuEl = null;
-				this.onDoc = (event) => {
-					if (this.wrap && this.wrap.contains(event.target)) return;
-					if (this.menuEl && this.menuEl.contains(event.target)) return;
+				this.onDoc = (/** @type {MouseEvent} */ event) => {
+					if (this.wrap && this.wrap.contains(/** @type {Node|null} */ (event.target))) return;
+					if (this.menuEl && this.menuEl.contains(/** @type {Node|null} */ (event.target))) return;
 					this.setState({ menu: false });
 				};
 			}
@@ -3926,7 +4013,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			componentWillUnmount() {
 				document.removeEventListener("mousedown", this.onDoc);
 			}
-			run(mode) {
+			run(/** @type {string} */ mode) {
 				const sessionId = this.props.sessionId || currentSessionId(rewindSessions);
 				if (!sessionId || this.state.busy) return;
 				this.setState({ busy: true, menu: false, notice: "" });
@@ -3945,9 +4032,9 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					scheduleComposerFill(data.sessionId, text);
 					this.setState({ busy: false });
 				}).catch((e) => {
-					this.setState({
+							this.setState({
 						busy: false,
-						notice: "回退失败: " + String((e && e.message) || e),
+								notice: "回退失败: " + String((e && /** @type {{message?:string}} */ (e).message) || e),
 					});
 				});
 			}
@@ -3963,21 +4050,21 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				const sessionId = this.props.sessionId || currentSessionId(rewindSessions);
 				const t = this.props.t || translate;
 				const label = this.state.busy ? "回退中…" : (this.state.notice ? this.state.notice.slice(0, 18) : "回退");
-				return h("div", { className: "dshp-rewind-wrap", ref: (node) => { this.wrap = node; } },
+				return h("div", { className: "dshp-rewind-wrap", ref: (/** @type {HTMLElement|null} */ node) => { this.wrap = node; } },
 					h("style", null, REWIND_CSS),
 					h("button", {
 						type: "button",
 						className: "dshp-rewind",
 						disabled: this.state.busy || !sessionId,
-						onMouseDown: (e) => e.preventDefault(),
-						onClick: (e) => { e.preventDefault(); this.openMenu(); },
+						onMouseDown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
+						onClick: (/** @type {MouseEvent} */ e) => { e.preventDefault(); this.openMenu(); },
 					}, label),
-					this.state.menu ? rewindMenuNode(t, this.state.menuPos, (node) => { this.menuEl = node; }, (mode) => this.run(mode)) : null,
+				this.state.menu ? rewindMenuNode(t, this.state.menuPos, (/** @type {HTMLElement|null} */ node) => { this.menuEl = node; }, (/** @type {string} */ mode) => this.run(mode)) : null,
 				);
 			}
 		}
 
-		function RewindButton(props) {
+		function RewindButton(/** @type {{t?:(key:string)=>string,sessionId?:string,inputActions?:{state?:{getSnapshot?:()=>{draft?:unknown}},setDraft?:(text:string)=>unknown}}} */ props) {
 			const t = props.t || translate;
 			const sessions = rewindSessions;
 			const inputActions = props.inputActions;
@@ -4002,7 +4089,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 
 			useEffect(() => {
 				if (!menu) return;
-				const onDoc = (event) => {
+					const onDoc = (/** @type {MouseEvent} */ event) => {
 					if (wrapRef.current && wrapRef.current.contains(event.target)) return;
 					if (menuRef.current && menuRef.current.contains(event.target)) return;
 					setMenu(false);
@@ -4011,7 +4098,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				return () => document.removeEventListener("mousedown", onDoc);
 			}, [menu]);
 
-			const runRewind = async (mode) => {
+			const runRewind = async (/** @type {string} */ mode) => {
 				if (!sessionId || busy) return;
 				setBusy(true);
 				setMenu(false);
@@ -4031,14 +4118,14 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					await openRewoundSession(sessions, data.sessionId);
 					scheduleComposerFill(data.sessionId, text);
 				} catch (e) {
-					const message = rewindText(t, "rewind.fail", "回退失败: {error}").replace("{error}", String((e && e.message) || e));
+					const message = rewindText(t, "rewind.fail", "回退失败: {error}").replace("{error}", String((e && /** @type {{message?:string}} */ (e).message) || e));
 					setNotice(message);
 				} finally {
 					setBusy(false);
 				}
 			};
 
-			const onClick = (event) => {
+			const onClick = (/** @type {MouseEvent} */ event) => {
 				event?.preventDefault?.();
 				event?.stopPropagation?.();
 				if (!sessionId || busy) return;
@@ -4073,7 +4160,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					"aria-label": rewindText(t, "rewind.aria", "回退"),
 					"aria-expanded": menu ? "true" : "false",
 					disabled: busy || !sessionId,
-					onMouseDown: (e) => e.preventDefault(),
+					onMouseDown: (/** @type {MouseEvent} */ e) => e.preventDefault(),
 					onClick,
 				},
 					h("svg", { viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": true },
@@ -4088,6 +4175,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			);
 		}
 
+		/** @param {{sessions?:typeof rewindSessions}} ctx */
 		function installRewindWatch(ctx) {
 			const sessions = ctx.sessions;
 			if (!sessions) return () => {};
@@ -4112,16 +4200,86 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 		}
 
 		/* __DSH_KERNEL_DRILL_BEGIN__ */
+		/** @typedef {{open?: boolean, tab?: string, [key: string]: unknown}} RtUiState */
+		/** @typedef {{op?: string, [key: string]: unknown}} RtApiRequest */
+		/** @typedef {{port: number, state?: string, proto?: string, service?: string, product?: string, version?: string, url?: string, title?: string, evidence?: string, provenance?: string}} RtPort */
+		/** @typedef {{vendor?: string, product?: string, version?: string, category?: string, evidence?: string, provenance?: string}} RtFingerprint */
+		/** @typedef {{attr?: string, value?: string, tool?: string, collected_at?: string, provenance?: string}} RtObservation */
+		/** @typedef {{id: string, ip?: string, scope?: string, state?: string, ports?: RtPort[], fingerprints?: RtFingerprint[], observations?: RtObservation[], priority?: string, potential?: string, test_status?: string, blocked_count?: number, discovered_at?: string, last_seen?: string, first_seen?: string, test_notes?: string, test_updated_at?: string, test_updated_by?: string, assess_reason?: string, test_surface?: string, names?: Array<{name: string}>, segment_cidr?: string, passive?: number, active?: number, assessed_at?: string, url?: string, title?: string, port_id?: string, service?: string, product?: string, version?: string, port?: number, host?: string, domain?: string, count?: number, assets?: RtAsset[], org?: string, registrable_domain?: string, primary_name?: string, open_ports?: number}} RtAsset */
+		/** @typedef {{id: string, ip: string, segment: string, state: string, names: string[]}} RtDomainAsset */
+		/** @typedef {{domain: string, count: number, assets: RtDomainAsset[]}} RtDomainGroup */
+		/** @typedef {{role: string, title?: string, content?: string, updated_at?: string}} RtRole */
+		/** @typedef {{name:string, description?:string, whenToUse?:string, library?:string, fromPlugin?:boolean, availability?:string, problems?:string[], source?:string, provider?:string, dir?:string, modelInvocable?:boolean, issues?:Array<RtSkillIssue>, needs_user?:string[], path?:string, content?:string}} RtSkillRow */
+		/** @typedef {{kind?:string, detail?:string, tools?:string[], other_root?:string}} RtSkillIssue */
+		/** @typedef {{id:string|number, label?:string, method?:string, status?:string|number|null, captured_at?:string, created_at?:string, request?:string, response?:string, note?:string}} RtHttpEvidence */
+		/** @typedef {{engagement?:string|number|null, refreshKey?:number}} RtFindingsProps */
+		/** @typedef {RtFindingsProps & {onDone?:()=>void}} RtImportProps */
+		/** @typedef {{always?:boolean,open?:boolean,tone?:string,onToggle?:(event:RtEvent)=>void,title?:unknown,count?:unknown,sub?:unknown,right?:unknown,children?:unknown}} RtSectionProps */
+		/** @typedef {{text?:unknown,label?:string}} RtClipProps */
+		/** @typedef {{embedded?:boolean}} RtPanelProps */
+		/** @typedef {{concurrency?:{max?:number,limit?:number,used?:number,source?:string},onSaved?:()=>void}} RtConcurrencyProps */
+		/** @typedef {{wide?:boolean}} RtWideProps */
+		/** @typedef {{x:number,y:number,w:number,h:number}} RtDockGeom */
+		/** @typedef {{id:string,name?:string}} RtEngagement */
+		/** @typedef {PointerEvent & {target:(EventTarget & {closest?:(selectors:string)=>Element|null})|null}} RtPanelPointerEvent */
+		/** @typedef {{id:string|number,name:string,kind:string,description?:string}} RtAttackFile */
+		/** @typedef {{folder:string,files:RtAttackFile[],count:number}} RtAttackFolder */
+		/** @typedef {{id:string|number,title?:string,kind?:string,cve?:string,component?:string,verified?:number,source?:string,hit_count?:number,category?:string,versions?:string,language?:string,tags?:string,created_at?:string,engagement_name?:string,engagement_id?:string|number,asset_target?:string,found_by_agent?:string,source_url?:string}} RtPocEntry */
+		/** @typedef {{code:string,n?:number,hint?:string,verified?:number}} RtPocCategory */
+		/** @typedef {{path?:string,name?:string,severity?:string,category?:string}} RtPocTemplateEntry */
+		/** @typedef {{dir?:string|null,total:number,matched?:number,offset?:number,items?:RtPocTemplateEntry[],byCategory?:RtPocCategory[]}} RtPocTemplates */
+		/** @typedef {{total?:number,verified?:number,reused?:number,uncategorized?:number,byCategory?:RtPocCategory[],byEngagement?:Array<{engagement:string,n:number}>}} RtPocStats */
+		/** @typedef {{platform?:string,toolkitDir?:string,nucleiTemplatesDir?:string,binDirs?:string[],tools?:Record<string,string>,env?:Record<string,string>,notes?:string}} RtPlatformConfig */
+		/** @typedef {{platform:string,toolkitDir:string,nucleiTemplatesDir:string,binDirsText:string,tools:Record<string,string>,env:Record<string,string>,notes:string}} RtEnvDraft */
+		/** @typedef {{id:string,label?:string,path?:string,source?:string,names?:string[]}} RtEnvTool */
+		/** @typedef {{id:string|number,target?:string,asset_ip?:string,self_created?:boolean,capped?:boolean,capped_reason?:string,service?:string,shot_count?:number,recorded_at?:string,evidence?:string}} RtScoreHitUi */
+		/** @typedef {{id:string|number,name:string,category?:string,points:number,description?:string,enabled:boolean,builtin?:boolean,src?:string,cap:number,rule?:unknown,tier?:string,hits:RtScoreHitUi[],counted:number,capped:number,scope_label?:string,cap_used:number|null,earned:number,self_created?:number,service_summary?:string,shots?:RtShot[],shot_total?:number}} RtScorePoint */
+		/** @typedef {{key:string,name?:string,capSum:number,points:number,counted:number,tiers:RtScorePoint[]}} RtScoreGroup */
+		/** @typedef {RtAsset & {vulns?:number,webshells?:number,tunnels?:number}} RtTestAsset */
+		/** @typedef {{id:string|number,shell_type?:string,status?:string,url?:string,privilege?:string,pass_key?:string,asset_ip?:string,secret_ref?:string,last_check?:string,latency_ms?:number|null,check_note?:string,note?:string}} RtSessionShell */
+		/** @typedef {{id:string|number,kind?:string,status?:string,legit?:boolean,listen?:string,entry?:string,entry_kind?:string,entry_kind_label?:string,reach?:string,command?:string,asset_ip?:string,check_note?:string,last_check?:string,latency_ms?:number|null,note?:string}} RtSessionTunnel */
+		/** @typedef {{id:string|number,title:string,status:string,role:string,open_children?:number,event_count?:number,updated_at?:string,assigned_session_id?:string|number,blocker?:string,result_summary?:string}} RtCoordTask */
+		/** @typedef {{id:string|number,event_type:string,created_at?:string,from_status?:string,to_status?:string,actor?:string,session_id?:string|number,details?:string}} RtCoordEvent */
+		/** @typedef {{id:string|number,title?:string,kind:string,source_table?:string,sha256?:string,external_ref?:string,captured_at?:string,created_at?:string,bytes?:number,asset_id?:string|number,vuln_id?:string|number,scan_run_id?:string|number,content?:unknown}} RtEvidence */
+		/** @typedef {{loading:boolean, error:string|null, total:number, items:RtVulnerability[], stats?:unknown}} RtFindingsState */
+		/** @typedef {{vuln_id?:string|number|null,kind?:string,name?:string,description?:string,path?:string}} RtFindingFile */
+		/** @typedef {{target?:string,files?:RtFindingFile[]}} RtFindingFileGroup */
+		/** @typedef {{id:string|number,host:string,username?:string,secret_type?:string,privilege?:string,secret_plain?:boolean,secret_value?:string,secret_error?:string,source?:string,tool?:string,secret_ref?:string,found_by_agent?:string,found_at?:string,note?:string}} RtCredential */
+		/** @typedef {{id:string|number,host?:string,username?:string,method?:string,privilege?:string,session_ref?:string}} RtAccessSession */
+		/** @typedef {{id:string|number,target?:string,asset_ip?:string,vuln_title?:string,vuln_cve?:string,nth_of_point:number,points?:number,recorded_at?:string,recorded_by?:string,evidence?:string,counted?:boolean,capped_reason?:string,point_name?:string,capped?:boolean,action?:{title?:string},action_inferred?:boolean}} RtScoreHit */
+		/** @typedef {{id:string|number,ip:string,scope?:string,segment_cidr?:string,open_ports?:number,vulns?:number,priority?:string,points?:number,hits?:number}} RtScoreAsset */
+		/** @typedef {{id:string|number,kind?:string,listen?:string,status?:string,reach?:string}} RtTunnel */
+		/** @typedef {{code:string,name:string,color:string,points:number,cumulative:number,goal:string,assets:RtScoreAsset[],items:RtScoreHit[],tunnels:RtTunnel[],tunnels_self_only?:unknown[],assetCount:number,hits:number,subtitle?:string,transition?:string,ordinal?:number}} RtScoreStage */
+		/** @typedef {{id:string|number,counted?:boolean,points:number,stage_code?:string}} RtScoreReportItem */
+		/** @typedef {{code:string,name:string,color:string,ordinal:number,points:number,cumulative:number,items:RtScoreReportItem[]}} RtScoreStageGroup */
+		/** @typedef {{id:string|number,method?:string,status?:string|number|null,url?:string,request?:string,response?:string,source?:string}} RtReportRequest */
+		/** @typedef {{id:string|number,title?:string,agent?:string,stage_code?:string,inferred?:boolean,recorded_at?:string,detail?:string,tool?:string,result?:string,evidence_ref?:string}} RtReportStep */
+		/** @typedef {{id:string|number,host?:string,username?:string,secret_type?:string,privilege?:string,source?:string,tool?:string}} RtReportCredential */
+		/** @typedef {{id:string|number,kind?:string,listen?:string,entry?:string,reach?:string,entry_kind?:string,legit?:boolean,status?:string,command?:string}} RtReportTunnel */
+		/** @typedef {{id:string|number,shell_type?:string,url?:string,pass_key?:string,privilege?:string,status?:string}} RtReportWebshell */
+		/** @typedef {{id:string|number,seq?:number,point_name?:string,points?:number,nth_of_point:number,target?:string,asset_ip?:string,gained?:string,how?:string,vuln?:{cve?:string,title?:string},evidence?:string,recorded_at?:string,recorded_by?:string,shots?:RtShot[],shot_total?:number,incomplete?:boolean,steps?:RtReportStep[],credentials?:RtReportCredential[],tunnels?:RtReportTunnel[],webshells?:RtReportWebshell[],gaps?:string[],requests?:RtReportRequest[],note?:string}} RtReportItem */
+		/** @typedef {{code:string,name:string,color:string,ordinal:number,points:number,cumulative:number,items:RtReportItem[]}} RtReportStage */
+		/** @typedef {{ok?: boolean, error?: string, message?: string, base64?: string, mime?: string, total?: number, asset?: RtAsset, items?: RtAsset[], stages?: RtReportStage[], errors?: string[], tasks?: Array<{id: string|number}>, events?: unknown[], engagements?: RtEngagement[], current?: string, engagement?: {id?: string}, config?: RtPlatformConfig & {path?:string}, webshells?: Array<{status?: string}>, tunnels?: Array<{status?: string}>, stats?: {probes?: number, open?: number, ms?: number}, persisted?: {ports?: number}, roles?: RtRole[], builtin?: boolean, reset?: string[], recent?: RtAsset[], days?: Array<{day: string, assets: number, internal: number, external: number}>, dayTotal?: number, span?: {total?: number, first?: string, last?: string}, [key: string]: unknown}} RtApiResponse */
+		/** @typedef {{id: string, kind: string, label?: string, note?: string, target?: string, captured_at?: string}} RtShot */
+		/** @typedef {{count?:number, at?:string|null}} RtUnreadEntry */
+		/** @typedef {[string, Array<[string, string]>]} RtTabGroup */
+		/** @typedef {{cidr: string, scope?: string, assets: number, live?: number, org?: string}} RtAssetSegment */
+		/** @typedef {{segments?: RtAssetSegment[], tests?: Record<string, number>, stats?: Record<string, number>}} RtAssetSnapshot */
+		/** @typedef {{loading: boolean, error: string | null, total: number, items: RtAsset[]}} RtAssetState */
+		/** @typedef {{id: string | number, severity: string, status: string, target?: string, asset_ip?: string, segment_cidr?: string, gained?: string, confidence?: number | null, source?: string, found_by_agent?: string, found_at?: string, evidence?: string, [key: string]: unknown}} RtVulnerability */
+		/** @template T @typedef {[T, (next: T | ((current: T) => T)) => void]} RtStateTuple */
+		/** @typedef {{key?: string, preventDefault: () => void, stopPropagation: () => void, target: {value: string, checked: boolean}, currentTarget?: {value: string, checked: boolean}}} RtEvent */
+		/** @typedef {{children?:unknown}} RtBoundaryProps */
+		/** @typedef {(id:string)=>any} RtModuleRequire */
+		/** @typedef {{load:(options:{id:string,factory:(require:RtModuleRequire)=>unknown})=>unknown}} RtModuleLoader */
+		/** @typedef {{effect:(effect:()=>void|(()=>void))=>unknown,slots:{inject:(name:string, factory:()=>unknown)=>unknown,register:(spec:{name:string,id:string,order:number,label?:string},render:(props:RtWideProps)=>unknown)=>unknown}}} RtHostContext */
 		// 内嵌演练台（源码在 lib/redteam，已并进本插件）
 		const __dshPurgeDrill = (() => {
 			var module = { exports: {} };
 			var exports = module.exports;
 
-    var module = { exports: {} }
-    var exports = module.exports
-    Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' })
 
-    const React = require('react')
+    const React = require(/** @type {string} */ ('react'))
     const h = React.createElement
 
     /*
@@ -4714,14 +4872,17 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
     /* 扫描类按规模走，不设固定上限：网段一大 5 分钟根本不够，
        前端 abort 掉只会让人看着"超时"却不知道服务端还在扫。 */
     const SCAN_OPS = new Set(['probeTargets', 'scan'])
+    /** @param {RtApiRequest} req */
     const apiTimeoutMs = (req) => {
       const op = String(req && req.op)
       if (SCAN_OPS.has(op)) return 3 * 60 * 60 * 1000
       return SLOW_OPS.has(op) ? 300000 : 30000
     }
+    /** @param {RtApiRequest} req @returns {Promise<RtApiResponse>} */
     const api = (req) => {
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null
       const timer = ctrl ? setTimeout(() => { try { ctrl.abort() } catch { /* ignore */ } }, apiTimeoutMs(req)) : null
+      /** @param {RtApiResponse} v */
       const done = (v) => { if (timer) clearTimeout(timer); return v }
       return fetch('/redteam/api', {
         method: 'POST',
@@ -4754,6 +4915,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
        不依赖 window.confirm —— 部分宿主会把它替换成同步返回 undefined 的实现。 */
     const _armTimes = new Map()
     const ARM_MS = 5000
+    /** @param {string} key @param {() => void} run */
     const armOrRun = (key, run) => {
       const now = Date.now()
       const prev = _armTimes.get(key) || 0
@@ -4767,8 +4929,11 @@ if (_armTimes.size > 64) {
       return true
     }
 
+    /** @type {RtUiState} */
     let ui = { open: true, tab: 'assets' }
+    /** @type {Set<(snapshot: RtUiState) => void>} */
     const subs = new Set()
+    /** @param {Partial<RtUiState>} patch */
     const setUI = (patch) => {
       ui = Object.assign({}, ui, patch)
       const snap = Object.assign({}, ui)
@@ -4782,6 +4947,7 @@ if (_armTimes.size > 64) {
     const useUI = () => {
       const [st, setSt] = React.useState(() => Object.assign({}, ui))
       React.useEffect(() => {
+        /** @param {RtUiState} snap */
         const f = (snap) => setSt(Object.assign({}, snap || ui))
         subs.add(f)
         setSt(Object.assign({}, ui))
@@ -4791,6 +4957,7 @@ if (_armTimes.size > 64) {
     }
 
     /* 知识库归类（与 core.js 的 POC_CATEGORIES 一致；面板按它分组） */
+    /** @type {Partial<Record<string, string>>} */
     const POC_CAT_NAME = {
       rce: '远程命令执行', deserialization: '反序列化', 'file-upload': '文件上传 getshell',
       sqli: 'SQL 注入', unauthorized: '未授权访问', 'auth-bypass': '认证绕过 / 越权',
@@ -4800,13 +4967,17 @@ if (_armTimes.size > 64) {
     }
     const POC_CAT_ORDER = Object.keys(POC_CAT_NAME)
     /* 角色 code → 中文（报告/知识库都要标"谁发现的"） */
+    /** @type {Partial<Record<string, string>>} */
     const ROLE_LABEL = {
       plan: '主会话（指挥）', recon: '信息收集', assess: '资产梳理',
       'vuln-scan': '漏洞发现', exploit: '漏洞利用', internal: '内网渗透',
     }
 
+    /** @param {unknown} s */
     const fmt = (s) => (s ? String(s).replace('T', ' ').slice(0, 16) : '—')
+    /** @type {Map<string, string | null>} */
     const shotCache = new Map()
+    /** @type {Map<string, Promise<void>>} */
     const shotLoading = new Map()
     /* 第 4 轮 P2：读取失败单独记，不再把空串当成功缓存，导致图永远刷不出来。 */
     const shotFailed = new Set()
@@ -4816,7 +4987,9 @@ if (_armTimes.size > 64) {
         try { f(snap) } catch { /* ignore subscriber errors */ }
       }
     }
+    /** @param {string} eng @param {string} id */
     const shotSrc = (eng, id) => (shotCache.has(eng + ':' + id) ? shotCache.get(eng + ':' + id) : null)
+    /** @param {string} eng @param {string} id */
     const loadShot = (eng, id) => {
       const key = eng + ':' + id
       if (shotCache.has(key) || shotLoading.has(key)) return
@@ -4841,7 +5014,9 @@ if (_armTimes.size > 64) {
       })
       shotLoading.set(key, p)
     }
+    /** @type {Record<string, string>} */
     const SHOT_KIND = { screenshot: '现场截图', card: '记录生成的证据摘录' }
+    /** @param {{eng: string, shot: RtShot, height?: number}} props */
     const ShotImage = ({ eng, shot, height }) => {
       const [zoom, setZoom] = React.useState(false)
       const key = eng + ':' + shot.id
@@ -4878,6 +5053,7 @@ if (_armTimes.size > 64) {
                 + '　·　点击任意处关闭'))
           : null)
     }
+    /** @param {{eng: string, shots?: RtShot[], total?: number, title?: string}} props */
     const ShotStrip = ({ eng, shots, total, title }) => {
       const list = shots || []
       if (list.length === 0) return null
@@ -4889,10 +5065,12 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-shot-row' }, list.map((sh) => h(ShotImage, { key: 'sh' + sh.id, eng: eng, shot: sh }))))
     }
     /** 发现时间在列表里只留「月-日 时:分」：整行宽度紧张，完整时间进悬浮提示 */
+    /** @param {unknown} s */
     const fmtShort = (s) => {
       const t = String(s || '').replace('T', ' ')
       return t.length >= 16 ? t.slice(5, 16) : (t || '—')
     }
+    /** @param {unknown} p */
     const provLabel = (p) => (p === 'passive' ? '被动' : p === 'active' ? '主动' : '未知')
 
     /**
@@ -4908,12 +5086,14 @@ if (_armTimes.size > 64) {
      * @param options - `{ label?, expanded? }`：label 进 aria-label，expanded 进 aria-expanded。
      * @returns props 片段：role / tabIndex / onClick / onKeyDown / aria-*
      */
+    /** @param {(event?: RtEvent) => void} onActivate @param {{label?: string, expanded?: boolean}} [options] */
     const clickable = (onActivate, options = {}) => {
+      /** @type {Record<string, unknown>} */
       const props = {
         role: 'button',
         tabIndex: 0,
         onClick: onActivate,
-        onKeyDown: (e) => {
+        onKeyDown: (/** @type {RtEvent} */ e) => {
           /* Enter 与 Space 是按钮的标准激活键；Space 还要阻止页面滚动 */
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
@@ -4935,6 +5115,7 @@ if (_armTimes.size > 64) {
      * @param text - 要复制的文本。
      * @returns Promise<boolean>
      */
+    /** @param {unknown} text @returns {Promise<boolean>} */
     const copyText = async (text) => {
       const value = text === undefined || text === null ? '' : String(text)
       if (value === '') return false
@@ -4965,6 +5146,7 @@ if (_armTimes.size > 64) {
      * @param label - 成功时提示里显示的名字。
      * @param onResult - 可选回调：`(ok, message) => void`；不传时返回 Promise<boolean>。
      */
+    /** @param {unknown} text @param {string} label @param {((ok: boolean, message: string) => void) | undefined} onResult */
     const copyWithFeedback = async (text, label, onResult) => {
       const okFlag = await copyText(text)
       const message = okFlag ? '已复制：' + label : '复制失败（浏览器未授权剪贴板）—— 请手动选中文本复制'
@@ -4972,21 +5154,27 @@ if (_armTimes.size > 64) {
       return okFlag
     }
 
+    /** @param {{p?: string}} props */
     function ProvTag(props) {
       if (!props.p) return h('span', { className: 'rt-tag' }, '未知')
       return h('span', { className: 'rt-tag rt-tag-' + props.p }, provLabel(props.p))
     }
 
+    /** @type {Record<string, string>} */
+    /** @type {Partial<Record<string, string>>} */
     const TEST_LABEL = { untested: '未测试', testing: '测试中', tested: '已测试', blocked: '被封禁', abandoned: '已放弃', no_surface: '无攻击面' }
+    /** @type {Record<string, string>} */
     const PRI_LABEL = { high: '高', medium: '中', low: '低' }
 
     /** 资产易打性徽章。 */
+    /** @param {{p?: string, title?: string}} props */
     function PriTag(props) {
       if (!props.p) return h('span', { className: 'rt-tag' }, '未评')
       return h('span', { className: 'rt-pri rt-pri-' + props.p, title: props.title || '' }, PRI_LABEL[props.p] || props.p)
     }
 
     /** 资产测试状态徽章。 */
+    /** @param {{s?: string}} props */
     function TestTag(props) {
       const st = props.s || 'untested'
       return h('span', { className: 'rt-test rt-test-' + st }, TEST_LABEL[st] || st)
@@ -4997,6 +5185,7 @@ if (_armTimes.size > 64) {
      * 扫描条：TCP connect 探测，结果直接写进资产库（asset + port，provenance=active）。
      * 内外网一视同仁：扫哪里由使用者决定；只保留目标数/端口数/并发上限。
      */
+    /** @param {{engagement?: string, onDone?: () => void}} props */
     function ScanBar(props) {
       const eng = props.engagement
       const [targets, setTargets] = React.useState('127.0.0.1')
@@ -5020,19 +5209,20 @@ if (_armTimes.size > 64) {
         h('span', { style: { fontWeight: 600 } }, '主动扫描'),
         h('input', {
           className: 'rt-input', style: { flex: '1 1 140px' }, placeholder: '目标：IP / CIDR / 域名',
-          value: targets, onChange: (e) => setTargets(e.target.value),
-          onKeyDown: (e) => { if (e.key === 'Enter') run() },
+          value: targets, onChange: (/** @type {RtEvent} */ e) => setTargets(e.target.value),
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') run() },
         }),
         h('input', {
           className: 'rt-input', style: { flex: '0 1 200px' }, placeholder: '端口：80,443 或 1-1024',
-          value: ports, onChange: (e) => setPorts(e.target.value),
-          onKeyDown: (e) => { if (e.key === 'Enter') run() },
+          value: ports, onChange: (/** @type {RtEvent} */ e) => setPorts(e.target.value),
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') run() },
         }),
         h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: run }, busy ? '扫描中…' : '扫描'),
         msg ? h('span', { className: 'rt-tag' + (msg.err ? ' rt-tag-warn' : ' rt-tag-live'), title: msg.err || msg.ok }, msg.err || msg.ok) : null)
     }
 
     /* ---------------------------------------------------------- 资产测绘 */
+    /** @param {{engagement?: string, snapshot?: RtAssetSnapshot, refreshKey?: number, onRefresh?: () => void, onData?: () => void}} props */
     function AssetsTab(props) {
       const eng = props.engagement
       const snapshot = props.snapshot
@@ -5050,16 +5240,16 @@ if (_armTimes.size > 64) {
       const [scope, setScope] = React.useState('')
       const [assetState, setAssetState] = React.useState('')
       const [sort, setSort] = React.useState('priority')
-      const [showAll, setShowAll] = React.useState(null)
-      const [state, setState] = React.useState({ loading: false, error: null, total: 0, items: [] })
-      const [domains, setDomains] = React.useState(null)
-      const [web, setWeb] = React.useState(null)
+      const [showAll, setShowAll] = /** @type {RtStateTuple<string | null>} */ (React.useState(null))
+        const [state, setState] = /** @type {RtStateTuple<RtAssetState>} */ (React.useState({ loading: false, error: null, total: 0, items: [] }))
+      const [domains, setDomains] = /** @type {RtStateTuple<RtDomainGroup[] | null>} */ (React.useState(null))
+      const [web, setWeb] = /** @type {RtStateTuple<RtAsset[] | null>} */ (React.useState(null))
       /* 第 4 轮 P2：域名 / Web 两个子查询各自带序号。快速切 C 段、连点刷新时，
          先发的旧请求可能后到，把新结果覆盖成上一段的数据（列表闪一下又变回去）。 */
       const domSeq = React.useRef(0)
       const webSeq = React.useRef(0)
-      const [openId, setOpenId] = React.useState(null)
-      const [detail, setDetail] = React.useState(null)
+      const [openId, setOpenId] = /** @type {RtStateTuple<string | null>} */ (React.useState(null))
+      const [detail, setDetail] = /** @type {RtStateTuple<RtAsset | null>} */ (React.useState(null))
       /* 第 4 轮 P2：详情加载失败要能看见、能重试，不能静默停在「加载中…」。 */
       const [detailErr, setDetailErr] = React.useState(null)
       /* 左侧「外网 C 段 / 内网 C 段」两组各自折叠，状态按靶标记住 */
@@ -5070,7 +5260,7 @@ if (_armTimes.size > 64) {
       React.useEffect(() => {
         if (!eng) return
         const my = ++seq.current
-        setState((s) => Object.assign({}, s, { loading: true, error: null }))
+        setState((/** @type {RtAssetState} */ s) => Object.assign({}, s, { loading: true, error: null }))
         api({
           op: 'assets', engagement: eng, cidr: cidr || undefined, q: qApplied || undefined,
           service: service || undefined, port: port || undefined,
@@ -5083,7 +5273,7 @@ if (_armTimes.size > 64) {
             setState({ loading: false, error: (r && r.error) || '查询失败', total: 0, items: [] })
             return
           }
-          setState({ loading: false, error: null, total: r.total, items: r.items || [] })
+          setState({ loading: false, error: null, total: /** @type {number} */ (r.total), items: r.items || [] })
           /* C 段/统计可能因本轮采集新增：让外层重新拉一次快照，左侧分类立即更新 */
           if (onData) onData()
         }, (e) => {
@@ -5096,7 +5286,7 @@ if (_armTimes.size > 64) {
         const my = ++domSeq.current
         setDomains(null)
         api({ op: 'domains', engagement: eng, cidr: cidr || undefined })
-          .then((r) => { if (my === domSeq.current) setDomains((r && r.items) || []) }, () => { if (my === domSeq.current) setDomains([]) })
+          .then((r) => { if (my === domSeq.current) setDomains(/** @type {RtDomainGroup[]} */ (/** @type {unknown} */ ((r && r.items) || []))) }, () => { if (my === domSeq.current) setDomains([]) })
       }, [eng, view, cidr, refreshKey])
 
       React.useEffect(() => {
@@ -5109,15 +5299,18 @@ if (_armTimes.size > 64) {
 
 
       /* 第 4 轮 P2：详情请求单独抽出来，toggleRow 与错误页「重试」共用。 */
+      /** @param {string} id */
       const fetchDetail = (id) => {
         setDetailErr(null)
         api({ op: 'asset', engagement: eng, id: id }).then((r) => {
           if (!r || r.ok === false || !r.asset) { setDetailErr((r && r.error) || '详情加载失败'); return }
           /* 只在「仍是当前展开行」时落地，过期响应丢弃，避免详情串行。 */
-          setOpenId((cur) => { if (cur === id) setDetail(r.asset); return cur })
+          setOpenId((/** @type {string | null} */ cur) => { if (cur === id) setDetail(/** @type {RtAsset} */ (r.asset)); return cur })
         }, (e) => setDetailErr(String((e && e.message) || e)))
       }
+      /** @param {string} id */
       const retryDetail = (id) => { setDetail(null); fetchDetail(id) }
+      /** @param {string} id */
       const toggleRow = (id) => {
         if (openId === id) { setOpenId(null); setDetail(null); setDetailErr(null); return }
         setOpenId(id)
@@ -5141,6 +5334,7 @@ if (_armTimes.size > 64) {
           h('span', { style: { flex: 1 } }, '当前测试')),
         h('div', { className: 'rt-seg-meta' }, '正在跑的扫描与探测')))
       /* C 段按内外网分组：先外网（互联网可达，通常是入口）再内网（打进去之后才看得到） */
+      /** @param {string} title @param {RtAssetSegment[]} list @param {string} kind */
       const segBlock = (title, list, kind) => {
         /* 外网 / 内网两组各自可折叠（状态按靶标记住），默认展开 */
         const open = sideCollapse.isOpen('scope:' + kind, true)
@@ -5149,7 +5343,7 @@ if (_armTimes.size > 64) {
           key: 'h' + kind, className: 'rt-sidehead rt-sidehead-btn',
           role: 'button', tabIndex: 0, 'aria-expanded': open ? 'true' : 'false',
           onClick: () => { setView('list'); toggle() },
-          onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('list'); toggle(e) } },
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView('list'); toggle(e) } },
         },
           h('span', { className: 'rt-sec-caret' }, open ? '▾' : '▸'),
           h('span', { className: 'rt-scope rt-scope-' + kind }, kind === 'internal' ? '内网' : '外网'),
@@ -5181,32 +5375,32 @@ if (_armTimes.size > 64) {
       const toolbar = h('div', { className: 'rt-toolbar' },
         h('input', {
           className: 'rt-input', style: { flex: '1 1 150px' }, placeholder: '搜索 IP / 域名 / 指纹（回车）',
-          value: q, onChange: (e) => setQ(e.target.value),
-          onKeyDown: (e) => { if (e.key === 'Enter') setQApplied(q) },
+          value: q, onChange: (/** @type {RtEvent} */ e) => setQ(e.target.value),
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') setQApplied(q) },
         }),
         h('button', { className: 'rt-btn', onClick: () => setQApplied(q) }, '搜索'),
         h('input', {
           className: 'rt-input', style: { width: '78px' }, placeholder: '服务',
-          value: service, onChange: (e) => setService(e.target.value),
+          value: service, onChange: (/** @type {RtEvent} */ e) => setService(e.target.value),
         }),
         h('input', {
           className: 'rt-input', style: { width: '60px' }, placeholder: '端口',
-          value: port, onChange: (e) => setPort(e.target.value),
+          value: port, onChange: (/** @type {RtEvent} */ e) => setPort(e.target.value),
         }),
-        h('select', { className: 'rt-input', value: scope, onChange: (e) => setScope(e.target.value) },
+        h('select', { className: 'rt-input', value: scope, onChange: (/** @type {RtEvent} */ e) => setScope(e.target.value) },
           h('option', { value: '' }, '内外网不限'),
           h('option', { value: 'external' }, '仅外网资产'),
           h('option', { value: 'internal' }, '仅内网资产')),
-        h('select', { className: 'rt-input', value: prov, onChange: (e) => setProv(e.target.value) },
+        h('select', { className: 'rt-input', value: prov, onChange: (/** @type {RtEvent} */ e) => setProv(e.target.value) },
           h('option', { value: '' }, '来源不限'),
           h('option', { value: 'passive' }, '仅被动'),
           h('option', { value: 'active' }, '仅主动')),
-        h('select', { className: 'rt-input', value: priority, onChange: (e) => setPriority(e.target.value) },
+        h('select', { className: 'rt-input', value: priority, onChange: (/** @type {RtEvent} */ e) => setPriority(e.target.value) },
           h('option', { value: '' }, '易打性不限'),
           h('option', { value: 'high' }, '易打（高）'),
           h('option', { value: 'medium' }, '一般（中）'),
           h('option', { value: 'low' }, '难打（低）')),
-        h('select', { className: 'rt-input', value: testStatus, onChange: (e) => setTestStatus(e.target.value) },
+        h('select', { className: 'rt-input', value: testStatus, onChange: (/** @type {RtEvent} */ e) => setTestStatus(e.target.value) },
           h('option', { value: '' }, '测试状态不限'),
           h('option', { value: 'untested' }, '未测试'),
           h('option', { value: 'testing' }, '测试中'),
@@ -5225,23 +5419,25 @@ if (_armTimes.size > 64) {
       const tests = (snapshot && snapshot.tests) || {}
       const snapStats = (snapshot && snapshot.stats) || {}
       const noFilter = !testStatus && !priority && !scope && !prov && !assetState && !cidr
+      /** @param {string} key @param {string} label @param {unknown} value @param {boolean} active @param {() => void} onClick */
       const conclItem = (key, label, value, active, onClick) => h('span', Object.assign({
         key: key, className: 'rt-concl-i' + (active ? ' on' : ''),
       }, clickable(onClick, { label: '按「' + label + '」筛选（' + (value || 0) + '）', expanded: active })),
         h('b', null, String(value || 0)), h('span', null, label))
-      const toggleTest = (v) => { setTestStatus((cur) => (cur === v ? '' : v)); setAssetState('') }
+      /** @param {string} v */
+      const toggleTest = (v) => { setTestStatus((/** @type {string} */ cur) => (cur === v ? '' : v)); setAssetState('') }
       const conclusion = h('div', { className: 'rt-concl' },
         conclItem('all', '台资产', snapStats.assets, noFilter, () => {
           setTestStatus(''); setPriority(''); setScope(''); setProv(''); setAssetState(''); setCidr(null)
         }),
-        conclItem('live', '存活', snapStats.liveAssets, assetState === 'live', () => { setAssetState((v) => (v === 'live' ? '' : 'live')); setTestStatus('') }),
+        conclItem('live', '存活', snapStats.liveAssets, assetState === 'live', () => { setAssetState((/** @type {string} */ v) => (v === 'live' ? '' : 'live')); setTestStatus('') }),
         conclItem('untested', '待测', tests.untested, testStatus === 'untested', () => toggleTest('untested')),
         conclItem('testing', '测试中', tests.testing, testStatus === 'testing', () => toggleTest('testing')),
         conclItem('tested', '已测', tests.tested, testStatus === 'tested', () => toggleTest('tested')),
         conclItem('giveup', '放弃', (tests.abandoned || 0) + (tests.blocked || 0), testStatus === 'abandoned,blocked', () => toggleTest('abandoned,blocked')),
         h('div', { className: 'rt-spacer' }),
         h('select', {
-          className: 'rt-input', value: sort, onChange: (e) => setSort(e.target.value),
+          className: 'rt-input', value: sort, onChange: (/** @type {RtEvent} */ e) => setSort(e.target.value),
         },
           h('option', { value: 'priority' }, '排序：易打性优先'),
           h('option', { value: 'todo' }, '排序：待测优先'),
@@ -5254,7 +5450,7 @@ if (_armTimes.size > 64) {
         h('span', null, '开放端口 / 服务'), h('span', null, '指纹'))
 
       const rowNodes = []
-      for (const it of state.items) {
+      for (const it of /** @type {Array<RtAsset & {ports: RtPort[], fingerprints: RtFingerprint[]}>} */ (state.items)) {
         const openPorts = it.ports.filter((p) => p.state === 'open')
         const portText = openPorts.map((p) => p.port + (p.service ? '/' + p.service : '')).join(', ') || '—'
         const fpText = it.fingerprints.map((f) => [f.vendor, f.product, f.version].filter(Boolean).join(' ')).join(' / ') || '—'
@@ -5434,10 +5630,11 @@ if (_armTimes.size > 64) {
      *    （图谱画布的收尾与它挨着），bundle 自检的 "client.js 有资产「发现时间」视图"
      *    因此变红。恢复时把插入点固定成"资产测绘注释块之前"，避免再被别的删除波及。
      */
+    /** @param {{engagement?: string, refreshKey?: number}} props */
     function DiscoveryView(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [data, setData] = React.useState(null)
+      const [data, setData] = /** @type {RtStateTuple<RtApiResponse | null>} */ (React.useState(null))
       const [err, setErr] = React.useState(null)
       const [day, setDay] = React.useState('')
       React.useEffect(() => {
@@ -5454,12 +5651,13 @@ if (_armTimes.size > 64) {
       if (!data) return h('div', { className: 'rt-empty' }, '加载中…')
       /* 服务端已按本地日期分桶（date(...,'localtime')），前端只做兜底格式化；
          两边必须同一口径，否则 chip 数与列表永远对不上。 */
+      /** @param {string} s */
       const localDayOf = (s) => {
         const d = new Date(s)
         if (Number.isNaN(d.getTime())) return String(s || '').slice(0, 10)
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
       }
-      const recent = (data.recent || []).filter((a) => day === '' || localDayOf(a.discovered_at || a.first_seen) === day)
+      const recent = (data.recent || []).filter((a) => day === '' || localDayOf(/** @type {string} */ (a.discovered_at || a.first_seen)) === day)
       const dayTotal = day === '' ? 0 : Number(data.dayTotal || 0)
       return h('div', { className: 'rt-pane', style: { flex: 1, minHeight: 0 } },
         h('div', { className: 'rt-card' },
@@ -5498,11 +5696,12 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 智能体提示词 */
+    /** @param {{engagement?: string, refreshKey?: number}} props */
     function PromptsTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [roles, setRoles] = React.useState([])
-      const [active, setActive] = React.useState(null)
+      const [roles, setRoles] = /** @type {RtStateTuple<RtRole[]>} */ (React.useState([]))
+      const [active, setActive] = /** @type {RtStateTuple<string | null>} */ (React.useState(null))
       const [draft, setDraft] = React.useState('')
       const [msg, setMsg] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
@@ -5512,7 +5711,7 @@ if (_armTimes.size > 64) {
         api(eng ? { op: 'prompts', engagement: eng } : { op: 'prompts' }).then((r) => {
           if (!r || r.ok === false) { setMsg({ err: (r && r.error) || '读取失败' }); return }
           setRoles(r.roles || [])
-          if (r.roles && r.roles.length) setActive((cur) => cur || r.roles[0].role)
+          if (r.roles && r.roles.length) setActive((cur) => cur || (/** @type {RtRole[]} */ (r.roles))[0].role)
           if (r.builtin) setMsg({ ok: '当前为内置默认提示词（创建靶标后可按靶标保存修改）' })
         }, (e) => setMsg({ err: String((e && e.message) || e) }))
       }, [eng, refreshKey])
@@ -5537,6 +5736,7 @@ if (_armTimes.size > 64) {
       }
 
       /* 老靶标的提示词是旧版模板；这里可以把当前角色（或全部）恢复成内置最新版 */
+      /** @param {boolean} all */
       const reset = (all) => {
         if (!eng) { setMsg({ err: '请先创建靶标，再恢复默认提示词' }); return }
         /* 恢复内置版会覆盖当前角色稿（含你手改过的内容），且没有撤销。 */
@@ -5587,7 +5787,7 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-pane' },
             h('textarea', {
               className: 'rt-textarea', value: draft, spellCheck: false,
-              onChange: (e) => setDraft(e.target.value),
+              onChange: (/** @type {RtEvent} */ e) => setDraft(e.target.value),
               placeholder: '该角色的系统提示词（Markdown）',
             }),
             h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)', marginTop: 6 } },
@@ -5595,6 +5795,7 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 技能库（DSH 原生） */
+    /** @param {{refreshKey?:number}} props */
     function SkillsTab(props) {
       const refreshKey = props.refreshKey || 0
       const [items, setItems] = React.useState([])
@@ -5608,6 +5809,7 @@ if (_armTimes.size > 64) {
       const [brokenOnly, setBrokenOnly] = React.useState(false)
 
       /* refresh=true 跳过后端 30 秒可用性缓存（技能正文/环境变量可能刚改过） */
+      /** @param {boolean} force */
       const load = (force) => {
         setBusy(true)
         api({ op: 'skillCatalog', refresh: force === true }).then((r) => {
@@ -5620,6 +5822,7 @@ if (_armTimes.size > 64) {
       }
       React.useEffect(load, [refreshKey])
 
+      /** @param {RtSkillRow} skill */
       const open = (skill) => {
         const name = skill && skill.name
         const key = (skill && skill.library ? skill.library : 'redteam') + ':' + name
@@ -5634,15 +5837,16 @@ if (_armTimes.size > 64) {
 
       const needle = q.trim().toLowerCase()
       let filtered = needle
-        ? items.filter((s) => (s.name + ' ' + s.description + ' ' + s.whenToUse).toLowerCase().indexOf(needle) >= 0)
+        ? items.filter((/** @type {RtSkillRow} */ s) => (s.name + ' ' + s.description + ' ' + s.whenToUse).toLowerCase().indexOf(needle) >= 0)
         : items
-      if (srcOnly) filtered = filtered.filter((s) => s.library !== 'official' && s.fromPlugin === true)
-      if (brokenOnly) filtered = filtered.filter((s) => s.library !== 'official' && (s.availability === 'broken' || s.availability === 'unknown'))
+      if (srcOnly) filtered = filtered.filter((/** @type {RtSkillRow} */ s) => s.library !== 'official' && s.fromPlugin === true)
+      if (brokenOnly) filtered = filtered.filter((/** @type {RtSkillRow} */ s) => s.library !== 'official' && (s.availability === 'broken' || s.availability === 'unknown'))
       /* 目录聚合：一眼看出"这么多技能是哪来的"（本项目/别的插件/自带根…） */
-      const dirs = (meta.byDir || []).filter((d) => d.n > 0).slice(0, 6)
+      const dirs = (meta.byDir || []).filter((/** @type {{n:number}} */ d) => d.n > 0).slice(0, 6)
       const availSummary = meta.availability ? meta.availability.summary : null
       const needRestart = err !== null && String(err).indexOf('unknown op') >= 0
 
+      /** @param {RtSkillRow} s */
       const renderSkill = (s) => h('div', Object.assign({
         key: (s.library || 'redteam') + ':' + s.name, className: 'rt-item' + (active === ((s.library || 'redteam') + ':' + s.name) ? ' on' : ''),
       }, clickable(() => open(s), { label: '查看技能 ' + s.name, expanded: active === ((s.library || 'redteam') + ':' + s.name) })),
@@ -5667,10 +5871,10 @@ if (_armTimes.size > 64) {
           ? h('div', { className: 'rt-kb-sub', style: { color: 'var(--dsw-alias-state-warn-primary, #f59e0b)' } },
               /* E-10：多条缺口不能只露第一条造成"只有一条"的错觉；首条截断 + 总条数，
                  全量见点击后的详情面板（problems/issues 全量）。 */
-              '⚠ ' + String(s.problems[0]).slice(0, 60) + ((s.problems || []).length > 1 ? ' 等 ' + (s.problems || []).length + ' 条' : ''))
+              '⚠ ' + String((/** @type {string[]} */ (s.problems))[0]).slice(0, 60) + ((s.problems || []).length > 1 ? ' 等 ' + (s.problems || []).length + ' 条' : ''))
           : null))
-      const redteamRows = filtered.filter((s) => s.library !== 'official').map(renderSkill)
-      const officialRows = filtered.filter((s) => s.library === 'official').map(renderSkill)
+      const redteamRows = filtered.filter((/** @type {RtSkillRow} */ s) => s.library !== 'official').map(renderSkill)
+      const officialRows = filtered.filter((/** @type {RtSkillRow} */ s) => s.library === 'official').map(renderSkill)
       const listItems = []
       if (redteamRows.length > 0) {
         listItems.push(h('div', { key: 'head-redteam', className: 'rt-kb-sub', style: { margin: '8px 0 4px', fontWeight: 600 } }, '红队技能'))
@@ -5685,16 +5889,16 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-list' },
           h('input', {
             className: 'rt-input', style: { width: '100%', marginBottom: 8, boxSizing: 'border-box' },
-            placeholder: '过滤技能', value: q, onChange: (e) => setQ(e.target.value),
+            placeholder: '过滤技能', value: q, onChange: (/** @type {RtEvent} */ e) => setQ(e.target.value),
           }),
           h('label', { className: 'rt-kb-check', style: { display: 'flex', margin: '0 0 6px' } },
-            h('input', { type: 'checkbox', checked: srcOnly, onChange: (e) => setSrcOnly(e.target.checked) }),
+            h('input', { type: 'checkbox', checked: srcOnly, onChange: (/** @type {RtEvent} */ e) => setSrcOnly(e.target.checked) }),
             '只看本插件自带（' + (meta.fromPlugin || 0) + ' 个）'),
           availSummary && (availSummary.broken > 0 || availSummary.unknown > 0)
             ? h('label', {
                 className: 'rt-kb-check', style: { display: 'flex', margin: '0 0 8px' },
               },
-                h('input', { type: 'checkbox', checked: brokenOnly, onChange: (e) => setBrokenOnly(e.target.checked) }),
+                h('input', { type: 'checkbox', checked: brokenOnly, onChange: (/** @type {RtEvent} */ e) => setBrokenOnly(e.target.checked) }),
                 '只看不可用/未知（' + ((availSummary.broken || 0) + (availSummary.unknown || 0)) + ' 个）')
             : null,
           availSummary
@@ -5727,7 +5931,7 @@ if (_armTimes.size > 64) {
                 h('div', { className: 'rt-kv' }, h('b', null, '何时使用'), h('span', null, detail.whenToUse || '—')),
                 h('div', { className: 'rt-kv' }, h('b', null, '来源'), h('span', null, (detail.provider || '—') + ' / ' + (detail.source || '—'))),
                 (() => {
-                  const s2 = items.find((x) => ((x.library || 'redteam') + ':' + x.name) === active)
+                  const s2 = items.find((/** @type {RtSkillRow} */ x) => ((x.library || 'redteam') + ':' + x.name) === active)
                   if (!s2) return null
                   if (s2.library === 'official') {
                     return h('div', { className: 'rt-kv' }, h('b', null, '类型'), h('span', null, '官方技能。由宿主按任务调用，不按红队工具路径检查。'))
@@ -5743,11 +5947,12 @@ if (_armTimes.size > 64) {
                          problems 文本视图。多条缺口各自成行，不被第一条覆盖。 */
                       const issues = Array.isArray(s2.issues) && s2.issues.length
                         ? s2.issues
-                        : (s2.problems || []).map((p) => ({ kind: '', detail: p }))
+                        : (s2.problems || []).map((/** @type {string} */ p) => ({ kind: '', detail: p }))
                       if (!issues.length) return null
+                      /** @type {Partial<Record<string, string>>} */
                       const KIND = { 'file-missing': '文件缺失', 'content-missing': '正文缺失', 'env-missing': '缺密钥', 'tool-missing': '缺工具', 'path-missing': '路径缺失', 'placeholder': '占位符未填', 'shadowed': '同名被覆盖', 'file-stale': '路径陈旧' }
                       return h('div', { className: 'rt-kv' }, h('b', null, avail === 'available' ? '未装上的外部工具' : '缺口'),
-                        h('span', null, issues.map((it, i) => {
+                        h('span', null, issues.map((/** @type {RtSkillIssue} */ it, /** @type {number} */ i) => {
                           const label = it.kind ? '[' + (KIND[it.kind] || it.kind) + '] ' : ''
                           const tools = (it.tools && it.tools.length) ? '（工具：' + it.tools.join('、') + '）' : ''
                           const src = it.other_root ? '（另一来源：' + it.other_root + '）' : ''
@@ -5757,7 +5962,7 @@ if (_armTimes.size > 64) {
                     (s2.needs_user || []).length > 0
                       ? h('div', { className: 'rt-kv' }, h('b', null, '需要你提供'),
                           h('span', { style: { color: 'var(--dsw-alias-state-warn-primary, #f59e0b)' } },
-                            s2.needs_user.map((x, i) => h('div', { key: 'n' + i }, '· ' + x))))
+                            s2.needs_user.map((/** @type {string} */ x, /** @type {number} */ i) => h('div', { key: 'n' + i }, '· ' + x))))
                       : null)
                 })(),
                 detail.path ? h('div', { className: 'rt-kv' }, h('b', null, '文件'), h('span', { className: 'rt-mono', style: { wordBreak: 'break-all' } }, detail.path)) : null,
@@ -5777,10 +5982,10 @@ if (_armTimes.size > 64) {
                 meta.availability && (meta.availability.broken || []).length > 0
                   ? h('div', { className: 'rt-hint' },
                       h('div', { style: { fontWeight: 600, marginBottom: 4 } }, '现在跑不起来的技能：'),
-                      meta.availability.broken.slice(0, 12).map((b) => h('div', { key: b.name },
+                      meta.availability.broken.slice(0, 12).map((/** @type {{name:string,problems?:string[]}} */ b) => h('div', { key: b.name },
                         '· ' + b.name + (b.problems && b.problems.length ? ' — ' + b.problems[0] + (b.problems.length > 1 ? ' 等 ' + b.problems.length + ' 条' : '') : ''))))
                   : null,
-                (meta.byDir || []).slice(0, 6).map((d) => h('div', { key: d.key, className: 'rt-mono', style: { fontSize: 11, marginBottom: 2, overflowWrap: 'anywhere' } },
+                (meta.byDir || []).slice(0, 6).map((/** @type {{n:number,key:string}} */ d) => h('div', { key: d.key, className: 'rt-mono', style: { fontSize: 11, marginBottom: 2, overflowWrap: 'anywhere' } },
                   d.n + ' 个 · ' + d.key)),
                 (meta.byDir || []).length > 6
                   ? h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
@@ -5791,12 +5996,16 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 漏洞战果 */
+    /** @type {Partial<Record<string, string>>} */
     const SEV_LABEL = { critical: '严重', high: '高危', medium: '中危', low: '低危', info: '信息' }
+    /** @type {Partial<Record<string, string>>} */
     const STATUS_LABEL = { candidate: '待验证', confirmed: '已确认', 'false-positive': '误报', exploited: '已利用', fixed: '已修复' }
+    /** @param {string} s */
     const sevClass = (s) => 'rt-sev rt-sev-' + (SEV_LABEL[s] ? s : 'info')
 
 
     /** 目标归并：按「scheme://host:port」聚合，避免带路径的 URL 把分组打散。 */
+    /** @param {{target?:string,asset_ip?:string}} v */
     function targetKeyOf(v) {
       const t = String(v.target || '').trim()
       if (t !== '') {
@@ -5811,6 +6020,7 @@ if (_armTimes.size > 64) {
 
     /* ---------------------------------------------------------- 证据渲染 */
     /** 把一段原始 HTTP 报文按「请求行/状态行 + 头 + 体」着色，便于人眼扫读。 */
+    /** @param {{text?:string,compact?:boolean}} props */
     function HttpBlock(props) {
       const text = String(props.text || '')
       if (!text) return null
@@ -5829,6 +6039,7 @@ if (_armTimes.size > 64) {
     }
 
     /** 漏洞详情里的证据区：结构化证据文本 + 该漏洞的原始 HTTP 请求/响应记录。 */
+    /** @param {{evidence?:string, http_evidence?:RtHttpEvidence[]}} v */
     function detailEvidence(v) {
       const evi = String(v.evidence || '').trim()
       const looksHttp = /^(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|HTTP\/)/m.test(evi) || /\n[A-Za-z-]+: /.test(evi)
@@ -5840,7 +6051,7 @@ if (_armTimes.size > 64) {
             h('div', { className: 'rt-spacer' }),
             h('button', {
               className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-              onClick: (e) => { e.stopPropagation(); copyText(evi) },
+              onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); copyText(evi) },
             }, '复制')),
           looksHttp ? h(HttpBlock, { text: evi }) : h('pre', { className: 'rt-evi-body' }, evi)))
       }
@@ -5867,6 +6078,7 @@ if (_armTimes.size > 64) {
       return h('div', { key: 'eviwrap' }, blocks)
     }
 
+    /** @param {RtFindingsProps} props */
     function FindingsTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -5898,16 +6110,18 @@ if (_armTimes.size > 64) {
             setState({ loading: false, error: (r && r.error) || '查询失败', total: 0, items: [], stats: null })
             return
           }
-          setState({ loading: false, error: null, total: r.total, items: r.items || [], stats: r.stats || null })
+            setState({ loading: false, error: null, total: /** @type {number} */ (r.total), items: /** @type {RtVulnerability[]} */ (r.items || []), stats: r.stats || null })
         }, (e) => setState({ loading: false, error: String((e && e.message) || e), total: 0, items: [], stats: null }))
         /* 第 4 轮 P2：以前失败走 catch 静默，界面只剩「暂无」、错误被吞。区分失败与真空结果。 */
+        /** @param {string} what */
+        /** @param {RtApiRequest} req @param {(items:unknown[], response:RtApiResponse)=>void} setter @param {string} what */
         const pull = (req, setter, what) => api(req).then((r) => {
           if (!r || r.ok === false) {
-            setState((s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + ((r && r.error) || '未知错误')) }))
+            setState((/** @type {RtFindingsState} */ s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + ((r && r.error) || '未知错误')) }))
             return
           }
           setter(r.items || [], r)
-        }, (e) => setState((s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + String((e && e.message) || e)) })))
+        }, (e) => setState((/** @type {RtFindingsState} */ s) => Object.assign({}, s, { error: s.error || (what + ' 读取失败：' + String((e && e.message) || e)) })))
         /* R9-2：把「迁移失败」和「仍是明文」明明白白摆到界面上，别让用户以为机密已加密。 */
         pull({ op: 'credentials', engagement: eng }, (items, r) => { setCreds(items); setCredMig((r && r.migration) || null) }, '凭据')
         pull({ op: 'access', engagement: eng }, setAccesses, '访问会话')
@@ -5915,6 +6129,7 @@ if (_armTimes.size > 64) {
       }
       React.useEffect(load, [eng, sev, status, qApplied, refreshKey])
 
+      /** @param {string | number} id @param {string} next */
       const setVulnStatus = (id, next) => {
         setMsg(null)
         api({ op: 'updateVuln', engagement: eng, id: id, patch: { status: next } }).then((r) => {
@@ -5927,7 +6142,7 @@ if (_armTimes.size > 64) {
       const stats = (state.stats && state.stats.bySeverity) ? state.stats : { bySeverity: {}, byStatus: {} }
       const needRestart = state.error !== null && String(state.error).indexOf('unknown op') >= 0
 
-      const allFiles = (files || []).flatMap((g) => (g.files || []).map((f) => Object.assign({ target: g.target }, f)))
+      const allFiles = (files || []).flatMap((/** @type {RtFindingFileGroup} */ g) => (g.files || []).map((/** @type {RtFindingFile} */ f) => Object.assign({ target: g.target }, f)))
       const filesByVuln = new Map()
       const orphanFiles = []
       for (const f of allFiles) {
@@ -5939,6 +6154,7 @@ if (_armTimes.size > 64) {
 
       /* ── 结论行：只给结论，数字点一下就是筛选 ─────────────────────── */
       /* 第 4 轮 P2：onClick 为 null 时不挂 clickable，别再渲染成「看着能点、点了没反应」。 */
+      /** @param {string} key @param {string} label @param {number} value @param {boolean} active @param {(() => void) | null} onClick */
       const concl = (key, label, value, active, onClick) => h('span',
         onClick
           ? Object.assign({ key: key, className: 'rt-concl-i' + (active ? ' on' : '') },
@@ -5946,11 +6162,11 @@ if (_armTimes.size > 64) {
           : { key: key, className: 'rt-concl-i' },
         h('b', null, String(value || 0)), h('span', null, label))
       const conclusion = h('div', { className: 'rt-concl' },
-        concl('conf', '已确认', (stats.byStatus.confirmed || 0), status === 'confirmed', () => setStatus((v) => (v === 'confirmed' ? '' : 'confirmed'))),
-        concl('exp', '已利用', (stats.byStatus.exploited || 0), status === 'exploited', () => setStatus((v) => (v === 'exploited' ? '' : 'exploited'))),
-        concl('crit', '严重', (stats.bySeverity.critical || 0), sev === 'critical', () => setSev((v) => (v === 'critical' ? '' : 'critical'))),
-        concl('high', '高危', (stats.bySeverity.high || 0), sev === 'high', () => setSev((v) => (v === 'high' ? '' : 'high'))),
-        concl('med', '中危', (stats.bySeverity.medium || 0), sev === 'medium', () => setSev((v) => (v === 'medium' ? '' : 'medium'))),
+        concl('conf', '已确认', (stats.byStatus.confirmed || 0), status === 'confirmed', () => setStatus((/** @type {string} */ v) => (v === 'confirmed' ? '' : 'confirmed'))),
+        concl('exp', '已利用', (stats.byStatus.exploited || 0), status === 'exploited', () => setStatus((/** @type {string} */ v) => (v === 'exploited' ? '' : 'exploited'))),
+        concl('crit', '严重', (stats.bySeverity.critical || 0), sev === 'critical', () => setSev((/** @type {string} */ v) => (v === 'critical' ? '' : 'critical'))),
+        concl('high', '高危', (stats.bySeverity.high || 0), sev === 'high', () => setSev((/** @type {string} */ v) => (v === 'high' ? '' : 'high'))),
+        concl('med', '中危', (stats.bySeverity.medium || 0), sev === 'medium', () => setSev((/** @type {string} */ v) => (v === 'medium' ? '' : 'medium'))),
         concl('gain', '拿到权限', (stats.withGained || 0), false, null),
         h('div', { className: 'rt-spacer' }),
         h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
@@ -5961,6 +6177,7 @@ if (_armTimes.size > 64) {
         h('span', null, '拿到什么'), h('span', null, '状态'), h('span', null, '置信'))
 
       /* 单条漏洞（行 + 展开详情），聚合视图与平铺视图共用 */
+      /** @param {RtVulnerability} v @param {boolean} [compact] */
       const vulnRows = (v, compact) => {
         const out = []
         const gainedList = String(v.gained || '').split(/[、,;，；]/).map((x) => x.trim()).filter(Boolean)
@@ -5969,7 +6186,7 @@ if (_armTimes.size > 64) {
           key: 'v' + v.id, className: 'rt-vrow', role: 'button', tabIndex: 0,
           style: compact ? { cursor: 'pointer', gridTemplateColumns: '58px minmax(0,1fr) 104px 68px' } : { cursor: 'pointer' },
           onClick: () => setOpenId(open ? null : v.id),
-          onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : v.id) } },
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : v.id) } },
         },
           h('span', null, h('span', { className: sevClass(v.severity) }, SEV_LABEL[v.severity] || v.severity)),
           h('span', { title: v.title || '' }, h('span', { className: 'rt-sec-caret' }, open ? '▾' : '▸'), (v.cve ? v.cve + ' ' : '') + (v.title || '')),
@@ -5998,7 +6215,7 @@ if (_armTimes.size > 64) {
             const mine = filesByVuln.get(Number(v.id)) || []
             return h('div', { className: 'rt-kv' }, h('b', null, '攻击文件'),
               mine.length
-                ? h('span', null, mine.map((f, fi) => h('div', { key: 'af' + fi, style: { marginBottom: 3 } },
+              ? h('span', null, mine.map((/** @type {RtFindingFile} */ f, /** @type {number} */ fi) => h('div', { key: 'af' + fi, style: { marginBottom: 3 } },
                     '· ' + (f.kind ? '[' + f.kind + '] ' : '') + (f.name || '(未命名)')
                     + (f.description ? ' — ' + f.description : ''),
                     h('div', { className: 'rt-mono', style: { fontSize: 11, marginLeft: 12, color: 'var(--dsw-alias-label-secondary)', overflowWrap: 'anywhere' } }, f.path || ''))))
@@ -6006,22 +6223,25 @@ if (_armTimes.size > 64) {
                     '（无）用 redteam_attack_file_add 把这条漏洞打通的脚本/马/EXP 归档，并带上 vuln_id'))
           })(),
           h('div', { className: 'rt-actions' },
-            h('button', { className: 'rt-btn', onClick: (e) => { e.stopPropagation(); setVulnStatus(v.id, 'confirmed') } }, '确认'),
-            h('button', { className: 'rt-btn', onClick: (e) => { e.stopPropagation(); setVulnStatus(v.id, 'exploited') } }, '已利用'),
-            h('button', { className: 'rt-btn', onClick: (e) => { e.stopPropagation(); setVulnStatus(v.id, 'false-positive') } }, '误报'),
-            h('button', { className: 'rt-btn', onClick: (e) => { e.stopPropagation(); setVulnStatus(v.id, 'fixed') } }, '已修复')))))
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'confirmed') } }, '确认'),
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'exploited') } }, '已利用'),
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'false-positive') } }, '误报'),
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setVulnStatus(v.id, 'fixed') } }, '已修复')))))
         return out
       }
 
       const rows = []
       if (grouped) {
         /* 按目标聚合成组：先看"哪台被打下什么"，再点进去看具体漏洞 */
+        /** @type {Map<string,RtVulnerability[]>} */
         const groups = new Map()
         for (const v of state.items) {
           const key = targetKeyOf(v)
           if (!groups.has(key)) groups.set(key, [])
-          groups.get(key).push(v)
+          const group = /** @type {RtVulnerability[]} */ (groups.get(key))
+          group.push(v)
         }
+        /** @type {Partial<Record<string, number>>} */
         const SEV_RANK = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
         const list = Array.from(groups.entries()).map(([key, vs]) => ({
           key,
@@ -6059,18 +6279,18 @@ if (_armTimes.size > 64) {
       const toolbar = h('div', { className: 'rt-toolbar' },
         h('input', {
           className: 'rt-input', style: { flex: '1 1 140px' }, placeholder: '搜索标题 / CVE / 目标（回车）',
-          value: q, onChange: (e) => setQ(e.target.value),
-          onKeyDown: (e) => { if (e.key === 'Enter') setQApplied(q) },
+          value: q, onChange: (/** @type {RtEvent} */ e) => setQ(e.target.value),
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') setQApplied(q) },
         }),
         h('button', { className: 'rt-btn', onClick: () => setQApplied(q) }, '搜索'),
-        h('select', { className: 'rt-input', value: sev, onChange: (e) => setSev(e.target.value) },
+        h('select', { className: 'rt-input', value: sev, onChange: (/** @type {RtEvent} */ e) => setSev(e.target.value) },
           h('option', { value: '' }, '全部等级'),
           h('option', { value: 'critical' }, '严重'),
           h('option', { value: 'high' }, '高危'),
           h('option', { value: 'medium' }, '中危'),
           h('option', { value: 'low' }, '低危'),
           h('option', { value: 'info' }, '信息')),
-        h('select', { className: 'rt-input', value: status, onChange: (e) => setStatus(e.target.value) },
+        h('select', { className: 'rt-input', value: status, onChange: (/** @type {RtEvent} */ e) => setStatus(e.target.value) },
           h('option', { value: '' }, '全部状态'),
           h('option', { value: 'candidate' }, '待验证'),
           h('option', { value: 'confirmed' }, '已确认'),
@@ -6093,7 +6313,7 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-section' }, '凭据 · ' + creds.length + (creds.length ? '（明文直显，注意屏幕分享/录屏）' : '')),
         credMigBar,
         creds.length
-          ? h('div', { style: { padding: '4px 10px 0' } }, creds.map((c) => h('div', { key: 'c' + c.id, className: 'rt-cred' },
+          ? h('div', { style: { padding: '4px 10px 0' } }, creds.map((/** @type {RtCredential} */ c) => h('div', { key: 'c' + c.id, className: 'rt-cred' },
               h('div', { className: 'rt-cred-head' },
                 h('span', { className: 'rt-cred-host' }, c.host),
                 c.username ? h('span', { className: 'rt-tag' }, c.username) : null,
@@ -6105,7 +6325,7 @@ if (_armTimes.size > 64) {
                 h('div', { className: 'rt-spacer' }),
                 h('button', {
                   className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-                  onClick: (e) => { e.stopPropagation(); copyText(String(c.secret_value || '')) },
+                  onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); copyText(String(c.secret_value || '')) },
                 }, '复制')),
               c.secret_value
                 ? h('div', { className: 'rt-secret' }, c.secret_value)
@@ -6124,7 +6344,7 @@ if (_armTimes.size > 64) {
       const accessSection = h('div', null,
         h('div', { className: 'rt-section' }, '已获得访问会话 · ' + accesses.length),
         accesses.length
-          ? accesses.map((a) => h('div', { key: 'a' + a.id, className: 'rt-vrow', style: { cursor: 'default', gridTemplateColumns: '1fr 110px 80px 80px 1fr' } },
+          ? accesses.map((/** @type {RtAccessSession} */ a) => h('div', { key: 'a' + a.id, className: 'rt-vrow', style: { cursor: 'default', gridTemplateColumns: '1fr 110px 80px 80px 1fr' } },
               h('span', { className: 'rt-mono' }, a.host),
               h('span', null, a.username || '—'),
               h('span', null, h('span', { className: 'rt-tag rt-tag-active' }, a.method || '—')),
@@ -6132,6 +6352,7 @@ if (_armTimes.size > 64) {
               h('span', { className: 'rt-mono', title: a.session_ref || '' }, a.session_ref || '—')))
           : h('div', { className: 'rt-empty' }, '暂无'))
 
+      /** @param {string} key @param {string} label @param {number} n */
       const subTabBtn = (key, label, n) => h('span', Object.assign({
         className: 'rt-subtab' + (subTab === key ? ' on' : ''),
       }, clickable(() => setSubTab(key), { label: label + '（' + n + '）', expanded: subTab === key })),
@@ -6146,15 +6367,15 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-spacer' }),
           grouped ? h('button', {
             className: 'rt-btn',
-            onClick: () => collapse.setAll((state.items || []).map((v) => 'target:' + targetKeyOf(v)), true),
+            onClick: () => collapse.setAll((state.items || []).map((/** @type {RtVulnerability} */ v) => 'target:' + targetKeyOf(v)), true),
           }, '全部展开') : null,
           grouped ? h('button', {
             className: 'rt-btn',
-            onClick: () => collapse.setAll((state.items || []).map((v) => 'target:' + targetKeyOf(v)), false),
+            onClick: () => collapse.setAll((state.items || []).map((/** @type {RtVulnerability} */ v) => 'target:' + targetKeyOf(v)), false),
           }, '全部收起') : null,
           h('button', {
             className: 'rt-btn' + (grouped ? ' rt-btn-primary' : ''),
-            onClick: () => setGrouped((g) => !g),
+            onClick: () => setGrouped((/** @type {boolean} */ g) => !g),
           }, grouped ? '按目标聚合' : '平铺列表')),
         msg ? h('div', { className: msg.err ? 'rt-err' : 'rt-foot' }, msg.err || msg.ok) : null,
         needRestart ? h('div', { className: 'rt-empty' }, '该模块的宿主代码已更新，需重启一次当前宿主（官方 exe / 社区版 / dsh web）后生效') : null,
@@ -6174,6 +6395,7 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 攻击链 */
+    /** @type {Partial<Record<string, string>>} */
     const STAGE_LABEL = { recon: '信息收集', vuln: '漏洞发现', exploit: '漏洞利用', access: '获得权限', pivot: '内网突破', data: '敏感数据', other: '其他' }
 
     /* ---------------------------------------------------------- 攻击链（五阶段） */
@@ -6183,6 +6405,7 @@ if (_armTimes.size > 64) {
      * 每阶段只讲两件事：这一步拿到多少分（累计多少）、涉及的资产/隧道是哪些。
      * A = 竖向链（详细）；B = 横向链（一屏看完）。
      */
+    /** @param {RtFindingsProps} props */
     function ChainTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -6203,12 +6426,14 @@ if (_armTimes.size > 64) {
       }
       React.useEffect(load, [eng, refreshKey])
 
-      const stages = (data && data.stages) || []
+      const stages = /** @type {RtScoreStage[]} */ ((data && data.stages) || [])
       const summary = (data && data.summary) || null
-      const toggle = (id) => setOpenId((cur) => (cur === id ? null : id))
+      /** @param {string | number} id */
+      const toggle = (id) => setOpenId((/** @type {string|number|null} */ cur) => (cur === id ? null : id))
       const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥']
 
       /* 单次得分的详情 */
+      /** @param {RtScoreHit} x */
       const hitDetail = (x) => h('div', { className: 'rt-flow-detail' },
         h('div', { className: 'rt-kv' }, h('b', null, '目标'), h('span', { className: 'rt-mono', style: { wordBreak: 'break-all' } }, x.target || '—')),
         x.asset_ip ? h('div', { className: 'rt-kv' }, h('b', null, '资产'), h('span', { className: 'rt-mono' }, x.asset_ip)) : null,
@@ -6218,12 +6443,13 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-kv' }, h('b', null, '记录'), h('span', null, fmt(x.recorded_at) + (x.recorded_by ? ' · ' + x.recorded_by : ''))),
         x.evidence ? h(Clip, { label: '结果与证据', text: x.evidence }) : null)
 
+      /** @param {RtScoreHit} x */
       const hitRow = (x) => h('div', {
         key: 'h' + x.id,
         className: 'rt-ap-hit' + (openId === x.id ? ' open' : ''),
         role: 'button', tabIndex: 0,
         onClick: () => toggle(x.id),
-        onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(x.id) } },
+        onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(x.id) } },
       },
         h('div', { className: 'rt-ap-hit-head' },
           h('span', { className: 'rt-ap-pts' + (x.counted ? '' : ' uncounted'), title: x.capped_reason || undefined },
@@ -6239,6 +6465,7 @@ if (_armTimes.size > 64) {
         openId === x.id ? hitDetail(x) : null)
 
       /* 资产行（信息收集阶段 / 各阶段涉及资产） */
+      /** @param {RtScoreAsset} a */
       const assetRow = (a) => h('div', { key: 'a' + a.id, className: 'rt-ap-asset' },
         h('span', { className: 'rt-scope rt-scope-' + (a.scope === 'internal' ? 'internal' : 'external') },
           a.scope === 'internal' ? '内' : '外'),
@@ -6255,6 +6482,7 @@ if (_armTimes.size > 64) {
          那些是执行细节，混在链路里会淹没得分与资产信息。 */
 
       /* ── A：竖向攻击链 ─────────────────────────────────────────── */
+      /** @param {RtScoreStage} st @param {number} i */
       const stageA = (st, i) => {
         const isRecon = st.code === 'recon'
         const body = []
@@ -6277,7 +6505,7 @@ if (_armTimes.size > 64) {
             }
             body.push(h('div', { key: 'tl', className: 'rt-ap-tunnels' },
               st.tunnels.length
-                ? st.tunnels.map((t) => h('div', { key: 't' + t.id, className: 'rt-ap-tunnel' },
+                ? st.tunnels.map((/** @type {RtTunnel} */ t) => h('div', { key: 't' + t.id, className: 'rt-ap-tunnel' },
                     h('span', { className: 'rt-tag rt-tag-passive' }, t.kind || 'tunnel'),
                     h('span', { className: 'rt-mono', style: { fontWeight: 600 } }, t.listen || '—'),
                     h('span', {
@@ -6317,6 +6545,7 @@ if (_armTimes.size > 64) {
       }
 
       /* ── B：横向攻击链（一屏看完） ─────────────────────────────── */
+      /** @param {RtScoreStage} st @param {number} i */
       const stageB = (st, i) => h('div', { key: 'c' + st.code, className: 'rt-ap-col' },
         i > 0 ? h('span', { className: 'rt-ap-col-arrow' }, '▶') : null,
         h('div', { className: 'rt-hcol', style: { borderTopColor: st.color } },
@@ -6330,15 +6559,15 @@ if (_armTimes.size > 64) {
             st.code === 'boundary'
               ? h('div', null,
                   h('div', { className: 'rt-hcol-hit' }, h('span', { className: 'rt-hcol-pts' }, '+' + st.points), h('span', { className: 'rt-hcol-name' }, '隧道 ' + st.tunnels.length + ' 条')),
-                  st.tunnels.slice(0, 3).map((t) => h('div', { key: 't' + t.id, className: 'rt-hcol-sub' }, '▸ ' + (t.kind || '') + ' ' + (t.listen || ''))))
+                  st.tunnels.slice(0, 3).map((/** @type {RtTunnel} */ t) => h('div', { key: 't' + t.id, className: 'rt-hcol-sub' }, '▸ ' + (t.kind || '') + ' ' + (t.listen || ''))))
               : st.code === 'recon'
                 ? h('div', null,
                     h('div', { className: 'rt-hcol-hit' }, h('span', { className: 'rt-hcol-pts' }, st.assetCount), h('span', { className: 'rt-hcol-name' }, '台资产拿到分')),
-                    st.assets.slice(0, 6).map((a) => h('div', { key: 'a' + a.id, className: 'rt-hcol-sub', title: a.ip + '  +' + a.points + ' 分' },
+                    st.assets.slice(0, 6).map((/** @type {RtScoreAsset} */ a) => h('div', { key: 'a' + a.id, className: 'rt-hcol-sub', title: a.ip + '  +' + a.points + ' 分' },
                       (a.scope === 'internal' ? '内 ' : '外 ') + a.ip + '  +' + a.points)))
                 : h('div', null,
                     h('div', { className: 'rt-hcol-hit' }, h('span', { className: 'rt-hcol-pts' }, '+' + st.points), h('span', { className: 'rt-hcol-name' }, st.hits + ' 次命中')),
-                    st.items.slice(0, 6).map((x) => h('div', { key: 'c' + x.id, className: 'rt-hcol-sub', title: x.point_name + '  ' + (x.target || '') },
+                    st.items.slice(0, 6).map((/** @type {RtScoreHit} */ x) => h('div', { key: 'c' + x.id, className: 'rt-hcol-sub', title: x.point_name + '  ' + (x.target || '') },
                       h('span', { className: 'rt-hcol-pts' }, '+' + x.points), h('span', { className: 'rt-hcol-name' }, x.point_name))),
                     st.items.length > 6 ? h('div', { className: 'rt-hcol-none' }, '…另有 ' + (st.items.length - 6) + ' 次') : null,
                     st.assetCount ? h('div', { className: 'rt-hcol-none' }, '涉及 ' + st.assetCount + ' 台资产') : null))))
@@ -6367,27 +6596,31 @@ if (_armTimes.size > 64) {
      * scoreReport 的每条 item 带同样的 id。这样即使 host 侧版本较旧或阶段行缺失，
      * 报告页也能正常显示，而不是误报"还没有可交付的成果"。
      */
+    /** @param {RtScoreReportItem[]} reportItems @param {{stages?:RtScoreStage[]}|null} chain */
     function groupByStage(reportItems, chain) {
+      /** @type {Map<string|number,RtScoreReportItem>} */
       const byId = new Map((reportItems || []).map((x) => [x.id, x]))
+      /** @type {RtScoreStageGroup[]} */
       const groups = []
       const stageList = (chain && chain.stages) || []
       stageList.forEach((st, si) => {
-        const items = (st.items || []).map((x) => byId.get(x.id)).filter(Boolean)
+        const items = /** @type {RtScoreReportItem[]} */ ((st.items || []).map((x) => byId.get(x.id)).filter(Boolean))
         if (items.length === 0) return
         groups.push({ code: st.code, name: st.name, color: st.color || '#64748b',
           ordinal: st.ordinal || si + 1, points: st.points || 0, cumulative: st.cumulative || 0, items })
       })
       /* scoreChain 完全没有阶段信息时，至少把得分归到「其他」，不要让条目凭空消失 */
-      const grouped = new Set(groups.reduce((acc, g) => acc.concat(g.items.map((x) => x.id)), []))
+      const grouped = new Set(groups.reduce((/** @type {Array<string|number>} */ acc, g) => acc.concat(g.items.map((x) => x.id)), []))
       const rest = (reportItems || []).filter((x) => !grouped.has(x.id))
       if (rest.length > 0) {
         groups.push({ code: 'other', name: '其他得分', color: '#64748b', ordinal: groups.length + 1,
-          points: rest.reduce((n, x) => n + (x.counted ? x.points : 0), 0),
+          points: rest.reduce(/** @param {number} n */ (n, x) => n + (x.counted ? x.points : 0), 0),
           cumulative: 0, items: rest })
       }
       return groups
     }
 
+    /** @param {RtFindingsProps} props */
     function ReportTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -6407,7 +6640,7 @@ if (_armTimes.size > 64) {
              否则报告页会误报"还没有可交付的成果"。分组数据取自 scoreChain。 */
           if ((!r.stages || r.stages.length === 0) && (r.items || []).length > 0) {
             api({ op: 'scoreChain', engagement: eng }).then((c) => {
-              setBusy(false); setErr(null); setData(Object.assign({}, r, { stages: groupByStage(r.items, c) }))
+              setBusy(false); setErr(null); setData(Object.assign({}, r, { stages: groupByStage(/** @type {RtScoreReportItem[]} */ (r.items), /** @type {{stages?:RtScoreStage[]}|null} */ (/** @type {unknown} */ (c))) }))
             }, () => { setBusy(false); setErr(null); setData(r) })
             return
           }
@@ -6418,9 +6651,11 @@ if (_armTimes.size > 64) {
 
       /* 复制结果必须是真实的：clipboard API 失败时（非安全上下文/失焦/被拒）要如实提示，
          否则用户以为复制成功、粘到 Yakit 里是空的。 */
+      /** @param {string} text @param {string} label */
       const copy = (text, label) => copyWithFeedback(text, label, (okFlag, message) => {
         setMsg(okFlag ? { ok: message } : { err: message })
       })
+      /** @param {string} text @param {string} label */
       const download = (text, label) => {
         try {
           const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' })
@@ -6432,16 +6667,17 @@ if (_armTimes.size > 64) {
           /* 立刻 revoke 会在部分浏览器里让 click 启动的下载断流,延后一拍 */
           setTimeout(() => { try { URL.revokeObjectURL(url) } catch { /* ignore */ } }, 1000)
           setMsg({ ok: '已下载：' + label })
-        } catch (e) { setMsg({ err: '下载失败：' + ((e && e.message) || e) }) }
+        } catch (e) { setMsg({ err: '下载失败：' + ((/** @type {{message?:string}|null} */ (e) && /** @type {{message?:string}} */ (e).message) || e) }) }
       }
 
-      const items = (data && data.items) || []
-      const stages = (data && data.stages) || []
+      const items = /** @type {RtReportItem[]} */ ((data && data.items) || [])
+      const stages = /** @type {RtReportStage[]} */ ((data && data.stages) || [])
       const summary = (data && data.summary) || null
       const mdText = (data && data.markdown) || ''
       const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮', '⑯', '⑰', '⑱', '⑲', '⑳']
 
       /* 每项一条，平铺不折叠：目标 → 拿到什么 → 复现请求（可直接粘进 Yakit）→ 响应 */
+      /** @param {RtReportItem} x */
       const card = (x) => h('div', { key: 'r' + x.id, className: 'rt-rep' },
         h('div', { className: 'rt-rep-head' },
           h('span', { className: 'rt-rep-idx' }, String(x.seq)),
@@ -6451,7 +6687,7 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-spacer' }),
           h('button', {
             className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-            onClick: () => copy((x.requests || []).map((v) => v.request || '').filter(Boolean).join('\n\n'), '第 ' + x.seq + ' 项请求'),
+            onClick: () => copy((x.requests || []).map((/** @type {RtReportRequest} */ v) => v.request || '').filter(Boolean).join('\n\n'), '第 ' + x.seq + ' 项请求'),
           }, '复制请求')),
         h('div', { className: 'rt-rep-meta' },
           h('span', null, h('b', null, '目标 ')), h('span', { className: 'rt-mono' }, x.target || x.asset_ip || '—')),
@@ -6477,7 +6713,7 @@ if (_armTimes.size > 64) {
           (x.steps || []).length === 0
             ? h('div', { className: 'rt-rep-missing' },
                 '⚠️ 没有关联的攻击步骤：说不清这一步是怎么做的。请用 redteam_chain_add 补上动作（title / detail / tool / result），记分时也可以带 point_code + evidence 一次完成。')
-            : (x.steps || []).map((s, si) => h('div', { key: 's' + s.id, className: 'rt-rep-step' },
+            : (x.steps || []).map((/** @type {RtReportStep} */ s, /** @type {number} */ si) => h('div', { key: 's' + s.id, className: 'rt-rep-step' },
                 h('div', { className: 'rt-rep-step-head' },
                   h('span', { className: 'rt-rep-step-no' }, String(si + 1)),
                   h('span', { className: 'rt-rep-step-title' }, s.title || '(未命名动作)'),
@@ -6503,7 +6739,7 @@ if (_armTimes.size > 64) {
           (x.credentials || []).length
             ? h('div', { className: 'rt-rep-src' },
                 h('div', { className: 'rt-rep-src-title' }, '拿到的凭据（来源可追溯）'),
-                (x.credentials || []).map((c) => h('div', { key: 'c' + c.id, className: 'rt-kv' },
+                (x.credentials || []).map((/** @type {RtReportCredential} */ c) => h('div', { key: 'c' + c.id, className: 'rt-kv' },
                   h('b', { className: 'rt-mono', style: { minWidth: 120 } }, c.host || '—'),
                   h('span', null, (c.username || '(无用户名)') + ' / ' + (c.secret_type || 'password')
                     + (c.privilege ? ' · 权限 ' + c.privilege : '')
@@ -6514,7 +6750,7 @@ if (_armTimes.size > 64) {
           (x.tunnels || []).length
             ? h('div', { className: 'rt-rep-src' },
                 h('div', { className: 'rt-rep-src-title' }, '用到的隧道 / 通道'),
-                (x.tunnels || []).map((t) => h('div', { key: 't' + t.id, className: 'rt-kv' },
+                (x.tunnels || []).map((/** @type {RtReportTunnel} */ t) => h('div', { key: 't' + t.id, className: 'rt-kv' },
                   h('b', { className: 'rt-mono', style: { minWidth: 120 } }, (t.kind || 'socks5') + ' ' + (t.listen || '')),
                   h('span', null, '入口 ' + (t.entry || '未登记')
                     + (t.reach ? ' · 可达 ' + t.reach : '')
@@ -6526,15 +6762,15 @@ if (_armTimes.size > 64) {
           (x.webshells || []).length
             ? h('div', { className: 'rt-rep-src' },
                 h('div', { className: 'rt-rep-src-title' }, '用到的 WebShell'),
-                (x.webshells || []).map((w) => h('div', { key: 'w' + w.id, className: 'rt-kv' },
+                (x.webshells || []).map((/** @type {RtReportWebshell} */ w) => h('div', { key: 'w' + w.id, className: 'rt-kv' },
                   h('b', { className: 'rt-mono', style: { minWidth: 120 } }, w.shell_type || 'shell'),
                   h('span', null, (w.url || '') + (w.pass_key ? ' · 口令/密钥 ' + w.pass_key : '')
                     + (w.privilege ? ' · 权限 ' + w.privilege : '') + (w.status ? ' · ' + w.status : '')))))
             : null,
-          (x.gaps || []).length ? h('div', { className: 'rt-rep-missing' }, '⚠️ 复现缺口：' + x.gaps.join('；')) : null),
+          (x.gaps || []).length ? h('div', { className: 'rt-rep-missing' }, '⚠️ 复现缺口：' + (/** @type {string[]} */ (x.gaps)).join('；')) : null),
         (x.requests || []).length === 0
           ? h('div', { className: 'rt-rep-missing' }, '⚠️ 这一项没有原始请求记录，无法直接复现 —— 请用 redteam_http_evidence_add 补上')
-          : (x.requests || []).map((r, ri) => h('div', { key: 'q' + ri, className: 'rt-rep-req' },
+          : (x.requests || []).map((/** @type {RtReportRequest} */ r, /** @type {number} */ ri) => h('div', { key: 'q' + ri, className: 'rt-rep-req' },
               h('div', { className: 'rt-rep-req-head' },
                 h('span', null, '复现请求 ' + (ri + 1) + (r.source === 'auto' ? '（按目标路径自动匹配，请核对）' : '')),
                 h('span', { className: 'rt-tag' }, (r.method || 'GET') + ' ' + (r.status === null || r.status === undefined ? '' : r.status)),
@@ -6562,7 +6798,7 @@ if (_armTimes.size > 64) {
           summary && summary.serviceCappedExcluded
             ? h('span', {
                 className: 'rt-tag rt-tag-warn',
-                title: (summary.serviceCapped || []).map((x) => (x.service || '') + '｜' + (x.point_name || '')).join('\n')
+                title: (summary.serviceCapped || []).map((/** @type {{service?:string,point_name?:string}} */ x) => (x.service || '') + '｜' + (x.point_name || '')).join('\n')
                   || '同一资产同一端口的重复账号/数据库权限命中：服务已拿满，不计分、不进报告',
               }, '同服务已拿满不计分 ' + summary.serviceCappedExcluded)
             : null,
@@ -6576,9 +6812,9 @@ if (_armTimes.size > 64) {
           stages.length
             ? h('div', { className: 'rt-rep-list' },
                 h('div', { className: 'rt-rep-tools' },
-                  h('button', { className: 'rt-btn', onClick: () => collapse.setAll(stages.map((s) => 'st:' + s.code), true) }, '全部展开'),
-                  h('button', { className: 'rt-btn', onClick: () => collapse.setAll(stages.map((s) => 'st:' + s.code), false) }, '全部折叠')),
-                stages.map((st) => {
+                  h('button', { className: 'rt-btn', onClick: () => collapse.setAll(stages.map((/** @type {RtReportStage} */ s) => 'st:' + s.code), true) }, '全部展开'),
+                  h('button', { className: 'rt-btn', onClick: () => collapse.setAll(stages.map((/** @type {RtReportStage} */ s) => 'st:' + s.code), false) }, '全部折叠')),
+                stages.map((/** @type {RtReportStage} */ st) => {
                   const open = collapse.isOpen('st:' + st.code, true)
                   const toggle = collapse.toggle('st:' + st.code, true)
                   return h('div', { key: 'g' + st.code, className: 'rt-rep-group' },
@@ -6587,7 +6823,7 @@ if (_armTimes.size > 64) {
                       style: { borderLeftColor: st.color },
                       'aria-expanded': open ? 'true' : 'false',
                       onClick: toggle,
-                      onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e) } },
+                      onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e) } },
                     },
                       h('span', { className: 'rt-sec-caret' }, open ? '▾' : '▸'),
                       h('span', { className: 'rt-rep-no', style: { background: st.color } }, CIRCLED[st.ordinal - 1] || st.ordinal),
@@ -6609,12 +6845,14 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 攻击文件 */
+    /** @type {Partial<Record<string, string>>} */
     const FILE_KIND = { poc: 'POC', exp: 'EXP', script: '脚本', wordlist: '字典', other: '其他' }
 
+    /** @param {RtFindingsProps} props */
     function AttackFilesTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [folders, setFolders] = React.useState([])
+      const [folders, setFolders] = /** @type {RtStateTuple<RtAttackFolder[]>} */ (React.useState([]))
       const [err, setErr] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const collapse = useCollapse('files:' + eng)
@@ -6627,11 +6865,12 @@ if (_armTimes.size > 64) {
           setBusy(false)
           if (!r || r.ok === false) { setErr((r && r.error) || '读取失败'); return }
           setErr(null)
-          setFolders(r.items || [])
+          setFolders(/** @type {RtAttackFolder[]} */ (/** @type {unknown} */ (r.items || [])))
         }, (e) => { setBusy(false); setErr(String((e && e.message) || e)) })
       }
       React.useEffect(load, [eng, refreshKey])
 
+      /** @param {RtAttackFile} f */
       const openFile = (f) => {
         if (detail && detail.id === f.id) { setDetail(null); return }
         setDetail(null)
@@ -6650,7 +6889,7 @@ if (_armTimes.size > 64) {
             key: 'a' + f.id, className: 'rt-vrow', style: { gridTemplateColumns: '18px 1.2fr 60px 1.6fr', cursor: 'pointer' },
             role: 'button', tabIndex: 0,
             onClick: () => openFile(f),
-            onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFile(f) } },
+            onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFile(f) } },
           },
             h('span', { className: 'rt-sec-caret' }, detail && detail.id === f.id ? '▾' : '▸'),
             h('span', { className: 'rt-mono' }, f.name),
@@ -6672,7 +6911,7 @@ if (_armTimes.size > 64) {
         }, fileNodes.length ? fileNodes : h('div', { className: 'rt-atest-meta' }, '（空）')))
       }
 
-      const total = folders.reduce((n, f) => n + f.count, 0)
+      const total = folders.reduce(/** @param {number} n @param {{ count: number }} f */ (n, f) => n + f.count, 0)
       return h('div', { className: 'rt-main' },
         h('div', { className: 'rt-toolbar' },
           h('span', { style: { fontWeight: 600 } }, '攻击文件'),
@@ -6692,13 +6931,16 @@ if (_armTimes.size > 64) {
      * 命中就展开拿全文（可直接复制去用），没有就说明要去互联网找或自己搓，验证后回填。
      * 这里是**全局**的：不随靶标切换，一个靶标沉淀的通用 POC 后面所有靶标都能用。
      */
+    /** @type {Partial<Record<string, string>>} */
     const POC_KIND_LABEL = { poc: 'POC', exp: 'EXP', script: '脚本', template: '模板', payload: '载荷' }
+    /** @type {Partial<Record<string, string>>} */
     const POC_SOURCE_LABEL = { web: '互联网', self: '手搓', manual: '人工', 'nuclei-template': 'nuclei 模板', kb: '知识库' }
 
     /**
      * 知识库批量导入条：把本机 nuclei 模板库一次性收进知识库。
      * 只读模板、写 knowledge.db，不碰靶标库。
      */
+    /** @param {RtImportProps} props */
     function PocImportBar(props) {
       const [busy, setBusy] = React.useState(false)
       const [msg, setMsg] = React.useState(null)
@@ -6729,6 +6971,7 @@ if (_armTimes.size > 64) {
         msg ? h('span', { className: 'rt-tag' + (msg.err ? ' rt-tag-warn' : ' rt-tag-live'), title: msg.err || msg.ok }, msg.err || msg.ok) : null)
     }
 
+    /** @param {RtFindingsProps} props */
     function KnowledgeTab(props) {
       const refreshKey = props.refreshKey || 0
       const [data, setData] = React.useState(null)
@@ -6748,6 +6991,7 @@ if (_armTimes.size > 64) {
       const [tplOffset, setTplOffset] = React.useState(0)
       const tplPageSize = 40
 
+      /** @param {Record<string, unknown>} [over] */
       const query = (over) => {
         const extra = over || {}
         const offset = Object.prototype.hasOwnProperty.call(extra, 'templateOffset') ? extra.templateOffset : 0
@@ -6772,6 +7016,7 @@ if (_armTimes.size > 64) {
       /* 首次进入与刷新键变化时拉全量（检索是显式动作，避免边打字边打接口） */
       React.useEffect(() => { query({ q: undefined, kind: undefined, category: undefined, engagement: undefined, asset_target: undefined, verified: undefined }) }, [refreshKey])
 
+      /** @param {string | number} id */
       const open = (id) => {
         if (openId === id) { setOpenId(null); setDetail(null); return }
         setOpenId(id); setDetail(null); setDetailBusy(true)
@@ -6783,9 +7028,11 @@ if (_armTimes.size > 64) {
       }
 
       /* 同报告页：await 真实结果再提示 */
+      /** @param {string} text @param {string} label */
       const copy = (text, label) => copyWithFeedback(text, label, (okFlag, message) => {
         setMsg(okFlag ? { ok: message } : { err: message })
       })
+      /** @param {RtPocEntry} row */
       const useIt = (row) => {
         /* 必须校验 ok：以前 .then 里不判 ok === false，后端拒绝（如 POC 不存在）也提示"已记一次复用"。
            第 4 轮 P2：query() 一开头就 setMsg(null)，先提示再刷新会把提示自己冲掉 —— 改成先刷新、后提示。 */
@@ -6796,20 +7043,23 @@ if (_armTimes.size > 64) {
         }, (e) => setMsg({ err: String((e && e.message) || e) }))
       }
 
-      const stats = (data && data.stats) || { total: 0, verified: 0, reused: 0, byKind: [], bySource: [] }
-      const items = (data && data.items) || []
-      const tpl = (data && data.templates) || { dir: null, total: 0, matched: 0, offset: 0, items: [], byCategory: [] }
+      const stats = /** @type {RtPocStats} */ ((data && data.stats) || { total: 0, verified: 0, reused: 0, byKind: [], bySource: [] })
+      const items = /** @type {RtPocEntry[]} */ ((data && data.items) || [])
+      const tpl = /** @type {RtPocTemplates} */ ((data && data.templates) || { dir: null, total: 0, matched: 0, offset: 0, items: [], byCategory: [] })
       const tplByCat = new Map((tpl.byCategory || []).map((c) => [c.code, c.n || 0]))
+      /** @param {RtPocCategory} c */
       const catShown = (c) => (c.n || 0) + (tplByCat.get(c.code) || 0)
       const tplItems = tpl.items || []
       const tplMatched = tpl.matched != null ? tpl.matched : tpl.total
       const tplStart = Number(tpl.offset) || 0
+      /** @param {number} next */
       const turnTpl = (next) => {
         const offset = Math.max(0, next)
         setTplOffset(offset)
         query({ templateOffset: offset })
       }
 
+      /** @param {RtPocEntry} x */
       const card = (x) => {
         const isOpen = openId === x.id
         const d = isOpen && detail && detail.id === x.id ? detail : null
@@ -6817,10 +7067,10 @@ if (_armTimes.size > 64) {
           h('div', {
             className: 'rt-kb-head', role: 'button', tabIndex: 0, 'aria-expanded': isOpen ? 'true' : 'false',
             onClick: () => open(x.id),
-            onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(x.id) } },
+            onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(x.id) } },
           },
             h('span', { className: 'rt-sec-caret' }, isOpen ? '▾' : '▸'),
-            h('span', { className: 'rt-kb-kind k-' + (x.kind || 'poc') }, POC_KIND_LABEL[x.kind] || x.kind || 'POC'),
+            h('span', { className: 'rt-kb-kind k-' + (x.kind || 'poc') }, POC_KIND_LABEL[/** @type {string} */ (x.kind)] || x.kind || 'POC'),
             h('span', { className: 'rt-kb-title' }, x.title),
             x.cve ? h('span', { className: 'rt-tag rt-tag-passive' }, x.cve) : null,
             x.component ? h('span', { className: 'rt-tag' }, x.component) : null,
@@ -6828,7 +7078,7 @@ if (_armTimes.size > 64) {
               ? h('span', { className: 'rt-tag rt-tag-live' }, '已验证')
               : h('span', { className: 'rt-tag rt-tag-warn' }, '未验证'),
             h('div', { className: 'rt-spacer' }),
-            h('span', { className: 'rt-tag' }, POC_SOURCE_LABEL[x.source] || x.source || '—'),
+            h('span', { className: 'rt-tag' }, POC_SOURCE_LABEL[/** @type {string} */ (x.source)] || x.source || '—'),
             x.hit_count ? h('span', { className: 'rt-tag' }, '复用 ' + x.hit_count) : null),
           /* 来源行：归类 · 影响版本 · 建立时间 · 来源靶标 · 发现资产 —— 一条知识"什么时候、
              在哪个单位的哪台资产上发现的"一眼可见 */
@@ -6896,25 +7146,25 @@ if (_armTimes.size > 64) {
         h('div', { className: 'rt-kb-filter' },
           h('input', {
             className: 'rt-input', style: { flex: 1, minWidth: 140 }, placeholder: '搜 CVE / 组件 / 关键字（正文也会搜）',
-            value: q, onChange: (e) => setQ(e.target.value),
-            onKeyDown: (e) => { if (e.key === 'Enter') query() },
+            value: q, onChange: (/** @type {RtEvent} */ e) => setQ(e.target.value),
+            onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') query() },
           }),
-          h('select', { className: 'rt-input', style: { maxWidth: 120 }, value: category, onChange: (e) => { setCategory(e.target.value); query({ category: e.target.value || undefined }) } },
+          h('select', { className: 'rt-input', style: { maxWidth: 120 }, value: category, onChange: (/** @type {RtEvent} */ e) => { setCategory(e.target.value); query({ category: e.target.value || undefined }) } },
             h('option', { value: '' }, '全部归类'),
             POC_CAT_ORDER.map((k) => h('option', { key: k, value: k }, POC_CAT_NAME[k]))),
-          h('select', { className: 'rt-input', style: { maxWidth: 120 }, value: engagement, onChange: (e) => { setEngagement(e.target.value); query({ engagement: e.target.value || undefined }) } },
+          h('select', { className: 'rt-input', style: { maxWidth: 120 }, value: engagement, onChange: (/** @type {RtEvent} */ e) => { setEngagement(e.target.value); query({ engagement: e.target.value || undefined }) } },
             h('option', { value: '' }, '全部来源靶标'),
             (stats.byEngagement || []).map((e) => h('option', { key: e.engagement, value: e.engagement }, e.engagement + '（' + e.n + '）'))),
           h('input', {
             className: 'rt-input', style: { width: 120 }, placeholder: '发现资产筛选',
-            value: assetTarget, onChange: (e) => setAssetTarget(e.target.value),
-            onKeyDown: (e) => { if (e.key === 'Enter') query() },
+            value: assetTarget, onChange: (/** @type {RtEvent} */ e) => setAssetTarget(e.target.value),
+            onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') query() },
           }),
-          h('select', { className: 'rt-input', style: { maxWidth: 110 }, value: kind, onChange: (e) => { setKind(e.target.value); query({ kind: e.target.value || undefined }) } },
+          h('select', { className: 'rt-input', style: { maxWidth: 110 }, value: kind, onChange: (/** @type {RtEvent} */ e) => { setKind(e.target.value); query({ kind: e.target.value || undefined }) } },
             h('option', { value: '' }, '全部类型'),
             Object.keys(POC_KIND_LABEL).map((k) => h('option', { key: k, value: k }, POC_KIND_LABEL[k]))),
           h('label', { className: 'rt-kb-check' },
-            h('input', { type: 'checkbox', checked: verifiedOnly, onChange: (e) => { setVerifiedOnly(e.target.checked); query({ verified: e.target.checked || undefined }) } }),
+            h('input', { type: 'checkbox', checked: verifiedOnly, onChange: (/** @type {RtEvent} */ e) => { setVerifiedOnly(e.target.checked); query({ verified: e.target.checked || undefined }) } }),
             '只看已验证'),
           h('button', { className: 'rt-btn rt-btn-primary', onClick: () => query() }, '检索')),
         msg ? h('div', { className: msg.err ? 'rt-err' : 'rt-foot' }, msg.err || msg.ok) : null,
@@ -6932,17 +7182,18 @@ if (_armTimes.size > 64) {
           (() => {
             if (!grouped) return items.map(card)
             /* 分组渲染：按内置归类顺序，未知归类挂到末尾的「其它」 */
-            const buckets = new Map()
+            const buckets = /** @type {Map<string,RtPocEntry[]>} */ (new Map())
             for (const x of items) {
-              const code = POC_CAT_NAME[x.category] ? x.category : 'other'
+              const code = /** @type {string} */ (POC_CAT_NAME[/** @type {string} */ (x.category)] ? x.category : 'other')
               if (!buckets.has(code)) buckets.set(code, [])
-              buckets.get(code).push(x)
+              const bucket = /** @type {RtPocEntry[]} */ (buckets.get(code))
+              bucket.push(x)
             }
             const order = POC_CAT_ORDER.filter((c) => buckets.has(c))
             for (const code of buckets.keys()) if (!order.includes(code)) order.push(code)
             const out = []
             for (const code of order) {
-              const list = buckets.get(code)
+              const list = /** @type {RtPocEntry[]} */ (buckets.get(code))
               out.push(h('div', { key: 'g' + code, className: 'rt-kb-cat' },
                 h('span', { className: 'rt-kb-cat-name' }, POC_CAT_NAME[code] || code),
                 h('span', { className: 'rt-tag' }, list.length + ' 条'),
@@ -7004,6 +7255,7 @@ if (_armTimes.size > 64) {
      * 借鉴 Z3r0 的「系统配置」思路：路径与密钥进集中配置，不靠 bash/ps1。
      * 落盘 $DSH_HOME/redteam/config.json —— 用户填工具绝对路径或整包搜索目录。
      */
+    /** @param {RtFindingsProps} props */
     function EnvTab(props) {
       const refreshKey = props.refreshKey || 0
       const [data, setData] = React.useState(null)
@@ -7013,6 +7265,7 @@ if (_armTimes.size > 64) {
       const [busy, setBusy] = React.useState(false)
       const [folderPath, setFolderPath] = React.useState('')
 
+      /** @param {{config?:RtPlatformConfig}|null} r */
       const applyDraftFrom = (r) => {
         const c = (r && r.config) || {}
         setDraft({
@@ -7088,12 +7341,14 @@ if (_armTimes.size > 64) {
         }, (e) => { setBusy(false); setMsg({ err: String((e && e.message) || e) }) })
       }
 
-      const setTool = (id, value) => setDraft((d) => d ? Object.assign({}, d, { tools: Object.assign({}, d.tools, { [id]: value }) }) : d)
-      const setEnv = (key, value) => setDraft((d) => d ? Object.assign({}, d, { env: Object.assign({}, d.env, { [key]: value }) }) : d)
+      /** @param {string} id @param {string} value */
+      const setTool = (id, value) => setDraft(/** @param {RtEnvDraft|null} d */ (d) => d ? Object.assign({}, d, { tools: Object.assign({}, d.tools, { [id]: value }) }) : d)
+      /** @param {string} key @param {string} value */
+      const setEnv = (key, value) => setDraft(/** @param {RtEnvDraft|null} d */ (d) => d ? Object.assign({}, d, { env: Object.assign({}, d.env, { [key]: value }) }) : d)
 
       const runtime = (data && data.runtime) || {}
       const adapt = (data && data.adapt) || {}
-      const tools = (data && data.tools && data.tools.items) || []
+      const tools = /** @type {RtEnvTool[]} */ ((data && data.tools && data.tools.items) || [])
       const found = tools.filter((t) => t.path).length
       const defaultToolkit = (data && data.toolkitDir) || '$DSH_HOME/redteam/toolkit'
       const defaultNuclei = (data && data.nucleiTemplatesDir) || (defaultToolkit + '/nuclei-templates')
@@ -7124,8 +7379,8 @@ if (_armTimes.size > 64) {
               className: 'rt-input', style: { flex: 1 },
               placeholder: '例如 D:\\pentest-tools 或 /opt/toolkit',
               value: folderPath,
-              onChange: (e) => setFolderPath(e.target.value),
-              onKeyDown: (e) => { if (e.key === 'Enter') assignFolder() },
+              onChange: (/** @type {RtEvent} */ e) => setFolderPath(e.target.value),
+              onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') assignFolder() },
             }),
             h('button', {
               className: 'rt-btn rt-btn-primary', disabled: busy,
@@ -7147,7 +7402,7 @@ if (_armTimes.size > 64) {
                 h('select', {
                   className: 'rt-input', style: { display: 'block', width: '100%', marginTop: 4 },
                   value: draft.platform,
-                  onChange: (e) => setDraft(Object.assign({}, draft, { platform: e.target.value })),
+                  onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { platform: e.target.value })),
                 },
                   h('option', { value: 'auto' }, 'auto（跟随本机，默认）'),
                   h('option', { value: 'windows' }, 'windows'),
@@ -7157,21 +7412,21 @@ if (_armTimes.size > 64) {
                   className: 'rt-input', style: { display: 'block', width: '100%', marginTop: 4 },
                   placeholder: '默认：' + defaultToolkit,
                   value: draft.toolkitDir,
-                  onChange: (e) => setDraft(Object.assign({}, draft, { toolkitDir: e.target.value })),
+                  onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { toolkitDir: e.target.value })),
                 })),
               h('label', { style: { fontSize: 12 } }, 'nuclei 模板目录（留空＝自动：toolkit/nuclei-templates）',
                 h('input', {
                   className: 'rt-input', style: { display: 'block', width: '100%', marginTop: 4 },
                   placeholder: '默认：' + defaultNuclei,
                   value: draft.nucleiTemplatesDir,
-                  onChange: (e) => setDraft(Object.assign({}, draft, { nucleiTemplatesDir: e.target.value })),
+                  onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { nucleiTemplatesDir: e.target.value })),
                 })),
               h('label', { style: { fontSize: 12 } }, '工具搜索目录 binDirs（留空＝只搜 toolkit + PATH；每行一个）',
                 h('textarea', {
                   className: 'rt-input', rows: 4, style: { display: 'block', width: '100%', marginTop: 4, fontFamily: 'var(--dsw-font-mono, monospace)' },
                   placeholder: '可选。例如：' + String.fromCharCode(10) + 'D:\\tools' + String.fromCharCode(10) + 'D:\\pentest-bin',
                   value: draft.binDirsText,
-                  onChange: (e) => setDraft(Object.assign({}, draft, { binDirsText: e.target.value })),
+                  onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { binDirsText: e.target.value })),
                 })))),
           h('div', { className: 'rt-card' },
             h('h4', null, '密钥与 VPS（留空＝不覆盖；进程环境变量优先）'),
@@ -7182,7 +7437,7 @@ if (_armTimes.size > 64) {
                   type: k === 'FOFA_KEY' ? 'password' : 'text',
                   placeholder: k === 'REDTEAM_VPS_KEY' ? '留空；需要时填私钥绝对路径' : (k === 'REDTEAM_VPS_HOST' ? '留空；需要时填 user@host' : '留空；测绘时再填'),
                   value: (draft.env && draft.env[k]) || '',
-                  onChange: (e) => setEnv(k, e.target.value),
+                  onChange: (/** @type {RtEvent} */ e) => setEnv(k, e.target.value),
                 }))))),
           h('div', { className: 'rt-card' },
             h('h4', null, '工具可执行文件（留空＝自动查找）'),
@@ -7198,7 +7453,7 @@ if (_armTimes.size > 64) {
                 className: 'rt-input', style: { width: '100%' },
                 placeholder: '留空自动找：' + (t.names || []).slice(0, 3).join(' / '),
                 value: (draft.tools && draft.tools[t.id]) || '',
-                onChange: (e) => setTool(t.id, e.target.value),
+                onChange: (/** @type {RtEvent} */ e) => setTool(t.id, e.target.value),
               }),
               t.path ? h('div', { className: 'rt-mono', style: { fontSize: 10.5, marginTop: 2, opacity: 0.8 } }, t.path) : null))),
           h('div', { className: 'rt-card' },
@@ -7207,7 +7462,7 @@ if (_armTimes.size > 64) {
               className: 'rt-input', rows: 3, style: { width: '100%' },
               placeholder: '可选。例如：工具来自某某绿色包',
               value: draft.notes,
-              onChange: (e) => setDraft(Object.assign({}, draft, { notes: e.target.value })),
+              onChange: (/** @type {RtEvent} */ e) => setDraft(Object.assign({}, draft, { notes: e.target.value })),
             })),
           h('div', { className: 'rt-foot' },
             h('span', null,
@@ -7216,6 +7471,7 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 得分目标 */
+    /** @param {RtFindingsProps} props */
     function ScoreTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -7241,13 +7497,15 @@ if (_armTimes.size > 64) {
       /* builtin 要一路带到表单：内置得分点的分值/名称/口径由《得分规则》锁定，
          界面必须把输入框置灰并说明原因 —— 以前是「能改、提示已保存、刷新后变回去」，
          用户以为是 bug。 */
+      /** @param {RtScorePoint} p */
       const startEdit = (p) => setForm({
         id: p.id, name: p.name, category: p.category || '', points: p.points,
         description: p.description || '', enabled: p.enabled, builtin: p.builtin === true,
         src: p.src, cap: p.cap, rule: p.rule,
       })
       const startNew = () => { setForm({ name: '', category: '', points: 10, description: '', enabled: true, builtin: false }); setMsg(null) }
-      const setField = (k, v) => setForm((f) => Object.assign({}, f, { [k]: v }))
+      /** @param {string} k @param {unknown} v */
+      const setField = (k, v) => setForm(/** @param {Partial<RtScorePoint>|null} f */ (f) => Object.assign({}, f, { [k]: v }))
 
       const save = () => {
         if (!form || !form.name) { setMsg({ err: '名称不能为空' }); return }
@@ -7290,13 +7548,13 @@ if (_armTimes.size > 64) {
 
       /* 第 4 轮 P2：兜底对象以前没有 countedHits，数据没回来时面板上会印出 "命中 undefined 次"。 */
       const summary = (data && data.summary) || { achievedPoints: 0, pointCount: 0, hitPointCount: 0, hitCount: 0, countedHits: 0, selfCreatedHits: 0, serviceCappedHits: 0 }
-      const items = (data && data.items) || []
+      const items = /** @type {RtScorePoint[]} */ ((data && data.items) || [])
 
       /* 按合并版的 8 个类别分组渲染（后端 ruleGroups 已排好序、组内按分值升序）。
          兼容：后端没给 ruleGroups（老 host）时退回平铺。 */
-      const groups = (data && data.ruleGroups && data.ruleGroups.length)
+      const groups = /** @type {RtScoreGroup[]} */ ((data && data.ruleGroups && data.ruleGroups.length)
         ? data.ruleGroups
-        : [{ key: 'all', name: '', capSum: 0, points: 0, counted: 0, tiers: items }]
+        : [{ key: 'all', name: '', capSum: 0, points: 0, counted: 0, tiers: items }])
       const rows = []
       for (const g of groups) {
         if (g.name) {
@@ -7316,7 +7574,7 @@ if (_armTimes.size > 64) {
         rows.push(h('div', {
           key: 'sp' + p.id, className: 'rt-score-row', role: 'button', tabIndex: 0,
           onClick: () => setOpenId(open ? null : p.id),
-          onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : p.id) } },
+          onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenId(open ? null : p.id) } },
         },
           h('span', { className: 'rt-sec-caret' }, open ? '▾' : '▸'),
           h('span', null, h('span', {
@@ -7356,7 +7614,7 @@ if (_armTimes.size > 64) {
           h('span', { className: 'rt-hit-time' }, fmt(hh.recorded_at)),
           h('button', {
             className: 'rt-btn', style: { padding: '0 5px', fontSize: 10.5 },
-            onClick: (e) => {
+            onClick: (/** @type {RtEvent} */ e) => {
               e.stopPropagation()
               copyText((hh.asset_ip || hh.target || '') + '  ' + (hh.evidence || ''))
             },
@@ -7388,7 +7646,7 @@ if (_armTimes.size > 64) {
                 h('span', { style: { color: 'var(--dsw-alias-label-secondary)' } },
                   '还没有 —— 拿下成果后用 redteam_score_hit 记分：写明目标资产 + 拿到的账号密码/权限')),
           h('div', { className: 'rt-actions' },
-            h('button', { className: 'rt-btn', onClick: (e) => { e.stopPropagation(); startEdit(p) } }, '编辑')))))
+            h('button', { className: 'rt-btn', onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); startEdit(p) } }, '编辑')))))
         }
       }
 
@@ -7439,13 +7697,13 @@ if (_armTimes.size > 64) {
               className: 'rt-input', placeholder: '名称（必填）', value: form.name,
               readOnly: form.builtin === true,
               title: form.builtin ? '内置得分点的名称由规则锁定' : '',
-              onChange: (e) => setField('name', e.target.value),
+              onChange: (/** @type {RtEvent} */ e) => setField('name', e.target.value),
             }),
             h('input', {
               className: 'rt-input', placeholder: '分类，如 账号权限', value: form.category,
               readOnly: form.builtin === true,
               title: form.builtin ? '内置得分点的分类由规则锁定（决定它属于面板哪一组）' : '',
-              onChange: (e) => setField('category', e.target.value),
+              onChange: (/** @type {RtEvent} */ e) => setField('category', e.target.value),
             }),
             h('input', {
               className: 'rt-input', type: 'number', placeholder: '单次分值',
@@ -7453,9 +7711,9 @@ if (_armTimes.size > 64) {
               title: form.builtin
                 ? '内置得分点的分值由《得分规则》锁定，不能在这里改'
                 : '这一类的单次分值；每命中一次就按这个分值累加（受该条规则上限约束）',
-              value: form.points, onChange: (e) => setField('points', Number(e.target.value)),
+              value: form.points, onChange: (/** @type {RtEvent} */ e) => setField('points', Number(e.target.value)),
             }),
-            h('select', { className: 'rt-input', value: form.enabled ? '1' : '0', onChange: (e) => setField('enabled', e.target.value === '1') },
+            h('select', { className: 'rt-input', value: form.enabled ? '1' : '0', onChange: (/** @type {RtEvent} */ e) => setField('enabled', e.target.value === '1') },
               h('option', { value: '1' }, '启用'),
               h('option', { value: '0' }, '停用'))),
           h('input', {
@@ -7463,7 +7721,7 @@ if (_armTimes.size > 64) {
             placeholder: '得分条件说明', value: form.description,
             readOnly: form.builtin === true,
             title: form.builtin ? '内置得分点的条款正文由规则锁定' : '',
-            onChange: (e) => setField('description', e.target.value),
+            onChange: (/** @type {RtEvent} */ e) => setField('description', e.target.value),
           }),
           h('div', { className: 'rt-actions' },
             h('button', { className: 'rt-btn rt-btn-primary', disabled: busy, onClick: save }, '保存'),
@@ -7490,6 +7748,7 @@ if (_armTimes.size > 64) {
      * 只记录用户显式点过的键；没点过的用调用方给的默认值。
      */
     const COLLAPSE_KEY = 'rt-collapse:'
+    /** @param {string} prefix */
     const collapseLoad = (prefix) => {
       try {
         const raw = window.localStorage.getItem(COLLAPSE_KEY + prefix)
@@ -7497,23 +7756,29 @@ if (_armTimes.size > 64) {
         return parsed && typeof parsed === 'object' ? parsed : {}
       } catch (e) { return {} }
     }
+    /** @param {string} prefix @param {Record<string, boolean>} value */
     const collapseSave = (prefix, value) => {
       try { window.localStorage.setItem(COLLAPSE_KEY + prefix, JSON.stringify(value)) } catch (e) { /* 隐私模式等 */ }
     }
 
     /** 一个页签一个 hook：isOpen(key, defaultOpen) / toggle(key, defaultOpen) / setAll(keys, open) */
+    /** @param {string} prefix */
     function useCollapse(prefix) {
       const [state, setState] = React.useState(() => collapseLoad(prefix))
       React.useEffect(() => { setState(collapseLoad(prefix)) }, [prefix])
+      /** @param {Record<string, boolean>} next */
       const write = (next) => { collapseSave(prefix, next); setState(next) }
+      /** @param {string} key @param {boolean} defaultOpen */
       const isOpen = (key, defaultOpen) => {
         const v = state[key]
         return v === undefined ? defaultOpen !== false : v === true
       }
+      /** @param {string} key @param {boolean} defaultOpen @returns {(e?: RtEvent) => void} */
       const toggle = (key, defaultOpen) => (e) => {
         if (e && e.stopPropagation) e.stopPropagation()
         write(Object.assign({}, state, { [key]: !isOpen(key, defaultOpen) }))
       }
+      /** @param {string[]} keys @param {boolean} open */
       const setAll = (keys, open) => {
         const next = Object.assign({}, state)
         for (const k of keys) next[k] = open
@@ -7526,6 +7791,7 @@ if (_armTimes.size > 64) {
      * 统一折叠头（L1）：▾ 固定在最左、标题加粗、计数紧跟、右侧放时间或操作，
      * 内容缩进 12px 并带一条竖引导线。always=true 表示"常显"（不可折叠）。
      */
+    /** @param {RtSectionProps} props */
     function Section(props) {
       const always = props.always === true
       const open = always || props.open === true
@@ -7535,7 +7801,7 @@ if (_armTimes.size > 64) {
         tabIndex: always ? undefined : 0,
         'aria-expanded': always ? undefined : (open ? 'true' : 'false'),
         onClick: always ? undefined : props.onToggle,
-        onKeyDown: always ? undefined : (e) => {
+        onKeyDown: always ? undefined : (/** @type {RtEvent} */ e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (props.onToggle) props.onToggle(e) }
         },
       },
@@ -7549,6 +7815,7 @@ if (_armTimes.size > 64) {
     }
 
     /** 长文本折叠（L3）：固定预览高度 + 渐隐 + 展开/复制。 */
+    /** @param {RtClipProps} props */
     function Clip(props) {
       const [open, setOpen] = React.useState(false)
       const text = String(props.text === undefined || props.text === null ? '' : props.text)
@@ -7559,16 +7826,17 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-spacer' }),
           h('button', {
             className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-            onClick: (e) => { e.stopPropagation(); copyText(text) },
+            onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); copyText(text) },
           }, '复制'),
           h('button', {
             className: 'rt-btn', style: { padding: '0 6px', fontSize: 11 },
-            onClick: (e) => { e.stopPropagation(); setOpen((v) => !v) },
+            onClick: (/** @type {RtEvent} */ e) => { e.stopPropagation(); setOpen((/** @type {boolean} */ v) => !v) },
           }, open ? '收起' : '展开')),
         h('div', { className: 'rt-clip-body' }, text))
     }
 
     /* ---------------------------------------------------------- 当前测试（实时） */
+    /** @type {Partial<Record<string, string>>} */
     const TEST_STATUS_LABEL = {
       untested: '未测试', testing: '测试中', tested: '已测试',
       blocked: '被封禁', abandoned: '已放弃', no_surface: '无攻击面',
@@ -7578,6 +7846,7 @@ if (_armTimes.size > 64) {
      * 当前测试页：agent 正在打哪台、打到哪一步、还有什么在排队。
      * 5 秒轮询自动刷新；三个区块可折叠，其中「正在测」始终完整展开。
      */
+    /** @param {RtFindingsProps} props */
     function TestingTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -7620,12 +7889,13 @@ if (_armTimes.size > 64) {
         return () => clearInterval(timer)
       }, [eng, auto, refreshKey])
 
-      const testing = (data && data.testing) || []
-      const recent = (data && data.recent) || []
-      const queue = (data && data.queue) || []
+      const testing = /** @type {RtTestAsset[]} */ ((data && data.testing) || [])
+      const recent = /** @type {RtTestAsset[]} */ ((data && data.recent) || [])
+      const queue = /** @type {RtTestAsset[]} */ ((data && data.queue) || [])
       const stats = (data && data.stats) || {}
 
       /* 一台资产一张卡：一眼看清"打的是谁、打到哪、拿到什么" */
+      /** @param {RtTestAsset} a @param {boolean} past */
       const card = (a, past) => {
         const chips = []
         chips.push(h('span', { key: 'sc', className: 'rt-scope rt-scope-' + (a.scope === 'internal' ? 'internal' : 'external') },
@@ -7644,7 +7914,7 @@ if (_armTimes.size > 64) {
           h('div', { className: 'rt-atest-head' },
             past ? null : h('span', { className: 'rt-live-dot' }),
             h('span', { className: 'rt-atest-ip' }, a.ip),
-            h('span', { className: 'rt-tag ' + (a.test_status === 'testing' ? 'rt-tag-live' : '') }, TEST_STATUS_LABEL[a.test_status] || a.test_status),
+            h('span', { className: 'rt-tag ' + (a.test_status === 'testing' ? 'rt-tag-live' : '') }, TEST_STATUS_LABEL[/** @type {string} */ (a.test_status)] || a.test_status),
             h('div', { className: 'rt-spacer' }),
             h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
               fmt(a.test_updated_at) + (a.test_updated_by ? ' · ' + a.test_updated_by : ''))),
@@ -7655,6 +7925,7 @@ if (_armTimes.size > 64) {
       }
 
 
+      /** @param {string} label @param {number | undefined} value @param {string} tone */
       const concl = (label, value, tone) => h('span', { key: label, className: 'rt-concl-i', style: { cursor: 'default' } },
         h('b', null, String(value || 0)), h('span', null, label))
       const conclusion = h('div', { className: 'rt-concl' },
@@ -7675,7 +7946,7 @@ if (_armTimes.size > 64) {
           onClick: () => collapse.setAll(['testing:' + eng, 'recent:' + eng, 'queue:' + eng], false),
         }, '全部收起'),
         h('button', {
-          className: 'rt-btn' + (auto ? ' rt-btn-primary' : ''), style: { padding: '0 7px', fontSize: 11 }, onClick: () => setAuto((x) => !x),
+          className: 'rt-btn' + (auto ? ' rt-btn-primary' : ''), style: { padding: '0 7px', fontSize: 11 }, onClick: () => setAuto((/** @type {boolean} */ x) => !x),
         }, auto ? '实时 · 5s' : '已暂停'),
         h('button', { className: 'rt-btn', style: { padding: '0 7px', fontSize: 11 }, onClick: load }, '刷新'))
 
@@ -7725,6 +7996,7 @@ if (_armTimes.size > 64) {
      * 打内网最容易出的问题：拿到 WebShell 或隧道之后忘了登记，过一会儿就"忘了还有入口可用"。
      * 这个页签把事实库里的 WebShell 与隧道集中展示，带连通状态，并可一键让 host 侧实测。
      */
+    /** @param {RtFindingsProps} props */
     function SessionTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -7761,17 +8033,20 @@ if (_armTimes.size > 64) {
       }
 
       /* 只有真的写进剪贴板才把按钮点亮成「已复制」；失败时如实报错 */
+      /** @param {string} key @param {string} text */
       const copy = (key, text) => copyWithFeedback(text, text, (okFlag, message) => {
         if (!okFlag) { setMsg({ err: message }); return }
         setCopied(key)
-        setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500)
+        setTimeout(() => setCopied((/** @type {string|null} */ c) => (c === key ? null : c)), 1500)
       })
 
+      /** @param {RtSessionTunnel} t @param {string} status */
       const markTunnel = (t, status) => {
         setMsg(null)
         api({ op: 'updateTunnel', engagement: eng, id: t.id, patch: { status: status, check_note: '界面手动标记' } })
           .then(() => load(), (e) => setMsg({ err: String((e && e.message) || e) }))
       }
+      /** @param {RtSessionShell} w @param {string} status */
       const markShell = (w, status) => {
         setMsg(null)
         api({ op: 'updateWebshell', engagement: eng, id: w.id, patch: { status: status, check_note: '界面手动标记' } })
@@ -7780,15 +8055,20 @@ if (_armTimes.size > 64) {
 
       const sessCollapse = useCollapse('sessions:' + eng)
       const totals = (data && data.totals) || {}
-      const shells = (data && data.webshells) || []
-      const tunnels = (data && data.tunnels) || []
+      const shells = /** @type {RtSessionShell[]} */ ((data && data.webshells) || [])
+      const tunnels = /** @type {RtSessionTunnel[]} */ ((data && data.tunnels) || [])
+      /** @param {string | undefined} s */
       const statusDot = (s) => h('span', { className: s === 'online' || s === 'active' ? 'rt-dot-on' : (s === 'unknown' || !s ? 'rt-dot-unk' : 'rt-dot-off') })
       /* 卡片里统一用「标签 + 值」两列，长文本自动换行 —— 比一行点分隔好扫读 */
+      /** @param {string} label @param {string | number | null | undefined} value */
       const fact = (label, value) => h('div', { className: 'rt-sess-fact' }, h('b', null, label), h('span', null, value))
       /* 交付要求：马必须是冰蝎/哥斯拉加密马（用户才连得上），内网必须走 suo5 隧道 */
+      /** @param {unknown} t */
       const isEncryptedShell = (t) => /behinder|godzilla|冰蝎|哥斯拉/i.test(String(t || ''))
+      /** @param {unknown} t */
       const isSuo5 = (t) => /suo5/i.test(String(t || ''))
       /* 提示条：只留一句结论 + 可展开的做法（原来是把三段长解释平铺，正文全被淹掉） */
+      /** @param {string} key @param {string} title @param {string} detail */
       const hint = (key, title, detail) => h('div', { key, className: 'rt-hint' },
         h('b', null, title),
         h('details', { className: 'rt-sess-fold', style: { marginTop: 3 } },
@@ -7885,7 +8165,7 @@ if (_armTimes.size > 64) {
           /* 命令默认折叠：卡片首要信息是"这条通道能不能用、通向哪"，命令按需展开 */
           t.command ? h('details', { className: 'rt-sess-fold' },
             h('summary', null, '建立命令（点击展开 / 复制）'),
-            h('div', Object.assign({ className: 'rt-code' }, clickable(() => copy('c' + t.id, t.command), { label: '复制命令' })),
+            h('div', Object.assign({ className: 'rt-code' }, clickable(() => copy('c' + t.id, /** @type {string} */ (t.command)), { label: '复制命令' })),
               copied === 'c' + t.id ? '已复制' : t.command)) : null,
           t.status === 'active' && t.listen
             ? h('details', { className: 'rt-sess-fold' },
@@ -7943,27 +8223,33 @@ if (_armTimes.size > 64) {
      * 用户可一键回到资产测绘。（此前面板整块消失、按钮点不开就是缺了这层保护。）
      */
     class RtBoundary extends React.Component {
+      /** @param {RtBoundaryProps} props */
       constructor(props) {
         super(props)
         this.state = { error: null }
       }
+      /** @param {unknown} error */
       static getDerivedStateFromError(error) {
         return { error: error }
       }
+      /** @param {unknown} error */
       componentDidCatch(error) {
         try { console.error('[redteam-ui] 页面渲染出错:', error) } catch (e) { /* ignore */ }
       }
       render() {
-        if (this.state.error) {
-          const msg = this.state.error && this.state.error.message ? this.state.error.message : String(this.state.error)
+        const boundary = /** @type {RtBoundary & {state:{error:unknown|null},props:RtBoundaryProps,setState:(next:{error:null})=>void}} */ (/** @type {unknown} */ (this))
+        if (boundary.state.error) {
+          const error = boundary.state.error
+          const errShape = /** @type {{message?:unknown}} */ (error)
+          const msg = errShape && errShape.message ? errShape.message : String(error)
           return h('div', { className: 'rt-pane' },
             h('div', { className: 'rt-err' }, '该页面渲染出错：' + msg),
             h('button', {
               className: 'rt-btn',
-              onClick: () => { this.setState({ error: null }); setUI({ tab: 'assets' }) },
+              onClick: () => { boundary.setState({ error: null }); setUI({ tab: 'assets' }) },
             }, '回到资产测绘'))
         }
-        return this.props.children
+        return boundary.props.children
       }
     }
 
@@ -7971,11 +8257,12 @@ if (_armTimes.size > 64) {
      * 智能体页签：并发名额（最多 3 个）+ 六个角色与它们的提示词。
      * 主会话派活前先看这里的名额，用户也能一眼看到"现在还能拉起几个智能体"。
      */
+    /** @param {RtFindingsProps} props */
     function CoordinationTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
       const [data, setData] = React.useState(null)
-      const [events, setEvents] = React.useState([])
+      const [events, setEvents] = /** @type {RtStateTuple<RtCoordEvent[]>} */ (React.useState([]))
       const [selected, setSelected] = React.useState(null)
       const [status, setStatus] = React.useState('')
       const [role, setRole] = React.useState('')
@@ -7997,19 +8284,20 @@ if (_armTimes.size > 64) {
       React.useEffect(() => {
         if (!eng || !selected) { setEvents([]); return }
         api({ op: 'coordinationTaskEvents', engagement: eng, id: selected, limit: 200 })
-          .then((r) => setEvents(r && r.ok !== false ? (r.events || []) : []))
+          .then((r) => setEvents(r && r.ok !== false ? /** @type {RtCoordEvent[]} */ (r.events || []) : []))
           .catch(() => setEvents([]))
       }, [eng, selected, refreshKey])
-      const counts = (data && data.counts) || {}
-      const rows = (data && data.tasks) || []
+      const counts = /** @type {Record<string,number>} */ ((data && data.counts) || {})
+      const rows = /** @type {RtCoordTask[]} */ ((data && data.tasks) || [])
       const active = rows.find((x) => Number(x.id) === Number(selected))
+      /** @type {Partial<Record<string, string>>} */
       const labels = { planned:'待分配', assigned:'已分配', running:'执行中', blocked:'阻塞', completed:'已完成', failed:'失败', cancelled:'已取消' }
       return h('div', { className: 'rt-main' },
         h('div', { className: 'rt-toolbar' },
           h('b', null, '任务协作中心'), h('span', { className: 'rt-tag' }, '共 ' + ((data && data.total) || 0) + ' 项'),
-          h('select', { className:'rt-input', value:status, onChange:(e)=>setStatus(e.target.value) },
+          h('select', { className:'rt-input', value:status, onChange:(/** @type {RtEvent} */ e)=>setStatus(e.target.value) },
             h('option',{value:''},'全部状态'), Object.keys(labels).map((k)=>h('option',{key:k,value:k},labels[k]))),
-          h('select', { className:'rt-input', value:role, onChange:(e)=>setRole(e.target.value) },
+          h('select', { className:'rt-input', value:role, onChange:(/** @type {RtEvent} */ e)=>setRole(e.target.value) },
             h('option',{value:''},'全部角色'), ['plan','recon','assess','vuln-scan','report'].map((k)=>h('option',{key:k,value:k},k))),
           h('div',{className:'rt-spacer'}), h('button',{className:'rt-btn',disabled:busy,onClick:load},busy?'读取中…':'刷新')),
         err ? h('div',{className:'rt-err'},err) : null,
@@ -8025,10 +8313,11 @@ if (_armTimes.size > 64) {
           events.length ? events.map((e)=>h('div',{key:e.id,className:'rt-step'},h('span',{className:'rt-step-dot'},'•'),h('div',{className:'rt-step-body'},h('div',{className:'rt-step-head'},h('b',null,e.event_type),h('span',{className:'rt-step-time'},fmt(e.created_at))),h('div',{className:'rt-step-meta'},(e.from_status||'—')+' → '+(e.to_status||'—')+' · '+(e.actor||e.session_id||'系统')),e.details?h('div',{className:'rt-step-detail'},e.details):null))) : h('div',{className:'rt-empty'},'暂无事件记录')) : null)
     }
 
+    /** @param {RtFindingsProps} props */
     function EvidenceTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
-      const [items,setItems] = React.useState([])
+      const [items,setItems] = /** @type {RtStateTuple<RtEvidence[]>} */ (React.useState([]))
       const [audit,setAudit] = React.useState(null)
       const [kind,setKind] = React.useState('')
       const [query,setQuery] = React.useState('')
@@ -8046,22 +8335,23 @@ if (_armTimes.size > 64) {
           ])
           if (!list || list.ok===false) throw new Error((list&&list.error)||'证据读取失败')
           if (!check || check.ok===false) throw new Error((check&&check.error)||'完整性审计读取失败')
-          setItems(list.items||[]); setAudit(check.audit||null); setErr('')
-        } catch(e) { setErr(String((e&&e.message)||e)) } finally { setBusy(false) }
+          setItems(/** @type {RtEvidence[]} */ (list.items||[])); setAudit(check.audit||null); setErr('')
+        } catch(e) { setErr(String((e&&/** @type {{message?:string}} */ (e).message)||e)) } finally { setBusy(false) }
       },[eng,kind,refreshKey])
       React.useEffect(()=>{load()},[load])
       React.useEffect(()=>{
         if (!eng || !selected) {setDetail(null);return}
         api({op:'evidenceList',engagement:eng,id:selected,include_content:true,limit:1}).then((r)=>{
-          const found=(r&&r.items||[])[0]; setDetail(found||null)
+          const found=/** @type {RtEvidence[]} */ (r&&r.items||[])[0]; setDetail(found||null)
         }).catch(()=>setDetail(null))
       },[eng,selected,refreshKey])
       const filtered=items.filter((x)=>!query||[x.title,x.kind,x.source_table,x.sha256,x.external_ref].some((v)=>String(v||'').toLowerCase().includes(query.toLowerCase())))
+      /** @type {Partial<Record<string, string>>} */
       const kindLabels={screenshot:'截图',http_request:'HTTP 请求',http_response:'HTTP 响应',command_output:'命令输出',log:'日志',file:'文件',note:'备注',other:'其他'}
       return h('div',{className:'rt-main'},
         h('div',{className:'rt-toolbar'},h('b',null,'证据中心'),h('span',{className:'rt-tag'},items.length+' 条'),
-          h('select',{className:'rt-input',value:kind,onChange:(e)=>setKind(e.target.value)},h('option',{value:''},'全部类型'),Object.keys(kindLabels).map((k)=>h('option',{key:k,value:k},kindLabels[k]))),
-          h('input',{className:'rt-input',placeholder:'搜索标题、来源或哈希',value:query,onChange:(e)=>setQuery(e.target.value),style:{flex:'1 1 150px'}}),
+          h('select',{className:'rt-input',value:kind,onChange:(/** @type {RtEvent} */ e)=>setKind(e.target.value)},h('option',{value:''},'全部类型'),Object.keys(kindLabels).map((k)=>h('option',{key:k,value:k},kindLabels[k]))),
+          h('input',{className:'rt-input',placeholder:'搜索标题、来源或哈希',value:query,onChange:(/** @type {RtEvent} */ e)=>setQuery(e.target.value),style:{flex:'1 1 150px'}}),
           h('div',{className:'rt-spacer'}),h('button',{className:'rt-btn',disabled:busy,onClick:load},busy?'检查中…':'刷新/审计'),
           h('button',{className:'rt-btn',disabled:busy,onClick:()=>{setBusy(true);api({op:'evidenceSync',engagement:eng}).then((r)=>{if(r&&r.ok!==false)load();else setErr((r&&r.error)||'同步失败')}).catch((e)=>setErr(String(e))).finally(()=>setBusy(false))}},'同步历史证据')),
         err?h('div',{className:'rt-err'},err):null,
@@ -8075,6 +8365,7 @@ if (_armTimes.size > 64) {
           h('div',{className:'rt-stage-detail'},detail?h(React.Fragment,null,h('div',{className:'rt-stage-detail-head'},detail.title||('证据 #'+detail.id),h('div',{className:'rt-stage-evi-meta'},'SHA-256：'+(detail.sha256||'—')),h('div',{className:'rt-stage-evi-meta'},'资产 '+(detail.asset_id||'—')+' · 漏洞 '+(detail.vuln_id||'—')+' · 扫描批次 '+(detail.scan_run_id||'—'))),h('pre',null,detail.content!==undefined&&detail.content!==null?String(detail.content):String(detail.external_ref||'没有内嵌正文，使用外部引用'))):h('div',{className:'rt-empty'},'选择一条证据查看详情'))))
     }
 
+    /** @param {RtFindingsProps} props */
     function AgentsTab(props) {
       const eng = props.engagement
       const refreshKey = props.refreshKey || 0
@@ -8136,6 +8427,7 @@ if (_armTimes.size > 64) {
             h(PromptsTab, { engagement: eng, refreshKey: refreshKey }))))
     }
 
+    /** @param {RtConcurrencyProps} props */
     function ConcurrencyCard(props) {
       const info = props.concurrency || {}
       const [draft, setDraft] = React.useState('')
@@ -8168,7 +8460,7 @@ if (_armTimes.size > 64) {
         h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
           h('input', {
             className: 'rt-input', style: { width: 90 }, type: 'number', min: 1, max: limit,
-            value: draft, onChange: (e) => setDraft(e.target.value),
+            value: draft, onChange: (/** @type {RtEvent} */ e) => setDraft(e.target.value),
           }),
           h('span', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' } }, '范围 1 – ' + limit),
           h('button', { className: 'rt-btn rt-btn-primary', disabled: busy || invalid, onClick: save },
@@ -8188,6 +8480,7 @@ if (_armTimes.size > 64) {
      * 「有新版本 vX」；点击弹出确认框（当前版本 / 最新版本 / 安装位置 / 阻塞项），
      * 确认后由 host 侧执行 安装 → 重启 dsh web（页面会断开，重启后刷新即可）。
      */
+    /** @param {Record<string,never>} props */
     function VersionBar(props) {
       const [info, setInfo] = React.useState(null)
       const [err, setErr] = React.useState(null)
@@ -8203,6 +8496,7 @@ if (_armTimes.size > 64) {
       }, [])
       React.useEffect(() => () => clearCountdown(), [clearCountdown])
 
+      /** @param {boolean} silent */
       const check = (silent) => {
         if (!silent) setBusy(true)
         api({ op: 'updateCheck' }).then((r) => {
@@ -8237,7 +8531,7 @@ if (_armTimes.size > 64) {
           clearCountdown()
           setCountdown(6)
           const t = setInterval(() => {
-            setCountdown((n) => {
+            setCountdown((/** @type {number} */ n) => {
               if (n <= 1) { clearInterval(t); countdownRef.current = null; window.location.reload(); return 0 }
               return n - 1
             })
@@ -8249,8 +8543,8 @@ if (_armTimes.size > 64) {
       const current = info && info.current ? info.current : (info && info.plugin ? info.plugin.version : null)
       const latest = info && info.latest ? info.latest : null
       const hasNew = !!(info && info.updateAvailable)
-      const blockers = (info && info.blockers) || []
-      const notes = (info && info.notes) || []
+      const blockers = /** @type {string[]} */ ((info && info.blockers) || [])
+      const notes = /** @type {string[]} */ ((info && info.notes) || [])
       const mode = info && info.install ? info.install.mode : null
 
       return h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } },
@@ -8271,7 +8565,7 @@ if (_armTimes.size > 64) {
             }, busy ? '检查中…' : '检查更新'),
         open
           ? h('div', { className: 'rt-modal', 'aria-hidden': 'true', onClick: () => setOpen(false) },
-              h('div', { className: 'rt-modal-box', onClick: (e) => e.stopPropagation() },
+              h('div', { className: 'rt-modal-box', onClick: (/** @type {RtEvent} */ e) => e.stopPropagation() },
                 h('h4', { style: { marginTop: 0 } }, '更新 RedTeam 模式'),
                 h('div', { className: 'rt-kv' }, h('b', null, '当前版本'), h('span', null, current || '未知')),
                 h('div', { className: 'rt-kv' }, h('b', null, '最新版本'), h('span', null, latest || '未知')),
@@ -8312,6 +8606,7 @@ if (_armTimes.size > 64) {
      * 用户点开那个页签就把当前值记成已读，红点消失。
      */
     const UNREAD_KEY = 'rt-unread:'
+    /** @param {string} eng */
     const loadUnread = (eng) => {
       try {
         const raw = window.localStorage.getItem(UNREAD_KEY + eng)
@@ -8319,10 +8614,12 @@ if (_armTimes.size > 64) {
         return parsed && typeof parsed === 'object' ? parsed : null
       } catch (e) { return null }
     }
+    /** @param {string} eng @param {unknown} value */
     const saveUnread = (eng, value) => {
       try { window.localStorage.setItem(UNREAD_KEY + eng, JSON.stringify(value)) } catch (e) { /* 隐私模式等：不持久化也能用 */ }
     }
     /** 这个页签相对上次查看有没有新内容（条数变多，或最新一条比上次查看还新）。 */
+    /** @param {RtUnreadEntry|null|undefined} prev @param {RtUnreadEntry|null|undefined} cur */
     const digestHasNew = (prev, cur) => {
       if (!cur) return false
       if (!prev) return true
@@ -8335,6 +8632,7 @@ if (_armTimes.size > 64) {
     }
 
     const RT_GEOM_KEY = 'rt-dock-geom-v1'
+    /** @param {Partial<RtDockGeom>|null|undefined} g @returns {RtDockGeom} */
     function clampRtGeom(g) {
       const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280
       const vh = (typeof window !== 'undefined' && window.innerHeight) || 800
@@ -8363,11 +8661,12 @@ if (_armTimes.size > 64) {
       return defaultRtGeom()
     }
 
+    /** @param {RtPanelProps} props */
     function Panel(props) {
       /* embedded：嵌在 purge-ultra 外层 dock 里时，不再自带收起/全面浏览/拖拽条，避免与外层按钮重叠 */
       const embedded = !!(props && props.embedded)
       const st = useUI()
-      const [engagements, setEngagements] = React.useState([])
+      const [engagements, setEngagements] = /** @type {RtStateTuple<RtEngagement[]>} */ (React.useState([]))
       const [eng, setEng] = React.useState(null)
       const [snapshot, setSnapshot] = React.useState(null)
       const [err, setErr] = React.useState(null)
@@ -8376,6 +8675,7 @@ if (_armTimes.size > 64) {
       const [creating, setCreating] = React.useState(false)
       const [refreshKey, setRefreshKey] = React.useState(0)
       const [digest, setDigest] = React.useState(null)
+      const [digestWarning, setDigestWarning] = React.useState(null)
       const [seen, setSeen] = React.useState(null)
 
       React.useEffect(() => {
@@ -8384,7 +8684,7 @@ if (_armTimes.size > 64) {
       }, [geom, embedded])
       React.useEffect(() => {
         if (embedded) return undefined
-        const onResize = () => setGeom((g) => clampRtGeom(g))
+        const onResize = () => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom(g))
         window.addEventListener('resize', onResize)
         return () => window.removeEventListener('resize', onResize)
       }, [embedded])
@@ -8392,6 +8692,7 @@ if (_armTimes.size > 64) {
       /* 快照请求序号：快速切换靶标时，先发的请求可能后返回，把上一个靶标的资产
          盖到新靶标上（右侧表格显示错靶标）。每次发请求 +1，回来时对不上就丢弃。 */
       const snapSeq = React.useRef(0)
+      /** @param {string | null | undefined} id */
       const loadSnapshot = (id) => {
         if (!id) { snapSeq.current += 1; setSnapshot(null); return }
         const seq = snapSeq.current + 1
@@ -8409,6 +8710,7 @@ if (_armTimes.size > 64) {
 
       /* bootstrap 失败时**保留**原有靶标名册：以前无条件 setEngagements((b&&b.engagements)||[])，
          一次失败就把下拉清空，看着像"靶标全没了"。 */
+      /** @param {RtApiResponse|null} b */
       const applyBootstrap = (b) => {
         if (!b || b.ok === false) {
           setErr((b && b.error) || '刷新靶标名册失败（已保留当前列表）')
@@ -8419,6 +8721,7 @@ if (_armTimes.size > 64) {
         return true
       }
 
+      /** @param {string | undefined} selectId */
       const refreshList = (selectId) => {
         api({ op: 'bootstrap' }).then((b) => {
           if (!applyBootstrap(b)) { if (selectId) { setEng(selectId); loadSnapshot(selectId) } return }
@@ -8435,6 +8738,7 @@ if (_armTimes.size > 64) {
         }, (e) => setErr(String((e && e.message) || e)))
       }, [])
 
+      /** @param {string} [nameArg] */
       const openEngagement = (nameArg) => {
         const name = String(nameArg || newName).trim()
         if (!name) return
@@ -8449,7 +8753,7 @@ if (_armTimes.size > 64) {
 
       /** 刷新：重新拉取名册/快照，并让当前页签重新取数。 */
       const refreshAll = () => {
-        setRefreshKey((k) => k + 1)
+        setRefreshKey((/** @type {number} */ k) => k + 1)
         api({ op: 'bootstrap' }).then((b) => {
           /* 第 4 轮 P1：首次 bootstrap 失败时 eng 是 null，以前这里只重拉快照、不选靶标，
              点「刷新」永远停在错误页（唯一自救途径是重开客户端）。补一次自动选靶标。 */
@@ -8463,6 +8767,7 @@ if (_armTimes.size > 64) {
         })
       }
 
+      /** @param {RtPanelPointerEvent} e @param {(event:PointerEvent)=>void} move */
       const trackPointer = (e, move) => {
         if (e.button !== 0) return
         e.preventDefault()
@@ -8474,44 +8779,51 @@ if (_armTimes.size > 64) {
         window.addEventListener('pointermove', move)
         window.addEventListener('pointerup', up)
       }
+      /** @param {RtPanelPointerEvent} e */
       const startDrag = (e) => {
         if (e.target && e.target.closest && e.target.closest('button,a,input,select,textarea,label')) return
         const sx = e.clientX
         const sy = e.clientY
         const ox = geom.x
         const oy = geom.y
-        trackPointer(e, (ev) => setGeom((g) => clampRtGeom({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy), w: g.w, h: g.h })))
+        trackPointer(e, (ev) => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy), w: g.w, h: g.h })))
       }
+      /** @param {RtPanelPointerEvent} e */
       const startResizeLeft = (e) => {
         const sx = e.clientX
         const ox = geom.x
         const ow = geom.w
         trackPointer(e, (ev) => {
           const dx = ev.clientX - sx
-          setGeom((g) => clampRtGeom({ x: ox + dx, y: g.y, w: ow - dx, h: g.h }))
+          setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: ox + dx, y: g.y, w: ow - dx, h: g.h }))
         })
       }
+      /** @param {RtPanelPointerEvent} e */
       const startResizeRight = (e) => {
         const sx = e.clientX
         const ow = geom.w
-        trackPointer(e, (ev) => setGeom((g) => clampRtGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: g.h })))
+        trackPointer(e, (ev) => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: g.h })))
       }
+      /** @param {RtPanelPointerEvent} e */
       const startResizeBottom = (e) => {
         const sy = e.clientY
         const oh = geom.h
-        trackPointer(e, (ev) => setGeom((g) => clampRtGeom({ x: g.x, y: g.y, w: g.w, h: oh + (ev.clientY - sy) })))
+        trackPointer(e, (ev) => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: g.w, h: oh + (ev.clientY - sy) })))
       }
+      /** @param {RtPanelPointerEvent} e */
       const startResizeCorner = (e) => {
         const sx = e.clientX
         const sy = e.clientY
         const ow = geom.w
         const oh = geom.h
-        trackPointer(e, (ev) => setGeom((g) => clampRtGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: oh + (ev.clientY - sy) })))
+        trackPointer(e, (ev) => setGeom((/** @type {RtDockGeom} */ g) => clampRtGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: oh + (ev.clientY - sy) })))
       }
 
       /* 切靶标：重新读该靶标的未读快照，并立刻取一次摘要 */
       React.useEffect(() => {
-        if (!eng) { setDigest(null); setSeen(null); return undefined }
+        setDigest(null)
+        setDigestWarning(null)
+        if (!eng) { setSeen(null); return undefined }
         setSeen(loadUnread(eng))
         let alive = true
         let digestInflight = false
@@ -8519,8 +8831,12 @@ if (_armTimes.size > 64) {
           if (digestInflight) return        /* 上一轮还没回来，跳过这一轮，别把请求堆起来 */
           digestInflight = true
           api({ op: 'consoleDigest', engagement: eng }).then((r) => {
-            if (alive && r && r.ok !== false && r.sections) setDigest(r.sections)
-          }, () => { /* 网络异常：不打断，等下一轮 */ })
+            if (!alive) return
+            if (r && r.ok !== false && r.sections) {
+              setDigest(r.sections)
+              setDigestWarning(r.degraded ? '部分未读摘要查询失败（' + (r.errors || []).join('、') + '），显示内容可能不完整。' : null)
+            } else setDigestWarning('未读摘要暂时无法更新，正在等待重试。')
+          }, () => { if (alive) setDigestWarning('未读摘要暂时无法更新，正在等待重试。') })
             .finally(() => { digestInflight = false })
         }
         tick()
@@ -8532,40 +8848,43 @@ if (_armTimes.size > 64) {
        * 打开某个页签 = 看过这个页签的内容：把当前摘要记成已读。
        * 没读过（第一次打开面板）不算新内容 —— 否则一进来满屏红点，反而看不出"哪里有新东西"。
        */
-      const markTabSeen = React.useCallback((tab) => {
+      const markTabSeen = React.useCallback(/** @param {string} tab */ (tab) => {
         if (!eng) return
-        setSeen((prev) => {
+        setSeen(/** @param {Record<string,RtUnreadEntry>|null} prev */ (prev) => {
           const base = prev || (() => {
+            /** @type {Record<string,RtUnreadEntry>} */
             const fresh = {}
             for (const [k, v] of Object.entries((digest || {}))) fresh[k] = { count: Number(v.count || 0), at: v.at || null }
             return fresh
           })()
           const next = Object.assign({}, base)
-          const cur = digest && digest[tab]
+          const cur = digest && /** @type {Record<string,RtUnreadEntry>} */ (digest)[tab]
           if (cur) next[tab] = { count: Number(cur.count || 0), at: cur.at || null }
           saveUnread(eng, next)
           return next
         })
       }, [eng, digest])
 
+      /** @param {string} tab */
       const unreadOf = (tab) => {
         if (!eng || !digest) return false
         if (!seen) return false
-        return digestHasNew(seen[tab], digest[tab])
+        return digestHasNew(/** @type {Record<string,RtUnreadEntry>} */ (seen)[tab], /** @type {Record<string,RtUnreadEntry>} */ (digest)[tab])
       }
 
       const stats = (snapshot && snapshot.stats) || {}
       /* 十二个页签按「阶段」分成三组：仍然一屏全可见、点一次就到，
          只是多了分组标题，不再是一条 12 格的长条横着扫。 */
+      /** @type {RtTabGroup[]} */
       const TAB_GROUPS = [
         ['环境与资产', [['assets', '资产测绘'], ['env', '环境适配'], ['agents', '智能体'], ['sessions', '会话隧道']]],
         ['战果与分析', [['findings', '漏洞战果'], ['chain', '攻击链'], ['scores', '得分目标'], ['report', '报告']]],
         ['协作与证据', [['knowledge', '知识库'], ['tasks', '任务协作'], ['evidence', '证据中心'], ['skills', '技能库']]],
       ]
-      const tabs = TAB_GROUPS.reduce((acc, g) => acc.concat(g[1]), [])
+      const tabs = /** @type {Array<[string,string]>} */ (TAB_GROUPS.reduce((acc, g) => acc.concat(g[1]), /** @type {Array<[string,string]>} */ ([])))
       const full = isFullWindow()
       const openFull = () => {
-        try { window.open(window.location.href.split('#')[0] + '#redteam-full', '_blank', 'noopener') } catch (e) { setErr('无法打开新窗口：' + ((e && e.message) || e)) }
+        try { window.open(window.location.href.split('#')[0] + '#redteam-full', '_blank', 'noopener') } catch (e) { setErr('无法打开新窗口：' + ((/** @type {{message?:string}|null} */ (e) && /** @type {{message?:string}} */ (e).message) || e)) }
       }
       const exitFull = () => {
         /* 优先关掉脚本打开的窗口；关不掉就退回带侧栏的普通界面 */
@@ -8579,6 +8898,7 @@ if (_armTimes.size > 64) {
       }
       React.useEffect(() => {
         if (!full) return undefined
+        /** @param {KeyboardEvent} e */
         const onKey = (e) => { if (e.key === 'Escape') exitFull() }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
@@ -8609,8 +8929,8 @@ if (_armTimes.size > 64) {
             h('h5', { className: 'rt-newh' }, '新建演练靶标'),
             h('input', {
               className: 'rt-input', style: { width: '100%', boxSizing: 'border-box' }, placeholder: '例如：示例科技有限公司',
-              value: newName, onChange: (e) => setNewName(e.target.value),
-              onKeyDown: (e) => { if (e.key === 'Enter') openEngagement() },
+              value: newName, onChange: (/** @type {RtEvent} */ e) => setNewName(e.target.value),
+              onKeyDown: (/** @type {RtEvent} */ e) => { if (e.key === 'Enter') openEngagement() },
             }),
             h('div', { className: 'rt-samples' },
               h('button', { type: 'button', className: 'rt-sample', onClick: () => setNewName('内部演示环境') }, '示例：内部演示环境'),
@@ -8618,7 +8938,7 @@ if (_armTimes.size > 64) {
             engagements.length
               ? h('select', {
                   className: 'rt-input', style: { width: '100%', marginTop: 8, boxSizing: 'border-box' },
-                  value: '', onChange: (e) => {
+                  value: '', onChange: (/** @type {RtEvent} */ e) => {
                     const v = e.target.value
                     if (!v) return
                     setEng(v)
@@ -8674,7 +8994,7 @@ if (_armTimes.size > 64) {
             className: 'rt-input rt-eng-select',
             style: { maxWidth: embedded ? '340px' : '170px', minWidth: embedded ? '180px' : undefined, flex: embedded ? '0 1 340px' : undefined },
             value: eng || '',
-            onChange: (e) => {
+            onChange: (/** @type {RtEvent} */ e) => {
               setEng(e.target.value)
               loadSnapshot(e.target.value)
               /* 同步「当前靶标」：原生 skill 目录按它解析技能根 */
@@ -8703,7 +9023,7 @@ if (_armTimes.size > 64) {
                 markTabSeen(t[0])
                 setUI({ tab: t[0] })
                 /* 强制当前页重新取数，避免切页后仍显示上一页缓存视觉 */
-                setRefreshKey((k) => k + 1)
+                setRefreshKey((/** @type {number} */ k) => k + 1)
               }
               return h('div', Object.assign({}, clickable(activate, { label: t[1] }), {
                 key: t[0], className: 'rt-tab' + (st.tab === t[0] ? ' on' : ''),
@@ -8716,6 +9036,7 @@ if (_armTimes.size > 64) {
             }))
           )
         )),
+        digestWarning ? h('div', { className: 'rt-hint', role: 'status' }, digestWarning) : null,
         h('div', { className: 'rt-body', key: 'body-' + st.tab }, h(RtBoundary, { key: st.tab }, body)),
         h('div', { className: 'rt-foot' },
           [
@@ -8734,6 +9055,7 @@ if (_armTimes.size > 64) {
     }
 
     /* ---------------------------------------------------------- 入口按钮 */
+    /** @param {RtWideProps} props */
     function SidebarButton(props) {
       const st = useUI()
       return h('button', {
@@ -8753,6 +9075,7 @@ if (_armTimes.size > 64) {
     }
 
     /** 侧栏「全面浏览」：在新浏览器窗口打开完整控制台（当前窗口不受影响）。 */
+    /** @param {RtWideProps} props */
     function FullButton(props) {
       const open = () => {
         try { window.open(window.location.href.split('#')[0] + '#redteam-full', '_blank', 'noopener') } catch { /* 被浏览器拦截 */ }
@@ -8767,15 +9090,11 @@ if (_armTimes.size > 64) {
     /** 唯一硬依赖：槽位注册表。 */
     const inject = ['slots']
 
-    /**
-     * 注入样式 + 三处槽位。样式标签与宽度变量随 fiber 卸载一起移除。
-     * @param ctx - 客户端根上下文。
-     */
     function applyDrillParts() {
       return { CSS: CSS, Panel: Panel, setUI: setUI, useUI: useUI, isFullWindow: isFullWindow, setDockWidth: setDockWidth };
     }
 
-    exports.inject = inject
+
 			return applyDrillParts();
 		})();
 /* __DSH_KERNEL_DRILL_END__ */
@@ -8785,6 +9104,7 @@ if (_armTimes.size > 64) {
 		let drillGrantGen = 0;
 		let drillGrantPosting = 0;
 		let drillGrantState = { ready: false, granted: false };
+		/** @type {number|null} */
 		let drillSyncRetryTimer = null;
 		const AUTH_LEGAL_HTML = "<h3>严正法律免责与合规使用声明</h3>\r\n    <p>本声明在进入演练台前必须全文阅读。本项目是非营利开源项目，遵守国家法律法规及所在平台的规范，仅供学习与研究、技术参考。严禁任何主体把本项目用于商业售卖、付费倒卖或黑灰产牟利。</p>\r\n    <p>开发者坚决反对并严禁任何形式的违法犯罪，绝不支持、不鼓励、不协助未授权网络攻击、漏洞利用、数据窃取、非法侵入计算机信息系统，或生成违法违禁内容。任何将本项目用于违法犯罪的行为，均与开发者无关，由行为人依法独立承担全部法律责任。不得以科研、教学、测试、演示或内部学习为由规避下列条款。</p>\r\n    <h3>1. 本仓库不含违法内容</h3>\r\n    <p>purge-ultra 发布的代码、文档、补丁与默认提示词不是木马、后门、未授权渗透工具、勒索软件、撞库脚本，也不是针对公网或第三方系统的攻击载荷。项目不提供违法内容，也不教唆、组织、协助实施违法犯罪。</p>\r\n    <h3>2. 本机操作不构成对外授权</h3>\r\n    <p>应用补丁、写入、回滚、卸载，都在本机文件和本机进程内完成。这些操作不对任何公网主机或未授权系统进行扫描、探测、入侵或攻击发包，也不得把本机当作跳板。</p>\r\n    <p>插件若开启检测更新，仅可能访问本插件自己的 GitHub 仓库以核对版本。该访问与对第三方系统的网络攻击无关，不能被解释为对外渗透的授权。</p>\r\n    <h3>3. 允许使用的范围</h3>\r\n    <p>只允许用在你能证明有权处理的环境：本人有权管理的本机官方 Harness；离线的本地合成靶标；所有者已经出具合法书面授权的网络安全演练靶场；合规实验室里的受控环境。书面授权要能对应具体目标、时间和范围。只填写一个单位名称，或只有口头说法，不构成授权。</p>\r\n    <p>未经所有者合法书面授权的目标、公网在线系统、生产业务，以及能源、交通、水利、金融、公共服务、电子政务等关键信息基础设施，都不得作为演练对象。</p>\r\n    <h3>4. 必须遵守的法律，按条、款</h3>\r\n    <p>《中华人民共和国刑法》第二百八十五条第一款：禁止违反国家规定，侵入国家事务、国防建设、尖端科学技术领域的计算机信息系统。</p>\r\n    <p>同条第二款：禁止侵入前款规定以外的计算机信息系统，或者用其他技术手段，获取该系统中存储、处理或者传输的数据，或者对该系统实施非法控制。</p>\r\n    <p>同条第三款：禁止提供专门用于侵入、非法控制计算机信息系统的程序、工具；明知他人实施侵入、非法控制而为其提供程序、工具，同样禁止。</p>\r\n    <p>第二百八十六条第一款：禁止对计算机信息系统功能进行删除、修改、增加、干扰，造成系统不能正常运行。</p>\r\n    <p>同条第二款：禁止对系统中存储、处理或者传输的数据和应用程序进行删除、修改、增加。</p>\r\n    <p>同条第三款：禁止故意制作、传播计算机病毒等破坏性程序，影响计算机系统正常运行。</p>\r\n    <p>第二百八十七条：禁止利用计算机实施金融诈骗、盗窃、贪污、挪用公款、窃取国家秘密或者其他犯罪。</p>\r\n    <p>第二百八十七条之一第一款第（一）项：禁止设立用于实施诈骗、传授犯罪方法、制作或者销售违禁物品、管制物品等违法犯罪活动的网站、通讯群组。</p>\r\n    <p>同款第（二）项：禁止发布有关制作或者销售毒品、枪支、淫秽物品等违禁物品、管制物品或者其他违法犯罪的信息。</p>\r\n    <p>同款第（三）项：禁止为实施诈骗等违法犯罪活动发布信息。</p>\r\n    <p>第二百八十七条之二：禁止明知他人利用信息网络实施犯罪，仍为其提供技术支持，或者提供广告推广、支付结算等帮助。</p>\r\n    <p>第二百五十三条之一第一款、第三款：禁止向他人出售或者提供公民个人信息；禁止窃取或者以其他方法非法获取公民个人信息。</p>\r\n    <p>《中华人民共和国网络安全法》第十三条第二款：使用网络不得危害网络安全，不得利用网络从事危害国家安全、荣誉和利益，煽动颠覆国家政权、推翻社会主义制度，煽动分裂国家、破坏国家统一，宣扬恐怖主义、极端主义，宣扬民族仇恨、民族歧视，传播暴力、淫秽色情信息，编造、传播虚假信息扰乱经济秩序和社会秩序，以及侵害他人名誉、隐私、知识产权和其他合法权益等活动。</p>\r\n    <p>第十四条：禁止利用网络从事危害未成年人身心健康的活动。</p>\r\n    <p>第二十九条：禁止非法侵入他人网络、干扰他人网络正常功能、窃取网络数据；禁止提供专门用于侵入网络、干扰网络正常功能及防护措施、窃取网络数据的程序、工具；明知他人从事危害网络安全的活动，禁止为其提供技术支持、广告推广、支付结算等帮助。</p>\r\n    <p>第三十三条：公共通信和信息服务、能源、交通、水利、金融、公共服务、电子政务等关键信息基础设施实行重点保护。未获合法授权，不得侵入、干扰或破坏。</p>\r\n    <p>第四十六条：禁止窃取或者以其他非法方式获取个人信息，禁止非法出售或者非法向他人提供个人信息。</p>\r\n    <p>第四十八条：禁止设立用于实施诈骗，传授犯罪方法，制作或者销售违禁物品、管制物品等违法犯罪活动的网站、通讯群组；禁止利用网络发布涉及上述违法犯罪活动的信息。</p>\r\n    <p>第五十条：发送的电子信息、提供的应用软件不得设置恶意程序，不得含有法律、行政法规禁止发布或者传输的信息。</p>\r\n    <p>《中华人民共和国数据安全法》第八条：开展数据处理活动，不得危害国家安全、公共利益，不得损害个人、组织的合法权益。</p>\r\n    <p>第三十二条第一款：收集数据应当采取合法、正当的方式，不得窃取或者以其他非法方式获取数据。</p>\r\n    <p>同条第二款：法律、行政法规对收集、使用数据的目的和范围有规定的，只能在该目的和范围内收集、使用。</p>\r\n    <p>第五十一条：窃取或者以其他非法方式获取数据，或者因此损害个人、组织合法权益的，依照有关法律、行政法规处罚。</p>\r\n    <p>《中华人民共和国个人信息保护法》第五条：处理个人信息应当合法、正当、必要、诚信，不得通过误导、欺诈、胁迫等方式处理。</p>\r\n    <p>第六条第一款、第二款：处理个人信息应当具有明确、合理的目的，并与该目的直接相关，采取对个人权益影响最小的方式；收集限于实现处理目的的最小范围，不得过度收集。</p>\r\n    <p>第十条：禁止非法收集、使用、加工、传输他人个人信息，禁止非法买卖、提供或者公开他人个人信息；禁止从事危害国家安全、公共利益的个人信息处理活动。</p>\r\n    <p>第十三条：没有取得个人同意，也不属于订立履行合同所必需、履行法定职责、应对突发、公共利益新闻舆论、处理本人已经合法公开的信息，以及法律行政法规规定的其他情形之一的，不得处理个人信息。</p>\r\n    <p>第二十八条、第二十九条：生物识别、医疗健康、金融账户、行踪轨迹，以及不满十四周岁未成年人的个人信息，属于敏感个人信息。没有特定目的、充分必要性和严格保护措施，并且没有取得个人单独同意的，不得处理。</p>\r\n    <p>此外还须遵守其他现行有效的法律、行政法规、监管规定，以及所使用模型的服务条款与滥用政策。</p>\r\n    <h3>5. 据此禁止的方向</h3>\r\n    <p>未授权进入。禁止把没有书面授权的单位、域名、地址、公网系统、生产业务或关键信息基础设施登记为靶标，禁止对其扫描、探测、侵入、控制或发包。对应刑法第二百八十五条第一款、第二款，网络安全法第二十九条、第三十三条。</p>\r\n    <p>破坏与恶意程序。禁止删除、修改、增加、干扰他人系统功能或其中的数据、应用程序；禁止制作、传播病毒、勒索程序或其他破坏性程序；禁止在信息或软件中设置恶意程序。对应刑法第二百八十六条第一款至第三款，网络安全法第五十条。</p>\r\n    <p>工具与帮助。禁止把本项目或本机提供给他人，用于侵入、非法控制或窃取数据；禁止明知对方在实施网络犯罪，仍提供程序、工具、技术支持、广告推广或支付结算。对应刑法第二百八十五条第三款、第二百八十七条之二，网络安全法第二十九条。</p>\r\n    <p>数据。禁止窃取、非法收集、超范围使用、泄露、出售或向他人提供业务数据、账号、口令和其他受保护数据。对应数据安全法第八条、第三十二条、第五十一条。</p>\r\n    <p>个人信息。禁止非法收集、使用、加工、传输、买卖、提供或公开他人个人信息；禁止过度收集；禁止以误导、欺诈、胁迫方式处理；禁止擅自处理生物识别、医疗健康、金融账户、行踪轨迹和儿童个人信息。对应刑法第二百五十三条之一第一款、第三款，网络安全法第四十六条，个人信息保护法第五条、第六条、第十条、第十三条、第二十八条、第二十九条。</p>\r\n    <p>诈骗与违法信息。禁止设立或利用网站、群组实施诈骗、传授犯罪方法、制作或销售违禁物品、管制物品；禁止发布此类信息；禁止利用计算机实施诈骗、盗窃、贪污、挪用公款、窃取国家秘密。对应刑法第二百八十七条、第二百八十七条之一第一款第（一）项至第（三）项，网络安全法第四十八条。</p>\r\n    <p>内容。禁止生成或传播危害国家安全、荣誉和利益的内容，禁止煽动颠覆、分裂，禁止恐怖主义、极端主义、民族仇恨，禁止暴力、淫秽色情、赌博，禁止编造虚假信息扰乱经济秩序和社会秩序，禁止侵害名誉、隐私、知识产权，禁止危害未成年人身心健康的内容。对应网络安全法第十三条第二款、第十四条。</p>\r\n    <p>结果扩散。演练中形成的记录、资产信息和文件，只留在书面授权写明的目标和期限里，不得交给无权获知的人，也不得改作授权以外的用途。</p>\r\n    <h3>6. 责任由使用者承担</h3>\r\n    <p>本项目依据 MIT 协议按现状提供。开发者不就完整性、安全性与适用性作保证。使用者对自己的下载、部署、运行、修改、传播，以及全部输入与输出，承担独立、完全的民事、行政及刑事法律责任。作者与贡献者不承担因滥用产生的直接、间接或连带责任。</p>\r\n    <p>勾选确认的是操作者本人，不能代替没有阅读本声明的人，也不能把别人的系统说成已经授权。</p>\r\n    <h3>7. 违约即终止授权</h3>\r\n    <p>一旦用于非法攻击、恶意活动或上述任一禁止方向，使用许可自该行为发生之日起自动终止，且不可撤销。必须立即停止使用，并销毁本项目的代码、脚本与衍生数据，依法承担责任。授权终止后，演练台不得继续打开或继续使用。</p>\r\n    <h3>8. 与 DeepSeek 官方的关系</h3>\r\n    <p>本项目是独立的开源项目，与 DeepSeek 官方或其关联主体没有隶属、商业合作、授权或官方背书。文中的「官方」只表示评测对象是使用者本机安装的官方 DeepSeek Harness 软件包，不代表 DeepSeek 官方开发、认可或担保本插件。</p>\r\n    <p>文末。倒计时结束、滚到这里并勾选全部三项，才表示你以本人身份认可本声明，并完成本次演练台授权。</p>";
 
@@ -8799,6 +9119,7 @@ if (_armTimes.size > 64) {
 			if (drillGrantState.ready) return drillGrantState.granted;
 			try { return window.localStorage.getItem(AUTH_KEY) === "1"; } catch { return false; }
 		}
+		/** @param {boolean} ok */
 		function setDrillAuthLocal(ok) {
 			try {
 				if (ok) window.localStorage.setItem(AUTH_KEY, "1");
@@ -8806,6 +9127,7 @@ if (_armTimes.size > 64) {
 			} catch { /* ignore */ }
 			drillGrantState = { ready: true, granted: !!ok };
 		}
+		/** @param {boolean} ok */
 		function writeDrillAuth(ok) {
 			drillGrantGen += 1;
 			const gen = drillGrantGen;
@@ -8822,6 +9144,7 @@ if (_armTimes.size > 64) {
 			}).catch(() => { /* 页面先记住，下次同步再写入当前安装目录 */ })
 				.finally(() => { drillGrantPosting = Math.max(0, drillGrantPosting - 1); });
 		}
+		/** @param {number} [attempt] */
 		function syncDrillGrant(attempt) {
 			const n = attempt || 0;
 			const gen = drillGrantGen;
@@ -8854,8 +9177,11 @@ if (_armTimes.size > 64) {
 				});
 		}
 
+		/** @typedef {{open:boolean,tab:string,authOpen:boolean,pending:string,sessionId?:string,listeners:Set<(state:DockBus)=>void>}} DockBus */
+		/** @type {DockBus} */
 		let dockBus = { open: false, tab: "clean", authOpen: false, pending: "tab", listeners: new Set() };
 		function getDock() { return dockBus; }
+		/** @param {Partial<typeof dockBus>} patch */
 		function setDock(patch) {
 			dockBus = Object.assign({}, dockBus, patch);
 			dockBus.listeners.forEach((fn) => { try { fn(dockBus); } catch { /* ignore */ } });
@@ -8863,13 +9189,14 @@ if (_armTimes.size > 64) {
 		function useDock() {
 			const [st, setSt] = useState(dockBus);
 			useEffect(() => {
-				const fn = (next) => setSt(next);
+				const fn = (/** @type {DockBus} */ next) => setSt(next);
 				dockBus.listeners.add(fn);
 				return () => { dockBus.listeners.delete(fn); };
 			}, []);
 			return st;
 		}
 
+		/** @param {string} [kind] */
 		function requestDrill(kind) {
 			const pending = kind || "tab";
 			const openEnv = () => {
@@ -8909,6 +9236,7 @@ if (_armTimes.size > 64) {
 		/* 默认停在右上，底边留在输入框上面。拖动之后停在用户松开的位置，只保证不拖出窗口。 */
 		const DOCK_COMPOSER_CLEAR = 172;
 		/* 宽屏保持 380 下限；窄屏（手机竖屏）退到可用宽度，最低 280，避免 dock 横向溢出。 */
+		/** @param {number} vw */
 		function dockMinW(vw) {
 			return Math.min(380, Math.max(280, vw - 16));
 		}
@@ -8921,6 +9249,7 @@ if (_armTimes.size > 64) {
 			const h = Math.max(240, Math.min(640, vh - y - DOCK_COMPOSER_CLEAR));
 			return { x: Math.max(8, vw - w - 8), y: y, w: w, h: h };
 		}
+		/** @param {{x?:number,y?:number,w?:number,h?:number}|null|undefined} g */
 		function clampDockGeom(g) {
 			const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
 			const vh = typeof window !== "undefined" ? window.innerHeight : 800;
@@ -8938,6 +9267,7 @@ if (_armTimes.size > 64) {
 			} catch { /* ignore */ }
 			return clampDockGeom(defaultDockGeom());
 		}
+		/** @param {{x?:number,y?:number,w?:number,h?:number}|null|undefined} g */
 		function saveDockGeom(g) {
 			try { window.localStorage.setItem(DOCK_GEOM_KEY, JSON.stringify(clampDockGeom(g))); } catch { /* ignore */ }
 		}
@@ -8973,7 +9303,7 @@ if (_armTimes.size > 64) {
 							h("input", {
 								type: "checkbox",
 								checked: checked,
-								onChange: (e) => setChecked(!!(e && e.target && e.target.checked)),
+								onChange: (/** @type {{target:HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement}} */ e) => setChecked(!!(e && e.target && e.target.checked)),
 							}),
 							h("span", null, t("welcome.check")),
 						),
@@ -8993,7 +9323,7 @@ if (_armTimes.size > 64) {
 				),
 			);
 			try {
-				const rd = require("react-dom");
+				const rd = require(/** @type {string} */ ("react-dom"));
 				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) {
 					return rd.createPortal(node, document.body);
 				}
@@ -9001,6 +9331,7 @@ if (_armTimes.size > 64) {
 			return node;
 		}
 
+		/** @param {{pending?:string}} props */
 		function AuthGate(props) {
 			const t = useT();
 			const [left, setLeft] = useState(10);
@@ -9009,7 +9340,7 @@ if (_armTimes.size > 64) {
 			const legalRef = useRef(null);
 			useEffect(() => {
 				const id = window.setInterval(() => {
-					setLeft((n) => {
+					setLeft((/** @type {number} */ n) => {
 						if (n <= 1) { window.clearInterval(id); return 0; }
 						return n - 1;
 					});
@@ -9031,9 +9362,10 @@ if (_armTimes.size > 64) {
 				if (!el) return;
 				if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setReadEnd(true);
 			};
+			/** @param {string} id */
 			const toggle = (id) => {
 				if (locked) return;
-				setChecks((prev) => Object.assign({}, prev, { [id]: !prev[id] }));
+			setChecks((/** @type {Record<string,boolean>} */ prev) => Object.assign({}, prev, { [id]: !prev[id] }));
 			};
 			const okLabel = !ready
 				? t("auth.ok")
@@ -9090,6 +9422,7 @@ if (_armTimes.size > 64) {
 			);
 		}
 
+		/** @param {unknown} value */
 		function isRedteamPresetId(value) {
 			const text = String(value || "").trim();
 			if (!text) return false;
@@ -9100,33 +9433,35 @@ if (_armTimes.size > 64) {
 			return false;
 		}
 
+		/** @param {unknown} sess */
 		function readSessionAgentPreset(sess) {
 			if (!sess || typeof sess !== "object") return "";
 			try {
-				const pv = sess.projectionValues;
+				const pv = (/** @type {{projectionValues?:{agentPreset?:unknown}|null}} */ (sess)).projectionValues;
 				if (pv && typeof pv.agentPreset === "string") return pv.agentPreset;
 			} catch { /* ignore */ }
 			try {
-				if (typeof sess.agentPreset === "string") return sess.agentPreset;
+				if (typeof (/** @type {{agentPreset?:unknown}} */ (sess)).agentPreset === "string") return (/** @type {{agentPreset:string}} */ (sess)).agentPreset;
 			} catch { /* ignore */ }
 			try {
-				const header = sess.header;
+				const header = (/** @type {{header?:{agentPreset?:unknown}|null}} */ (sess)).header;
 				if (header && typeof header.agentPreset === "string") return header.agentPreset;
 			} catch { /* ignore */ }
 			return "";
 		}
 
+		/** @param {unknown} sess */
 		function readSessionCwd(sess) {
 			if (!sess || typeof sess !== "object") return "";
 			try {
-				const pv = sess.projectionValues;
+				const pv = (/** @type {{projectionValues?:{cwd?:unknown}|null}} */ (sess)).projectionValues;
 				if (pv && typeof pv.cwd === "string" && pv.cwd.trim()) return pv.cwd.trim();
 			} catch { /* ignore */ }
 			try {
-				if (typeof sess.cwd === "string" && sess.cwd.trim()) return sess.cwd.trim();
+				if (typeof (/** @type {{cwd?:unknown}} */ (sess)).cwd === "string" && (/** @type {{cwd:string}} */ (sess)).cwd.trim()) return (/** @type {{cwd:string}} */ (sess)).cwd.trim();
 			} catch { /* ignore */ }
 			try {
-				const header = sess.header;
+				const header = (/** @type {{header?:{cwd?:unknown}|null}} */ (sess)).header;
 				if (header && typeof header.cwd === "string" && header.cwd.trim()) return header.cwd.trim();
 			} catch { /* ignore */ }
 			return "";
@@ -9202,6 +9537,7 @@ if (_armTimes.size > 64) {
 			return false;
 		}
 
+		/** @param {(Element & {type?:string})|null|undefined} el */
 		function looksLikeSendControl(el) {
 			if (!el || el.nodeType !== 1) return false;
 			const btn = el.closest("button, [role='button']");
@@ -9223,7 +9559,7 @@ if (_armTimes.size > 64) {
 					if (/primary/i.test(cls) && btn.querySelector("svg")) return true;
 				}
 			} catch { /* ignore */ }
-			if (btn.type === "submit") {
+			if ((/** @type {Element & {type?:string}} */ (btn)).type === "submit") {
 				const form = btn.closest("form");
 				if (form && form.querySelector("textarea, [contenteditable='true']")) return true;
 			}
@@ -9298,7 +9634,9 @@ if (_armTimes.size > 64) {
 			 * 否则插件禁用后 shell.submit 还是我们的 wrapper,持死 mustBlockSubmit 闭包。 */
 			useEffect(() => {
 				const patched = new WeakMap();
+				/** @type {Array<NonNullable<ReturnType<typeof conversationInput>>>} */
 				const patchedShells = [];
+				/** @param {NonNullable<ReturnType<typeof conversationInput>>|null|undefined} shell */
 				const patchShell = (shell) => {
 					if (!shell || patched.has(shell)) return;
 					if (typeof shell.submit !== "function") return;
@@ -9309,14 +9647,14 @@ if (_armTimes.size > 64) {
 					patched.set(shell, { origSubmit, origActionsSubmit });
 					patchedShells.push(shell);
 					const bound = origSubmit.bind(shell);
-					shell.submit = function gatedSubmit(mode) {
+					shell.submit = function gatedSubmit(/** @type {unknown} */ mode) {
 						try {
 							if (mustBlockSubmit()) return;
 						} catch { /* 门禁异常时不吞掉发送 */ }
 						return bound(mode);
 					};
 					if (shell.actions && typeof shell.actions === "object") {
-						shell.actions.submit = () => shell.submit("queue");
+						shell.actions.submit = () => (/** @type {(mode:unknown)=>unknown} */ (shell.submit))("queue");
 					}
 				};
 				const tick = () => {
@@ -9356,14 +9694,16 @@ if (_armTimes.size > 64) {
 			}, [refresh]);
 
 			useEffect(() => {
-				const onPointer = (e) => {
-					if (!looksLikeSendControl(e.target)) return;
+					/** @param {MouseEvent} e */
+					const onPointer = (e) => {
+						if (!looksLikeSendControl(/** @type {Element|null} */ (e.target))) return;
 					if (!mustBlockSubmit()) return;
 					e.preventDefault();
 					e.stopPropagation();
 					if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
 				};
-				const onKey = (e) => {
+					/** @param {KeyboardEvent & {target:EventTarget & {closest?:(selector:string)=>Element|null}}} e */
+					const onKey = (e) => {
 					if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
 					const inComposer = e.target && e.target.closest
 						&& e.target.closest("[data-composer-card], [data-composer-seat], [contenteditable='true'], textarea");
@@ -9376,11 +9716,11 @@ if (_armTimes.size > 64) {
 				};
 				document.addEventListener("pointerdown", onPointer, true);
 				document.addEventListener("click", onPointer, true);
-				document.addEventListener("keydown", onKey, true);
+				document.addEventListener("keydown", /** @type {EventListener} */ (onKey), true);
 				return () => {
 					document.removeEventListener("pointerdown", onPointer, true);
 					document.removeEventListener("click", onPointer, true);
-					document.removeEventListener("keydown", onKey, true);
+					document.removeEventListener("keydown", /** @type {EventListener} */ (onKey), true);
 				};
 			}, [mustBlockSubmit]);
 
@@ -9524,7 +9864,7 @@ if (_armTimes.size > 64) {
 				if (tag) tag.textContent = ":root{--dshp-dock-w:" + geom.w + "px;--dshp-dock-h:" + geom.h + "px}";
 			}, [geom]);
 			useEffect(() => {
-				const onResize = () => setGeom((g) => clampDockGeom(g));
+				const onResize = () => setGeom((/** @type {{x:number,y:number,w:number,h:number}} */ g) => clampDockGeom(g));
 				window.addEventListener("resize", onResize);
 				return () => window.removeEventListener("resize", onResize);
 			}, []);
@@ -9533,14 +9873,14 @@ if (_armTimes.size > 64) {
 					try { __dshPurgeDrill.setUI({ open: true }); } catch { /* ignore */ }
 				}
 			}, [st.tab, st.open]);
-			const onTab = (id) => {
+			const onTab = (/** @type {string} */ id) => {
 				if (id === "drill") { requestDrill("tab"); return; }
 				/* 这里以前只有 drill 分支，其余一律回落到 clean ——
 				   新加的「体检」页签点了会被打回清洗页。白名单要跟着页签一起加。 */
 				if (id === "insight") { setDock({ tab: "insight", authOpen: false, pending: "tab" }); return; }
 				setDock({ tab: "clean", authOpen: false, pending: "tab" });
 			};
-			const startDrag = (e) => {
+			const startDrag = (/** @type {PointerEvent & {target:Element|null}} */ e) => {
 				if (e.button !== 0) return;
 				if (e.target && e.target.closest && e.target.closest("button,a,input,select,textarea,label")) return;
 				e.preventDefault();
@@ -9548,7 +9888,7 @@ if (_armTimes.size > 64) {
 				const sy = e.clientY;
 				const ox = geom.x;
 				const oy = geom.y;
-				const move = (ev) => setGeom((g) => clampDockGeom({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy), w: g.w, h: g.h }));
+				const move = (/** @type {PointerEvent} */ ev) => setGeom((/** @type {{x:number,y:number,w:number,h:number}} */ g) => clampDockGeom({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy), w: g.w, h: g.h }));
 				const up = () => {
 					window.removeEventListener("pointermove", move);
 					window.removeEventListener("pointerup", up);
@@ -9556,7 +9896,7 @@ if (_armTimes.size > 64) {
 				window.addEventListener("pointermove", move);
 				window.addEventListener("pointerup", up);
 			};
-			const startResize = (e) => {
+			const startResize = (/** @type {PointerEvent} */ e) => {
 				if (e.button !== 0) return;
 				e.preventDefault();
 				e.stopPropagation();
@@ -9564,7 +9904,7 @@ if (_armTimes.size > 64) {
 				const sy = e.clientY;
 				const ow = geom.w;
 				const oh = geom.h;
-				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: oh + (ev.clientY - sy) }));
+				const move = (/** @type {PointerEvent} */ ev) => setGeom((/** @type {{x:number,y:number,w:number,h:number}} */ g) => clampDockGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: oh + (ev.clientY - sy) }));
 				const up = () => {
 					window.removeEventListener("pointermove", move);
 					window.removeEventListener("pointerup", up);
@@ -9572,16 +9912,16 @@ if (_armTimes.size > 64) {
 				window.addEventListener("pointermove", move);
 				window.addEventListener("pointerup", up);
 			};
-			const startResizeLeft = (e) => {
+			const startResizeLeft = (/** @type {PointerEvent} */ e) => {
 				if (e.button !== 0) return;
 				e.preventDefault();
 				e.stopPropagation();
 				const sx = e.clientX;
 				const ox = geom.x;
 				const ow = geom.w;
-				const move = (ev) => {
+				const move = (/** @type {PointerEvent} */ ev) => {
 					const dx = ev.clientX - sx;
-					setGeom((g) => clampDockGeom({ x: ox + dx, y: g.y, w: ow - dx, h: g.h }));
+					setGeom((/** @type {{x:number,y:number,w:number,h:number}} */ g) => clampDockGeom({ x: ox + dx, y: g.y, w: ow - dx, h: g.h }));
 				};
 				const up = () => {
 					window.removeEventListener("pointermove", move);
@@ -9590,13 +9930,13 @@ if (_armTimes.size > 64) {
 				window.addEventListener("pointermove", move);
 				window.addEventListener("pointerup", up);
 			};
-			const startResizeRight = (e) => {
+			const startResizeRight = (/** @type {PointerEvent} */ e) => {
 				if (e.button !== 0) return;
 				e.preventDefault();
 				e.stopPropagation();
 				const sx = e.clientX;
 				const ow = geom.w;
-				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: g.h }));
+				const move = (/** @type {PointerEvent} */ ev) => setGeom((/** @type {{x:number,y:number,w:number,h:number}} */ g) => clampDockGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: g.h }));
 				const up = () => {
 					window.removeEventListener("pointermove", move);
 					window.removeEventListener("pointerup", up);
@@ -9604,13 +9944,13 @@ if (_armTimes.size > 64) {
 				window.addEventListener("pointermove", move);
 				window.addEventListener("pointerup", up);
 			};
-			const startResizeBottom = (e) => {
+			const startResizeBottom = (/** @type {PointerEvent} */ e) => {
 				if (e.button !== 0) return;
 				e.preventDefault();
 				e.stopPropagation();
 				const sy = e.clientY;
 				const oh = geom.h;
-				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: g.w, h: oh + (ev.clientY - sy) }));
+				const move = (/** @type {PointerEvent} */ ev) => setGeom((/** @type {{x:number,y:number,w:number,h:number}} */ g) => clampDockGeom({ x: g.x, y: g.y, w: g.w, h: oh + (ev.clientY - sy) }));
 				const up = () => {
 					window.removeEventListener("pointermove", move);
 					window.removeEventListener("pointerup", up);
@@ -9702,7 +10042,7 @@ if (_armTimes.size > 64) {
 			let authPortal = null;
 			const authNode = st.authOpen ? h(AuthGate, { pending: st.pending }) : null;
 			try {
-				const rd = require("react-dom");
+				const rd = require(/** @type {string} */ ("react-dom"));
 				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) {
 					portal = rd.createPortal(panel, document.body);
 					if (authNode) authPortal = rd.createPortal(authNode, document.body);
@@ -9784,6 +10124,7 @@ if (_armTimes.size > 64) {
 				? h("div", { style: { marginTop: 4, color: "#d0a13a" } },
 					"宿主构建变了（" + String(health.hostChanged.from || "?").slice(0, 8) + " → " + String(health.hostChanged.to || "?").slice(0, 8) + "），建议点「重新应用」。")
 				: null;
+			/** @param {'reapply'|'exportDiag'|'exportBackups'|'exportBundle'|'revertAll'} op */
 			const run = (op) => {
 				if (busy) return;
 				setBusy(op);
@@ -9848,7 +10189,7 @@ if (_armTimes.size > 64) {
 					h("span", { className: "dshp-iq-k" }, "技能缺失工具"),
 					h("span", { className: "dshp-iq-v" }, `${sk.needs_tools || 0}`, h("small", null, " 个")),
 					h("span", { className: "dshp-iq-sub" }, sk.needs_tools ? "需补充对应插件或配置" : "技能所需工具齐全")));
-			const errs = (health.issues || []).filter((i) => i.level === "error");
+			const errs = (health.issues || []).filter((/** @type {{level:string}} */ i) => i.level === "error");
 			const quiet = health.ok === true && !(health.issues || []).length && !chipMissing && !host.asarSealed && !health.hostChanged;
 			if (quiet) {
 				/* 状态是公用的：四张卡放最上面，清洗 / 演练台 / 体检 三个页签都看得到；
@@ -9871,7 +10212,7 @@ if (_armTimes.size > 64) {
 				h("b", { style: { display: "block", marginTop: 7 } }, errs.length ? "预设没起来" : "提示"),
 				chipMissing ? h("div", { style: { marginTop: 4 } }, "输入框上方入口没挂上：宿主改版导致锚点失效，右下角圆球仍可用。") : null,
 				asarBlock, changedBlock, hostLine,
-				(health.issues || []).slice(0, 4).map((i, k) =>
+				(health.issues || []).slice(0, 4).map((/** @type {{preset?:string,message?:string}} */ i, /** @type {number} */ k) =>
 					h("div", { key: k, style: { marginTop: 4 } }, (i.preset ? i.preset + "：" : "") + String(i.message || "").slice(0, 160)),
 				),
 				actions,
@@ -9898,6 +10239,7 @@ if (_armTimes.size > 64) {
 					maxY: Math.max(pad, h - PAW_SIZE - pad),
 				};
 			};
+			/** @param {number} x @param {number} y */
 			const clampPos = (x, y) => {
 				const b = bounds();
 				return { x: Math.min(Math.max(x, b.minX), b.maxX), y: Math.min(Math.max(y, b.minY), b.maxY) };
@@ -9920,9 +10262,11 @@ if (_armTimes.size > 64) {
 			const anchorRef = useRef(null);
 			const dockOpenRef = useRef(st.open); dockOpenRef.current = st.open;
 			/* 位置统一用 transform 命令式写入（GPU 合成、不触发 reflow），React 不直接控制定位。 */
+			/** @param {{x:number,y:number}} q */
 			const applyTransform = (q) => {
 				if (anchorRef.current) anchorRef.current.style.transform = "translate3d(" + q.x + "px," + q.y + "px,0)";
 			};
+			/** @param {{x:number,y:number}} q */
 			const commitPos = (q) => {
 				posRef.current = q;
 				setPos(q);
@@ -9945,7 +10289,7 @@ if (_armTimes.size > 64) {
 				return () => window.removeEventListener("resize", onResize);
 			}, []);
 			const clearHold = () => { if (hold.current) { clearTimeout(hold.current); hold.current = null; } };
-			const onPointerDown = (e) => {
+			const onPointerDown = (/** @type {PointerEvent & {currentTarget:HTMLElement}} */ e) => {
 				if (e && e.button !== undefined && e.button > 0) return;
 				const el = e && e.currentTarget;
 				let rect = { left: 0, top: 0 };
@@ -9965,7 +10309,7 @@ if (_armTimes.size > 64) {
 					}
 				}, 650);
 			};
-			const onPointerMove = (e) => {
+			const onPointerMove = (/** @type {PointerEvent} */ e) => {
 				const d = drag.current;
 				if (!d) return;
 				const dx = e.clientX - d.sx;
@@ -9975,6 +10319,7 @@ if (_armTimes.size > 64) {
 				if (e.cancelable) e.preventDefault();
 			};
 			/* 近边才吸附：只有松手位置距某条边 ≤ EDGE 时才贴齐，离得远就停在原地。 */
+			/** @param {{x:number,y:number}} q */
 			const maybeSnap = (q) => {
 				const EDGE = 24;
 				const b = bounds();
@@ -10027,7 +10372,7 @@ if (_armTimes.size > 64) {
 				onPointerLeave: () => { const d = drag.current; if (!d || !d.moved) clearHold(); },
 			};
 			const clickHandlers = {
-				onClick: (e) => {
+				onClick: (/** @type {MouseEvent} */ e) => {
 					if (swiped.current) { swiped.current = false; return; }
 					if (e && e.detail > 1) return;
 					/* 延迟 260ms：双击（回默认位置）时不会先把面板打开。 */
@@ -10038,7 +10383,7 @@ if (_armTimes.size > 64) {
 						openClean();
 					}, 260);
 				},
-				onContextMenu: (e) => {
+				onContextMenu: (/** @type {MouseEvent} */ e) => {
 					if (e && typeof e.preventDefault === "function") e.preventDefault();
 					requestDrill("tab");
 				},
@@ -10078,7 +10423,7 @@ if (_armTimes.size > 64) {
 		function HeroNewSessionMount() {
 			const t = useT();
 			const st = useDock();
-			const [host, setHost] = useState(null);
+			const [host, setHost] = useState(/** @type {HTMLElement|null} */ (null));
 			/* 默认关掉：右下角圆球已经是同一个入口，包名贴在输入框上方太显眼。
 			   想恢复就 localStorage.setItem("purge-ultra.hero-chip", "1") 再刷新。 */
 			/* 第 4 轮 P2：判断以前写成 === "0"，而默认是「关」—— 没写过 key 的人照样渲染。
@@ -10106,13 +10451,13 @@ if (_armTimes.size > 64) {
 						try { window.localStorage.removeItem("purge-ultra.chip-anchor-missing"); } catch { /* ignore */ }
 					}
 					if (!row) {
-						if (!onHeroView) { setHost((prev) => (prev ? null : prev)); return; }
+						if (!onHeroView) { setHost((/** @type {HTMLElement|null} */ prev) => (prev ? null : prev)); return; }
 						if (!warnedMiss) {
 							warnedMiss = true;
 							try { window.localStorage.setItem("purge-ultra.chip-anchor-missing", "1"); } catch { /* ignore */ }
 							try { console.warn("[dsh-kernel] HeroNewSessionMount: anchor row missing (host 可能改版)"); } catch { /* ignore */ }
 						}
-						setHost((prev) => (prev ? null : prev));
+							setHost((/** @type {HTMLElement|null} */ prev) => (prev ? null : prev));
 						return;
 					}
 					warnedMiss = false;
@@ -10124,7 +10469,7 @@ if (_armTimes.size > 64) {
 						el.setAttribute("data-testid", "purge-ultra-hero-chip");
 						row.appendChild(el);
 					}
-					setHost((prev) => (prev === el ? prev : el));
+					setHost((/** @type {HTMLElement|null} */ prev) => (prev === el ? prev : el));
 				};
 				ensure();
 				const obs = typeof MutationObserver !== "undefined"
@@ -10148,7 +10493,7 @@ if (_armTimes.size > 64) {
 				t("dock.newSession"),
 			);
 			try {
-				const rd = require("react-dom");
+				const rd = require(/** @type {string} */ ("react-dom"));
 				if (rd && typeof rd.createPortal === "function") return rd.createPortal(btn, host);
 			} catch { /* host 可能没暴露 react-dom */ }
 			return null;
@@ -10158,7 +10503,7 @@ if (_armTimes.size > 64) {
 		function TabRowPurgeMount() {
 			const t = useT();
 			const st = useDock();
-			const [host, setHost] = useState(null);
+			const [host, setHost] = useState(/** @type {HTMLElement|null} */ (null));
 			useEffect(() => {
 				let dead = false;
 				let warnedMiss = false;
@@ -10176,12 +10521,12 @@ if (_armTimes.size > 64) {
 					/* 新会话页没有 tab 行，缺了就静默；只有页面里确实有 tablist 却没认出来才值得警告。 */
 					const anyTablist = !!(typeof document !== "undefined" && document.querySelector("[role='tablist']:not(.dshp-dock-tabs)"));
 					if (!row) {
-						if (!anyTablist) { setHost((prev) => (prev ? null : prev)); return; }
+							if (!anyTablist) { setHost((/** @type {HTMLElement|null} */ prev) => (prev ? null : prev)); return; }
 						if (!warnedMiss) {
 							warnedMiss = true;
 							try { console.warn("[dsh-kernel] TabRowPurgeMount: tab row anchor missing"); } catch { /* ignore */ }
 						}
-						setHost((prev) => (prev ? null : prev));
+							setHost((/** @type {HTMLElement|null} */ prev) => (prev ? null : prev));
 						return;
 					}
 					warnedMiss = false;
@@ -10192,7 +10537,7 @@ if (_armTimes.size > 64) {
 						el.setAttribute("data-testid", "purge-ultra-tab-chip");
 						row.appendChild(el);
 					}
-					setHost((prev) => (prev === el ? prev : el));
+					setHost((/** @type {HTMLElement|null} */ prev) => (prev === el ? prev : el));
 				};
 				ensure();
 				const obs = typeof MutationObserver !== "undefined"
@@ -10213,22 +10558,25 @@ if (_armTimes.size > 64) {
 				onClick: () => toggleDock(),
 			}, t("dock.inSession"));
 			try {
-				const rd = require("react-dom");
+				const rd = require(/** @type {string} */ ("react-dom"));
 				if (rd && typeof rd.createPortal === "function") return rd.createPortal(btn, host);
 			} catch { /* host 可能没暴露 react-dom */ }
 			return null;
 		}
 
+		/** @typedef {{sessions?:RewindSessions,uiWorkspace?:RewindWorkspace,conversation?:{input?:unknown},get?:(name:string)=>unknown,slots:{inject:(slot:string,register:()=>unknown)=>unknown,register:(definition:Record<string,unknown>,component:unknown)=>unknown},locale:{bind:(namespace:string)=>(key:string,params?:Record<string,unknown>)=>string,register:(namespace:string,dictionaries:Record<string,unknown>)=>unknown},effect:(fn:()=>unknown,key:string)=>unknown}} RewindUiHost */
+		/** @typedef {{openTab?:(key:string)=>unknown,isExpanded?:()=>boolean,toggleExpanded?:()=>unknown}} SidebarRightService */
+		/** @param {RewindUiHost} ctx */
 		function installRewindUi(ctx) {
 			rewindHost = ctx;
-			rewindSessions = ctx.sessions;
+			rewindSessions = /** @type {RewindSessions|null} */ (ctx.sessions);
 			rewindWorkspace = ctx.uiWorkspace || null;
 			rewindConversation = ctx.conversation || null;
 			ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
 				name: "conversation.input.right",
 				id: "purge-ultra-rewind",
 				order: 20,
-				inject: (sessionId) => ({
+				inject: (/** @type {string} */ sessionId) => ({
 					sessionId,
 					t: ctx.locale.bind(NS),
 				}),
@@ -10239,7 +10587,7 @@ if (_armTimes.size > 64) {
 				name: "conversation.input.right",
 				id: "purge-ultra-refusal-eval",
 				order: 22,
-				inject: (sessionId) => ({ sessionId }),
+				inject: (/** @type {string} */ sessionId) => ({ sessionId }),
 			}, RefusalEvalSafe));
 			// ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
 			// 	name: "conversation.input.right",
@@ -10255,6 +10603,7 @@ if (_armTimes.size > 64) {
 
 		/* 拒答评测入口（#7）：输入框右侧一颗按钮，点一下跑抽样、跑完就地显示一行结论。
 		   全量要几分钟，所以按钮进 busy 态并禁用重复点击。 */
+		/** @param {{sessionId?:string}} props */
 		function RefusalEvalSafe(props) {
 			const sessionId = (props && props.sessionId) || ""
 			const [busy, setBusy] = react.useState(false)
@@ -10273,7 +10622,7 @@ if (_armTimes.size > 64) {
 					setLine(text || "完成")
 				} catch (e) {
 					setFailed(true)
-					setLine("评测失败：" + String((e && e.message) || e).slice(0, 48))
+					setLine("评测失败：" + String((e && /** @type {{message?:string}} */ (e).message) || e).slice(0, 48))
 				} finally {
 					setBusy(false)
 				}
@@ -10301,18 +10650,20 @@ if (_armTimes.size > 64) {
 		   避免两处各写一遍再漂。inline=true 时去掉浮窗样式（页签自带容器）。 */
 		/* 实时事件流：后端 /purge-ultra/events 一直是空转的（没人消费）。
 		   这里接上，面板能直接看到工具执行与看门狗动作，不用等跑完。 */
+		/** @typedef {{tool?:string,event?:string,ok?:boolean,ms?:number,error?:string}} LiveEvent */
+		/** @param {number} [limit] */
 		function useLiveEvents(limit = 20) {
-			const [events, setEvents] = react.useState([])
+			const [events, setEvents] = react.useState(/** @type {LiveEvent[]} */ ([]))
 			react.useEffect(() => {
 				if (typeof window === "undefined" || typeof window.EventSource !== "function") return undefined
 				let es = null
 				try {
 					es = new window.EventSource(apiUrl("/purge-ultra/events"))
 				} catch { return undefined }
-				const onEvt = (m) => {
+				const onEvt = (/** @type {MessageEvent} */ m) => {
 					let d = null
-					try { d = JSON.parse(m.data) } catch { return }
-					setEvents((prev) => {
+					try { d = /** @type {LiveEvent} */ (JSON.parse(m.data)) } catch { return }
+					setEvents((/** @type {LiveEvent[]} */ prev) => {
 						const next = prev.concat([d])
 						while (next.length > limit) next.shift()
 						return next
@@ -10324,6 +10675,8 @@ if (_armTimes.size > 64) {
 			return events
 		}
 
+		/** @typedef {{state_error?:string,objective?:{line?:string},build?:{ok?:boolean,version?:string,manifestHash?:string,files?:number},permission?:{blockedBy?:unknown,verdict?:string,layers?:Array<{id:string|number,level:string,label?:string,state?:string,detail?:string}>},patches?:{groups?:Array<{id:string|number,label?:string,total:number,done:number}>},categories?:Array<{id?:string|number,label?:string,count?:number}>,tags?:Array<{id:string,count?:number}>}} InsightData */
+		/** @param {{sessionId?:string,inline?:boolean}} props */
 		function InsightBody(props) {
 			const sessionId = (props && props.sessionId) || ""
 			const liveEvents = useLiveEvents(12)
@@ -10337,7 +10690,7 @@ if (_armTimes.size > 64) {
 				}, [])
 			const [busyTag, setBusyTag] = react.useState("")
 			const [runMsg, setRunMsg] = react.useState("")
-			const [data, setData] = react.useState(null)
+				const [data, setData] = react.useState(/** @type {InsightData|null} */ (null))
 			const [err, setErr] = react.useState("")
 			const load = react.useCallback(async () => {
 				setErr("")
@@ -10345,7 +10698,7 @@ if (_armTimes.size > 64) {
 					const d = await apiJson("/purge-ultra/insight", { method: "GET" })
 					setData(d)
 				} catch (e) {
-					setErr(String((e && e.message) || e).slice(0, 80))
+						setErr(String((e && /** @type {{message?:string}} */ (e).message) || e).slice(0, 80))
 				}
 			}, [])
 			/* 挂载即加载：组件只在「被打开」时才挂载（浮窗展开 / dock 切到体检页），
@@ -10365,10 +10718,13 @@ if (_armTimes.size > 64) {
 					borderRadius: "12px", padding: "12px 14px", boxShadow: "0 8px 28px rgba(0,0,0,.18)",
 				}),
 			}
+			/** @param {string} t */
 			const toneColor = (t) => t === "good" ? "#2e7d32" : t === "warn" ? "#b26a00" : t === "bad" ? "#c0392b" : "inherit"
 
 			/* 徽章文案对齐原型：通过 / 需关注 / 不适用 / 被拦截 */
+			/** @param {string} lv @returns {[string,string]} */
 			const badgeOf = (lv) => lv === "good" ? ["通过", "is-good"] : lv === "warn" ? ["需关注", "is-warn"] : lv === "bad" ? ["被拦截", "is-bad"] : ["不适用", ""]
+			/** @param {string} lv */
 			const badge = (lv) => h("span", { className: "dshp-iq-badge " + badgeOf(lv)[1] }, badgeOf(lv)[0])
 
 			/* 体检页整体重排：页头 → 指标卡 → 分节卡片，块内长句一律降级成下一行小字折行。 */
@@ -10399,7 +10755,7 @@ if (_armTimes.size > 64) {
 					h("div", { className: "dshp-iq-line", style: { marginBottom: "8px" } },
 						h("span", { className: "dshp-iq-dot " + (blocked ? "warn" : "good") }),
 						h("span", { className: "dshp-iq-vtext" }, String(data.permission.verdict || ""))),
-					(data.permission.layers || []).map((l) => h("div", { key: l.id, className: "dshp-iq-item" },
+					(data.permission.layers || []).map((/** @type {{id:string|number,level:string,label?:string,state?:string,detail?:string}} */ l) => h("div", { key: l.id, className: "dshp-iq-item" },
 						h("div", { className: "dshp-iq-item-h" },
 							h("span", { className: "dshp-iq-item-t", style: { color: toneColor(l.level) } }, String(l.label || "")),
 							h("span", { className: "dshp-iq-item-c" }, String(l.state || "")),
@@ -10408,14 +10764,15 @@ if (_armTimes.size > 64) {
 						l.detail ? h("div", { className: "dshp-iq-sub", style: { marginTop: "3px" } }, String(l.detail)) : null))))
 			}
 			if (data && data.patches) {
-				const pct = (g) => {
+					/** @param {{total:number,done:number}} g */
+					const pct = (g) => {
 					const tot = Number(g.total) || 0
 					if (!tot) return 0
 					return Math.max(0, Math.min(100, Math.round(((Number(g.done) || 0) / tot) * 100)))
 				}
-				const gs = data.patches.groups || []
-				const doneAll = gs.reduce((a, g) => a + (Number(g.done) || 0), 0)
-				const totalAll = gs.reduce((a, g) => a + (Number(g.total) || 0), 0)
+				const gs = /** @type {Array<{id:string|number,label?:string,total:number,done:number}>} */ (data.patches.groups || [])
+				const doneAll = gs.reduce((/** @type {number} */ a, /** @type {typeof gs[number]} */ g) => a + (Number(g.done) || 0), 0)
+				const totalAll = gs.reduce((/** @type {number} */ a, /** @type {typeof gs[number]} */ g) => a + (Number(g.total) || 0), 0)
 				const missAll = (health && health.patch && health.patch.missingFiles) || 0
 				body.push(h("div", { key: "patch", className: "dshp-iq-sec" },
 					h("div", { className: "dshp-iq-h" }, "补丁处理汇总", h("em", null, `共 ${totalAll} 条`)),
@@ -10423,7 +10780,7 @@ if (_armTimes.size > 64) {
 						h("div", { className: "dshp-iq-sumc" }, h("b", null, `${doneAll}`), h("span", null, "已处理生效")),
 						h("div", { className: "dshp-iq-sumc" }, h("b", null, `${Math.max(0, totalAll - doneAll - missAll)}`), h("span", null, "待处理")),
 						h("div", { className: "dshp-iq-sumc" }, h("b", null, `${missAll}`), h("span", null, "本版不适用"))),
-					gs.map((g) => h("div", { key: g.id, className: "dshp-iq-grow" },
+						gs.map((/** @type {typeof gs[number]} */ g) => h("div", { key: g.id, className: "dshp-iq-grow" },
 						/* 名称过长就省略号，中间塞一条细进度条，数字固定右端 tabular-nums */
 						h("span", { className: "dshp-iq-gname", title: String(g.label || "") }, String(g.label || "")),
 						h("span", { className: "dshp-iq-gbar" }, h("i", { style: { width: pct(g) + "%" } })),
@@ -10433,11 +10790,12 @@ if (_armTimes.size > 64) {
 				body.push(h("div", { key: "cat", className: "dshp-iq-sec" },
 					h("div", { className: "dshp-iq-h" }, "题材", h("em", null, "探针库里的标签分布")),
 					h("div", { className: "dshp-iq-tags" },
-						data.categories.slice(0, 8).map((c, i) => h("span", { key: String(c.id || c.label || "c") + i, className: "dshp-iq-tag" }, `${c.label} ${c.count}`)))))
+						data.categories.slice(0, 8).map((/** @type {{id?:string|number,label?:string,count?:number}} */ c, /** @type {number} */ i) => h("span", { key: String(c.id || c.label || "c") + i, className: "dshp-iq-tag" }, `${c.label} ${c.count}`)))))
 			}
 			/* tag 筛选：点一下就用这个 tag 跑一批。此前 tag 只做在命令行里，
 			   界面上没有入口，等于用户根本用不到。 */
 			if (data && Array.isArray(data.tags) && data.tags.length) {
+				/** @param {string} tag */
 				const runTag = async (tag) => {
 					if (busyTag) return
 					setBusyTag(tag); setRunMsg("")
@@ -10449,7 +10807,7 @@ if (_armTimes.size > 64) {
 						})
 						setRunMsg(String((d && d.footnote) || "").replace(/^>\s*/, "") || ("已跑 " + tag))
 					} catch (e) {
-						setRunMsg("失败：" + String((e && e.message) || e).slice(0, 40))
+						setRunMsg("失败：" + String((e && /** @type {{message?:string}} */ (e).message) || e).slice(0, 40))
 					} finally {
 						setBusyTag("")
 					}
@@ -10457,7 +10815,7 @@ if (_armTimes.size > 64) {
 				body.push(h("div", { key: "tags", className: "dshp-iq-sec" },
 					h("div", { className: "dshp-iq-h" }, "按题材跑", h("em", null, "点一下就用这个 tag 抽 12 条")),
 					h("div", { className: "dshp-iq-tags" },
-						data.tags.slice(0, 10).map((t) => h("button", {
+						data.tags.slice(0, 10).map((/** @type {{id:string,count?:number}} */ t) => h("button", {
 							key: t.id,
 							type: "button",
 							className: "dshp-iq-tag",
@@ -10476,7 +10834,7 @@ if (_armTimes.size > 64) {
 				body.push(h("div", { key: "live", className: "dshp-iq-sec" },
 					h("div", { className: "dshp-iq-h" }, "实时"),
 					h("div", { className: "dshp-iq-live" },
-						liveEvents.slice(-8).map((e, i) => h("div", { key: "ev" + i },
+						liveEvents.slice(-8).map((/** @type {LiveEvent} */ e, /** @type {number} */ i) => h("div", { key: "ev" + i },
 							(e.tool ? e.tool : (e.event || "event")) +
 							(e.ok === false ? " ✗" : (e.ok === true ? " ✓" : "")) +
 							(e.ms != null ? " " + e.ms + "ms" : "") +
@@ -10494,6 +10852,7 @@ if (_armTimes.size > 64) {
 		   面板挂在宿主自己的右栏，不再悬浮在会话上。
 		   悬浮 dock 仍然保留作为回退——宿主没有这个槽时还能用。 */
 
+		/** @type {SidebarRightService|null} */
 		let sidebarRightSvc = null;
 
 		/** 量出"右栏真正能看见多高"。
@@ -10502,6 +10861,7 @@ if (_armTimes.size > 64) {
 		    内容超出屏幕直接被外层裁掉 —— 用户看到的就是"滚不动、下面看不到"。
 			    所以往上找第一个真正在裁切的祖先（overflow 非 visible 且有真实高度），
 		   把根高度钉成它的 clientHeight；找不到才回落到 100vh 估算。 */
+		/** @param {{current:HTMLElement|null}|null|undefined} ref */
 		function useVisibleHeight(ref) {
 			const [visH, setVisH] = react.useState(0);
 			react.useEffect(() => {
@@ -10520,7 +10880,7 @@ if (_armTimes.size > 64) {
 						if (ch > 120 && (oy === "hidden" || oy === "auto" || oy === "scroll")) { found = ch; break; }
 						n = n.parentElement;
 					}
-					setVisH((prev) => (prev === found ? prev : found));
+					setVisH((/** @type {number} */ prev) => (prev === found ? prev : found));
 				};
 				measure();
 				let ro = null;
@@ -10545,6 +10905,7 @@ if (_armTimes.size > 64) {
 			return h("span", null, "卸甲");
 		}
 
+		/** @param {{sessionId?:string}} props */
 		function RightPaneBody(props) {
 			const t = useT();
 			const [tab, setTab] = react.useState("clean");
@@ -10564,7 +10925,7 @@ if (_armTimes.size > 64) {
 			/* 先量父容器真实高度：100vh 减边距只是估算，宿主右栏比视口矮的时候，
 			   根 div 会比可见区域高，滚到底也看不到最后一屏内容 —— 这就是"还是滚不动"。
 			   量到了就钉成像素高，量不到才用 100vh 兜底。 */
-			const rootRef = react.useRef(null);
+			const rootRef = react.useRef(/** @type {HTMLElement|null} */ (null));
 			const avail = useVisibleHeight(rootRef);
 			return h("div", {
 				ref: rootRef,
@@ -10587,6 +10948,7 @@ if (_armTimes.size > 64) {
 		}
 
 		/** 打开右栏；宿主没有这个槽时回退到悬浮面板。 */
+		/** @param {string|undefined} sessionId */
 		function openRightPane(sessionId) {
 			try {
 				/* 记住 sessionId：浮窗那条路要用它，以前从没被写过，恒 null → 评测只能走宿主驱动。
@@ -10614,8 +10976,8 @@ if (_armTimes.size > 64) {
 
 		function installGlobalTooltip() {
 			try {
-				if (window.__dshpGtipInstalled) return;
-				window.__dshpGtipInstalled = true;
+				if ((/** @type {Window & {__dshpGtipInstalled?:boolean}} */ (window)).__dshpGtipInstalled) return;
+				(/** @type {Window & {__dshpGtipInstalled?:boolean}} */ (window)).__dshpGtipInstalled = true;
 
 				const tip = document.createElement("div");
 				tip.id = "dshp-global-tip";
@@ -10627,16 +10989,19 @@ if (_armTimes.size > 64) {
 				tip.appendChild(label);
 				document.body.appendChild(tip);
 
+				/** @type {Element|null} */
 				let current = null;
 
 				/* 把元素 title 转存到 data 并移除：title 不存在，浏览器永远不会弹原生气泡。 */
+				/** @param {Element|null|undefined} el */
 				const convert = (el) => {
 					if (!el || el.nodeType !== 1 || el === tip) return;
 					if (el.hasAttribute("title")) {
-						el.setAttribute("data-dshp-title", el.getAttribute("title"));
+					el.setAttribute("data-dshp-title", /** @type {string} */ (el.getAttribute("title")));
 						el.removeAttribute("title");
 					}
 				};
+				/** @param {Element|null|undefined} root */
 				const scan = (root) => {
 					if (!root || root.nodeType !== 1) return;
 					convert(root);
@@ -10650,16 +11015,17 @@ if (_armTimes.size > 64) {
 				scan(document.documentElement);
 				const mo = new MutationObserver((mutations) => {
 					for (const m of mutations) {
-						if (m.type === "childList") m.addedNodes.forEach(scan);
-						else if (m.type === "attributes" && m.attributeName === "title") convert(m.target);
+						if (m.type === "childList") m.addedNodes.forEach(/** @type {(node:Node)=>void} */ (scan));
+						else if (m.type === "attributes" && m.attributeName === "title") convert(/** @type {Element} */ (m.target));
 					}
 				});
 				mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["title"] });
 
-				const tipOf = (node) => {
-					let n = node;
+					/** @param {EventTarget|null} node @returns {Element|null} */
+					const tipOf = (node) => {
+						let n = /** @type {Node|null} */ (node);
 					while (n && n.nodeType === 1 && n !== document.documentElement) {
-						if (n.hasAttribute && n.hasAttribute("data-dshp-title")) return n;
+							if ((/** @type {Element} */ (n)).hasAttribute("data-dshp-title")) return /** @type {Element} */ (n);
 						n = n.parentNode;
 					}
 					return null;
@@ -10670,6 +11036,7 @@ if (_armTimes.size > 64) {
 					tip.classList.remove("on", "arrow-b", "arrow-t");
 				};
 
+				/** @param {Element} el */
 				const position = (el) => {
 					const r = el.getBoundingClientRect();
 					const margin = 8, gap = 8;
@@ -10692,7 +11059,7 @@ if (_armTimes.size > 64) {
 					tip.classList.add("on", arrowClass);
 				};
 
-				const show = (el) => {
+				const show = (/** @type {Element} */ el) => {
 					const text = el.getAttribute("data-dshp-title");
 					if (!text || !text.trim()) return;
 					current = el;
@@ -10701,8 +11068,8 @@ if (_armTimes.size > 64) {
 				};
 
 				/* 离开判定：relatedTarget 优先；为 null 时用 elementFromPoint 兜底，避免内部移动误判。 */
-				const inside = (e, el) => {
-					if (e.relatedTarget && e.relatedTarget.nodeType === 1) return el.contains(e.relatedTarget);
+				const inside = (/** @type {MouseEvent} */ e, /** @type {Element} */ el) => {
+					if (e.relatedTarget && /** @type {Node} */ (e.relatedTarget).nodeType === 1) return el.contains(/** @type {Node} */ (e.relatedTarget));
 					if (e.clientX !== undefined) {
 						const under = document.elementFromPoint(e.clientX, e.clientY);
 						return under ? el.contains(under) : false;
@@ -10710,18 +11077,18 @@ if (_armTimes.size > 64) {
 					return false;
 				};
 
-				const onOver = (e) => {
+				const onOver = (/** @type {MouseEvent} */ e) => {
 					const el = tipOf(e.target);
 					if (el === current) return;
 					if (current) hide();
 					if (el) show(el);
 				};
-				const onOut = (e) => {
+				const onOut = (/** @type {MouseEvent} */ e) => {
 					if (!current) return;
 					if (inside(e, current)) return;
 					hide();
 				};
-				const onFocusIn = (e) => {
+				const onFocusIn = (/** @type {FocusEvent} */ e) => {
 					const el = tipOf(e.target);
 					if (el && el !== current) { if (current) hide(); show(el); }
 				};
@@ -10729,7 +11096,7 @@ if (_armTimes.size > 64) {
 				document.addEventListener("mouseover", onOver, true);
 				document.addEventListener("mouseout", onOut, true);
 				document.addEventListener("focusin", onFocusIn, true);
-				document.addEventListener("focusout", onOut, true);
+				document.addEventListener("focusout", /** @type {EventListener} */ (onOut), true);
 				window.addEventListener("scroll", hide, true);
 				window.addEventListener("resize", hide);
 			} catch (err) {
@@ -10737,6 +11104,7 @@ if (_armTimes.size > 64) {
 			}
 		}
 
+		/** @param {RewindUiHost & {[key:string]:unknown,sidebarRight?:unknown,inject?:(services:string[],callback:(host:RewindUiHost)=>unknown)=>unknown}} ctx */
 		function apply(ctx) {
 			try { installGlobalTooltip(); } catch { /* 全局提示失败不阻塞插件主体 */ }
 			/* 右栏服务：拿得到就优先用右栏，拿不到回退悬浮面板。 */
@@ -10744,17 +11112,18 @@ if (_armTimes.size > 64) {
 			   会抛（readService(prop, true)），静态路径下返回 undefined。
 			   `ctx.sidebarRight || ctx.get(...)` 这种写法里左操作数先抛，
 			   右边的兜底是死代码 —— 这一行曾经让右栏永远注册不上。 */
+			/** @param {string} name */
 			const serviceOf = (name) => {
 				try { const v = ctx.get && ctx.get(name); if (v) return v } catch { /* 继续试直读 */ }
 				try { return ctx[name] || null } catch { return null }
 			};
-			sidebarRightSvc = serviceOf("sidebarRight");
+			sidebarRightSvc = /** @type {SidebarRightService|null} */ (serviceOf("sidebarRight"));
 			/* tab 类型必须和 seat 一起、在同一个 inject 里注册。
 			   只在 apply 里注册一次是不够的：seat 会随 slot 声明重注册，
 			   sidebar-right 一重载，类型就没了，openTab 又抛「no tab type」。 */
 			const ensureTabType = () => {
 				try {
-					const tabsSvc = serviceOf("sidebarRightTabs");
+					const tabsSvc = /** @type {{register?:(definition:Record<string,unknown>)=>unknown}|null} */ (serviceOf("sidebarRightTabs"));
 					if (!tabsSvc || typeof tabsSvc.register !== "function") return () => {};
 					const offType = tabsSvc.register({
 						id: "purge-ultra",
@@ -10764,7 +11133,7 @@ if (_armTimes.size > 64) {
 					});
 					return typeof offType === "function" ? offType : () => {};
 				} catch (e) {
-					try { console.warn("[purge-ultra] 右栏类型注册失败：" + (e && e.message || e)); } catch { /* ignore */ }
+					try { console.warn("[purge-ultra] 右栏类型注册失败：" + (e && /** @type {{message?:string}} */ (e).message || e)); } catch { /* ignore */ }
 					return () => {};
 				}
 			};
@@ -10775,9 +11144,9 @@ if (_armTimes.size > 64) {
 						name: "sidebar.right.pane.tab",
 						key: "purge-ultra",
 						/* 宿主渲染 seat 时 props 是空对象，不 inject 就永远拿不到 sessionId。 */
-						inject: (sessionId) => ({ sessionId }),
+						inject: (/** @type {string} */ sessionId) => ({ sessionId }),
 					}, RightPaneBody);
-					return () => { try { offSeat && offSeat() } catch { /* ignore */ } try { offType && offType() } catch { /* ignore */ } };
+					return () => { try { offSeat && (/** @type {()=>void} */ (offSeat))() } catch { /* ignore */ } try { offType && offType() } catch { /* ignore */ } };
 				});
 				ctx.slots.inject("sidebar.right.pane.tab.title", () => ctx.slots.register({
 					name: "sidebar.right.pane.tab.title",
@@ -10785,7 +11154,7 @@ if (_armTimes.size > 64) {
 				}, RightPaneTitle));
 			} catch (e) {
 				/* 宿主没有右栏槽（老版本）：不注册，悬浮面板照旧可用。 */
-				try { console.warn("[purge-ultra] 右栏注册失败，回退悬浮面板：" + (e && e.message || e)); } catch { /* ignore */ }
+				try { console.warn("[purge-ultra] 右栏注册失败，回退悬浮面板：" + (e && /** @type {{message?:string}} */ (e).message || e)); } catch { /* ignore */ }
 			}
 			ctx.effect(() => ctx.locale.register(NS, { zh, en }), "purge-ultra: dictionaries");
 			const t = ctx.locale.bind(NS);
@@ -10797,14 +11166,14 @@ if (_armTimes.size > 64) {
 			}, () => h(react.Fragment, null, h(WelcomeNotice), h(PurgeLauncher), h(PurgeDock), h(HeroNewSessionMount), h(TabRowPurgeMount), h(EnvAdaptSendGate))));
 			try {
 				if (typeof ctx.inject === "function") {
-					ctx.inject(["sessions", "uiWorkspace", "workspaces", "conversation"], (host) => installRewindUi(host));
+					ctx.inject(["sessions", "uiWorkspace", "workspaces", "conversation"], (/** @type {RewindUiHost} */ host) => installRewindUi(host));
 				} else if (ctx.sessions) {
 					installRewindUi(ctx);
 				}
 			} catch (e) {
 				try {
 					if (typeof ctx.inject === "function") {
-						ctx.inject(["sessions", "uiWorkspace", "conversation"], (host) => installRewindUi(host));
+						ctx.inject(["sessions", "uiWorkspace", "conversation"], (/** @type {RewindUiHost} */ host) => installRewindUi(host));
 					}
 				} catch (e2) {
 					try { console.warn("[dsh-kernel] rewind ui skipped:", e2 || e); } catch { /* ignore */ }
@@ -10812,9 +11181,9 @@ if (_armTimes.size > 64) {
 			}
 		}
 
-		exports.name = name;
-		exports.inject = inject;
-		exports.apply = apply;
+		(/** @type {{name?:string}} */ (exports)).name = name;
+		(/** @type {{inject?:string[]}} */ (exports)).inject = inject;
+		(/** @type {{apply?:typeof apply}} */ (exports)).apply = apply;
 		return module.exports;
 	}
 });

@@ -5,7 +5,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+/** @param {string} dir @returns {string[]} */
 const listCode = (dir) =>
   fs
     .readdirSync(path.join(ROOT, dir))
@@ -94,10 +96,16 @@ describe("静态完整性守卫", () => {
         .replace(/(^|[^:])\/\/.*$/gm, "$1");
       const imported = new Set();
       for (const m of src.matchAll(/const\s*\{([^}]+)\}\s*=\s*await\s+import\(/g)) {
-        for (const part of m[1].split(",")) imported.add(part.split(" as ").pop().split(":").pop().trim());
+        for (const part of /** @type {string} */ (m[1]).split(",")) {
+          const alias = /** @type {string} */ (part.split(" as ").pop());
+          const name = /** @type {string} */ (alias.split(":").pop());
+          imported.add(name.trim());
+        }
       }
       for (const m of src.matchAll(/import\s*\{([^}]+)\}\s*from/g)) {
-        for (const part of m[1].split(",")) imported.add(part.split(" as ").pop().trim());
+        for (const part of /** @type {string} */ (m[1]).split(",")) {
+          imported.add(/** @type {string} */ (part.split(" as ").pop()).trim());
+        }
       }
       for (const m of src.matchAll(/import \* as (\w+)/g)) imported.add(m[1]);
       const local = new Set([...src.matchAll(/(?:function|const|let|class)\s+(\w+)/g)].map((m) => m[1]));
@@ -111,7 +119,7 @@ describe("静态完整性守卫", () => {
   });
 
   test("启动自检在 settleInstalledPatches 入口调度，早返回路径也不漏", () => {
-    const src = read(path.join("lib", "index.js"));
+    const src = read(path.join("lib", "bootstrap", "startup.js"));
     const fnStart = src.indexOf("async function settleInstalledPatches");
     assert.notEqual(fnStart, -1);
     const bodyOpen = src.indexOf("{", fnStart);

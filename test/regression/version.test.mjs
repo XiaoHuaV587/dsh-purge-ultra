@@ -29,7 +29,9 @@ describe("version 版本比较", () => {
   });
 
   test("带 v 前缀也能解析", () => {
-    assert.deepEqual(parseVersion("v1.2.3").core, [1, 2, 3]);
+    const parsed = parseVersion("v1.2.3");
+    assert.ok(parsed);
+    assert.deepEqual(parsed.core, [1, 2, 3]);
   });
 
   test("无法解析的版本返回 null（不再当成'相同'）", () => {

@@ -33,7 +33,9 @@ function refreshManifest() {
   if (!fs.existsSync(mf)) return false;
   const crypto = require("node:crypto");
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  /** @type {Array<{r: string, fp: string}>} */
   const entries = [];
+  /** @param {string} dir @param {string} [rel] */
   const rec = (dir, rel = "") => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const fp = path.join(dir, e.name);
@@ -48,6 +50,7 @@ function refreshManifest() {
   rec(ROOT);
   // 统一 UTF-16 排序，与其余三处 MANIFEST 生成口径一致。
   entries.sort((a, b) => (a.r < b.r ? -1 : a.r > b.r ? 1 : 0));
+  /** @type {Record<string, string>} */
   const files = {};
   for (const { r, fp } of entries) {
     files[r] = crypto.createHash("sha256").update(fs.readFileSync(fp)).digest("hex");

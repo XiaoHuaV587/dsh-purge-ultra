@@ -9,12 +9,13 @@ import { needsShellForPlatform, runCommand, splitArgv } from '../../lib/executor
 
 /* P2-① / P2-② 回归：apply 失败回滚的锁透传，以及 Windows 命令引号与 shell 判据。 */
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 /* ─────────────── P2-①：失败回滚必须透传 _lockHeld ─────────────── */
 
 test('P2-① apply 失败回滚的 revertOne 必须透传 _lockHeld', () => {
-  const src = read('lib/core.js')
+  const src = read('lib/core/apply-runtime.js')
   const at = src.indexOf('withHostRollback(targets, async (aiBase) => {')
   assert.ok(at > 0, '没找到 applyPatchesAllHosts 里的 withHostRollback 调用')
   const seg = src.slice(at, at + 1200)

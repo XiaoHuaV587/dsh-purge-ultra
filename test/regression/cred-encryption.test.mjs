@@ -23,6 +23,7 @@ after(() => {
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
+/** @param {string} root */
 const run = (root) => {
   const store = new RedteamStore(path.join(tmp, root));
   stores.add(store);
@@ -95,7 +96,7 @@ describe("凭据静态加密（P0-B）", () => {
   test("加密/解密往返稳定，空值与重复加密不破坏格式", () => {
     assert.equal(encryptSecret(""), null);
     const once = encryptSecret("abc-123");
-    assert.ok(once.startsWith("pucred1:"));
+    assert.ok(/** @type {string} */ (once).startsWith("pucred1:"));
     assert.equal(decryptSecret(once), "abc-123");
     assert.equal(encryptSecret(once), once, "已是密文不能再套一层");
   });
@@ -104,7 +105,7 @@ describe("凭据静态加密（P0-B）", () => {
     const plain = "v1:plain-password";
     assert.equal(isEncrypted(plain), false);
     const enc = encryptSecret(plain);
-    assert.ok(enc.startsWith("pucred1:"));
+    assert.ok(/** @type {string} */ (enc).startsWith("pucred1:"));
     assert.equal(decryptSecret(enc), plain);
 
     const key = loadKey();
@@ -158,7 +159,7 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
       assert.ok(res.reason && res.reason.length > 0, "必须带具体原因");
       assert.equal(String(res.reason).includes(secret), false, "原因里不能出现口令值");
       assert.equal(res.migrated, 0, "没有可靠备份/密钥时不许做破坏性迁移");
-      const row = db2.prepare("SELECT secret_value, secret_enc FROM credential WHERE host='10.4.4.4'").get();
+      const row = /** @type {{secret_value:string|null, secret_enc:string|null}} */ (db2.prepare("SELECT secret_value, secret_enc FROM credential WHERE host='10.4.4.4'").get());
       assert.equal(row.secret_value, secret, "迁移失败时明文保持原样，不能丢数据");
       assert.equal(row.secret_enc, null);
       st2.close();
@@ -177,10 +178,10 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
     db.prepare("INSERT INTO credential(host, username, secret_type, secret_value) VALUES(?,?,?,?)")
       .run("10.6.6.6", "u", "password", "VacuumFailure-8821");
     const wrapped = {
-      prepare(sql) { return db.prepare(sql) },
-      exec(sql) { if (/^\s*VACUUM\s*$/i.test(sql)) throw new Error("forced vacuum failure"); return db.exec(sql) },
+      prepare(/** @type {string} */ sql) { return db.prepare(sql) },
+      exec(/** @type {string} */ sql) { if (/^\s*VACUUM\s*$/i.test(sql)) throw new Error("forced vacuum failure"); return db.exec(sql) },
     };
-    const res = migrateCredentialSecrets(wrapped, dbPath);
+    const res = migrateCredentialSecrets(/** @type {Parameters<typeof migrateCredentialSecrets>[0]} */ (wrapped), dbPath);
     assert.equal(res.migrated, 1);
     assert.equal(res.logicalComplete, true);
     assert.equal(res.cleanup.vacuum, false);
@@ -200,16 +201,16 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
       .run("10.7.7.7", "u", "password", "WalFailure-9922");
     let checkpointCalls = 0;
     const wrapped = {
-      prepare(sql) {
+      prepare(/** @type {string} */ sql) {
         if (/PRAGMA\s+wal_checkpoint\(TRUNCATE\)/i.test(sql)) {
           checkpointCalls += 1;
           if (checkpointCalls > 1) return { all() { throw new Error("forced checkpoint failure") } };
         }
         return db.prepare(sql);
       },
-      exec(sql) { return db.exec(sql) },
+      exec(/** @type {string} */ sql) { return db.exec(sql) },
     };
-    const res = migrateCredentialSecrets(wrapped, dbPath);
+    const res = migrateCredentialSecrets(/** @type {Parameters<typeof migrateCredentialSecrets>[0]} */ (wrapped), dbPath);
     assert.equal(res.migrated, 1);
     assert.equal(res.logicalComplete, true);
     assert.equal(res.cleanup.vacuum, true);
@@ -229,17 +230,17 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
     db.prepare("INSERT INTO credential(host, username, secret_type, secret_value) VALUES(?,?,?,?)")
       .run("10.8.8.8", "u", "password", "NoCheckpointRow-1133");
     const wrapped = {
-      prepare(sql) {
+      prepare(/** @type {string} */ sql) {
         if (/PRAGMA\s+wal_checkpoint\(TRUNCATE\)/i.test(sql)) return { all() { return []; } };
         return db.prepare(sql);
       },
     };
-    const res = migrateCredentialSecrets(wrapped, dbPath);
+    const res = migrateCredentialSecrets(/** @type {Parameters<typeof migrateCredentialSecrets>[0]} */ (wrapped), dbPath);
     assert.equal(res.failed, true);
     assert.equal(res.migrated, 0);
     assert.match(res.reason, /未返回状态行/);
     assert.equal(fs.existsSync(dbPath + ".pre-enc.bak"), false, "checkpoint 未确认前不能创建备份");
-    const row = db.prepare("SELECT secret_value, secret_enc FROM credential WHERE host='10.8.8.8'").get();
+    const row = /** @type {{secret_value:string|null, secret_enc:string|null}} */ (db.prepare("SELECT secret_value, secret_enc FROM credential WHERE host='10.8.8.8'").get());
     assert.equal(row.secret_value, "NoCheckpointRow-1133");
     assert.equal(row.secret_enc, null);
   });
@@ -300,15 +301,15 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
       return;
     }
     const fp = process.env.PURGE_CRED_KEY_FILE;
-    fs.chmodSync(fp, 0o644);
+    fs.chmodSync(/** @type {string} */ (fp), 0o644);
     resetKeyCache();
     loadKey();
-    assert.equal(fs.statSync(fp).mode & 0o777, 0o600, "已有密钥权限必须被收紧到 600");
+    assert.equal(fs.statSync(/** @type {string} */ (fp)).mode & 0o777, 0o600, "已有密钥权限必须被收紧到 600");
   });
 
   test("损坏密钥 fail-closed，不静默生成替代密钥", () => {
     const fp = process.env.PURGE_CRED_KEY_FILE;
-    fs.writeFileSync(fp, "not-a-64-hex-key");
+    fs.writeFileSync(/** @type {string} */ (fp), "not-a-64-hex-key");
     resetKeyCache();
     assert.throws(() => loadKey(), /密钥不可用|格式不正确/);
     resetKeyCache();
@@ -316,8 +317,8 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
 
   test("F01：密钥完整写入后才发布最终文件；陈旧临时文件清理，损坏最终密钥不被覆盖", () => {
     const fp = process.env.PURGE_CRED_KEY_FILE;
-    const dir = path.dirname(fp);
-    fs.rmSync(fp, { force: true });
+    const dir = path.dirname(/** @type {string} */ (fp));
+    fs.rmSync(/** @type {string} */ (fp), { force: true });
     fs.mkdirSync(dir, { recursive: true });
 
     const stale = path.join(dir, ".credential.key.tmp-stale");
@@ -328,18 +329,18 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
     resetKeyCache();
     const key = loadKey();
     assert.ok(Buffer.isBuffer(key) && key.length === 32);
-    assert.equal(fs.readFileSync(fp, "utf8").trim().length, 64);
+    assert.equal((/** @type {string} */ (fs.readFileSync(/** @type {string} */ (fp), "utf8"))).trim().length, 64);
     assert.ok(!fs.existsSync(stale));
     assert.equal(fs.readdirSync(dir).some((name) => name.startsWith(".credential.key.tmp-")), false);
 
     const garbage = "not-a-64-hex-key";
-    fs.writeFileSync(fp, garbage);
+    fs.writeFileSync(/** @type {string} */ (fp), garbage);
     resetKeyCache();
     assert.throws(() => loadKey(), /格式不正确|密钥不可用/);
-    assert.equal(fs.readFileSync(fp, "utf8"), garbage, "损坏最终密钥不能被静默替换成新密钥");
+    assert.equal(fs.readFileSync(/** @type {string} */ (fp), "utf8"), garbage, "损坏最终密钥不能被静默替换成新密钥");
 
     /* 恢复有效密钥，避免影响后续同进程用例。 */
-    fs.rmSync(fp, { force: true });
+    fs.rmSync(/** @type {string} */ (fp), { force: true });
     resetKeyCache();
     loadKey();
   });
@@ -352,14 +353,15 @@ describe("R9-2：迁移失败必须自报状态，不许冒充成功", () => {
     const fp = process.env.PURGE_CRED_KEY_FILE;
     resetKeyCache();
     loadKey();
-    fs.chmodSync(fp, 0o644);
+    fs.chmodSync(/** @type {string} */ (fp), 0o644);
     loadKey(); /* 命中进程缓存，不应绕过权限复查。 */
-    assert.equal(fs.statSync(fp).mode & 0o777, 0o600);
+    assert.equal(fs.statSync(/** @type {string} */ (fp)).mode & 0o777, 0o600);
   });
 
   test("F03：新密文 envelope 严格校验字段类型、Base64 规范和 AES-GCM 长度", () => {
     const good = encryptSecret("strict-check");
-    const env = JSON.parse(good.slice("pucred1:".length));
+    const env = JSON.parse(/** @type {string} */ (good).slice("pucred1:".length));
+    /** @param {Record<string, unknown>} patch */
     const make = (patch) => {
       const next = { ...env };
       Object.assign(next, patch);

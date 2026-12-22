@@ -7,6 +7,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
+/** @param {string} rel */
 const src = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
 const tmpHome = () => fs.mkdtempSync(path.join(os.tmpdir(), "dshp-a4p1b-"));
 

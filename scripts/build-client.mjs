@@ -9,33 +9,56 @@ requireMain(import.meta.url, "scripts/build-client.mjs");
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readClientSource } from "./client-parts.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /* --check：只比对不写盘，给 CI 用。生成物没跟着源码更新时，发布出去的界面就是旧的。 */
 const CHECK = process.argv.includes("--check");
-const drillSrc = join(root, "lib", "redteam", "client.js");
 const clientPath = join(root, "client.js");
 
 const BEGIN = "/* __DSH_KERNEL_DRILL_BEGIN__ */";
 const END = "/* __DSH_KERNEL_DRILL_END__ */";
 
-let raw = readFileSync(drillSrc, "utf8").replace(/\r\n/g, "\n");
+let raw = readClientSource(root).replace(/\r\n/g, "\n");
 const startMark = "factory: (require) => {";
 const start = raw.indexOf(startMark);
 if (start < 0) throw new Error("cannot find ModuleLoader factory in drill client");
+/* JSDoc typedefs live in the source header, outside the factory body. Keep them
+   with the embedded fragment so the generated bundle can participate in checkJs. */
+const typedefs = raw.split("\n").filter((line) => /^\/\*\*.*@typedef\b/.test(line));
 const endMark = "\n    return module.exports\n  },\n})";
 const end = raw.lastIndexOf(endMark);
 if (end < 0) throw new Error("cannot find factory end in drill client");
 let body = raw.slice(start + startMark.length, end);
 
+/* The outer client fragment already owns this tiny CJS wrapper. Its duplicate
+   `module` / `exports` declarations become conflicting JSDoc symbols once the
+   source's local type annotations are embedded. Keep only the actual factory body. */
+body = body.replace(
+  /\n\s*var module = \{ exports: \{\} \}\n\s*\/\*\* @type \{\{apply\?: \(ctx:RtHostContext\)=>void, inject\?:string\[\]\}\} \*\/\n\s*var exports = module\.exports\n\s*Object\.defineProperty\(exports, Symbol\.toStringTag, \{ value: 'Module' \}\)\n/,
+  "\n",
+);
+
 // 去掉末尾 exports（return 已在 endMark 外）
 body = body
 	.replace(/\n\s*exports\.apply\s*=\s*apply\s*\n/, "\n")
-	.replace(/\n\s*exports\.inject\s*=\s*inject\s*\n/, "\n");
+	.replace(/\n\s*exports\.inject\s*=\s*inject\s*\n/, "\n")
+	.replace(/^[ \t]*exports\.inject\s*=\s*inject\b/m, "");
 
 // 替换 apply(ctx)：不再自己注册槽位，只导出 Panel / CSS / 状态
-const applyAt = body.lastIndexOf("function apply(ctx) {");
+let applyAt = body.lastIndexOf("function apply(ctx) {");
 if (applyAt < 0) throw new Error("apply(ctx) not found in drill client");
+const typedParamDoc = "/** @param {RtHostContext} ctx */";
+const typedParamAt = body.lastIndexOf(typedParamDoc, applyAt);
+if (typedParamAt >= 0 && body.slice(typedParamAt, applyAt).trim() === typedParamDoc) {
+  const descriptionDocAt = body.lastIndexOf("/**", typedParamAt - 1);
+  const descriptionDocEnd = body.indexOf("*/", descriptionDocAt) + 2;
+  if (descriptionDocAt >= 0 && body.slice(descriptionDocEnd, typedParamAt).trim() === "") {
+    body = body.slice(0, descriptionDocAt) + body.slice(applyAt);
+  }
+}
+applyAt = body.lastIndexOf("function apply(ctx) {");
+if (applyAt < 0) throw new Error("apply(ctx) not found after removing its source-only JSDoc");
 // apply() 本体没有嵌套函数花括号冲突到 CSS（CSS 在前面），用括号深度即可
 let d = 0;
 let j = body.indexOf("{", applyAt);
@@ -57,6 +80,7 @@ const applyParts = `function applyDrillParts() {
 body = body.slice(0, applyAt) + applyParts + body.slice(j);
 
 const fragment = `${BEGIN}
+		${typedefs.join("\n\t\t")}
 		// 内嵌演练台（源码在 lib/redteam，已并进本插件）
 		const __dshPurgeDrill = (() => {
 			var module = { exports: {} };

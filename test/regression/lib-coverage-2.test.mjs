@@ -19,6 +19,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "libcov2-"));
 after(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ } });
 
+/** @param {string} rel */
 const imp = async (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 const phase1 = await imp("lib/phase1-keep.js");
 const hostClean = await imp("lib/host-clean.js");

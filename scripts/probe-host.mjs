@@ -22,6 +22,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const argv = process.argv.slice(2);
+/** @param {string} n @returns {string} */
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : ""; };
 const asJson = argv.includes("--json");
 const asMd = argv.includes("--md");
@@ -35,9 +36,11 @@ if (!aiBase) {
 const core = await import(pathToFileURL(path.join(HERE, "lib", "core.js")).href);
 
 /** 从审计行里取目标文件路径（core.auditPatches 会给出每条的 path）。 */
-const auditRows = await core.auditPatches(aiBase).catch(() => []);
+/** @typedef {{id?: unknown, patch_id?: unknown, matchedPath?: unknown, files?: unknown}} AuditRow */
+const auditRows = /** @type {AuditRow[]} */ (await core.auditPatches(aiBase).catch(() => []));
 const byId = new Map((auditRows || []).map((r) => [String(r.patch_id ?? r.id), r]));
 
+/** @type {Record<string, string>} */
 const statusMap = await core.patchStatus(aiBase).catch(() => ({}));
 const rows = [];
 for (const p of core.ALL_PATCHES) {
@@ -68,7 +71,7 @@ for (const p of core.ALL_PATCHES) {
   });
 }
 
-const tally = rows.reduce((m, r) => (m[r.verdict] = (m[r.verdict] || 0) + 1, m), {});
+const tally = rows.reduce((m, r) => (m[r.verdict] = (m[r.verdict] || 0) + 1, m), /** @type {Record<string, number>} */ ({}));
 const fixable = rows.filter((r) => r.verdict === "mismatch");
 
 if (asJson) {

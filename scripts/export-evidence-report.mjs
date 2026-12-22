@@ -9,7 +9,8 @@ import { RedteamStore } from '../lib/redteam/store-core.js'
 import { renderEvidenceHtml } from '../lib/redteam/evidence-report.js'
 
 const argv = process.argv.slice(2)
-const arg = (name, fallback) => { const i = argv.indexOf('--' + name); return i < 0 ? fallback : argv[i + 1] }
+/** @param {string} name @param {string} [fallback] */
+const arg = (name, fallback = '') => { const i = argv.indexOf('--' + name); return i < 0 ? fallback : argv[i + 1] }
 const root = process.env.REDTEAM_HOME || join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'redteam')
 const store = new RedteamStore(root)
 const engagement = arg('engagement', store.activeEngagementId())
@@ -30,9 +31,11 @@ try {
     copyTreeSync(shotsSrc, shotsDst)
     copiedShots = readdirSync(shotsDst).length
   }
-  const score = store.scoreReport(engagement, { limit: Number(arg('limit', 2000)) })
-  const evidence = store.listEvidenceRecords(engagement, { include_content: true, limit: 1000 })
-  const audit = store.auditEvidence(engagement)
+  const engagementId = /** @type {string} */ (engagement)
+  const score = store.scoreReport(engagementId, { limit: Number(arg('limit', '2000')) })
+  /** @type {{id:number,kind:string,title:string,sha256:string,captured_at:string,bytes?:number,mime?:string,external_ref?:string,source_table?:string,source_id?:number,vuln_id?:number,asset_id?:number,scan_run_id?:number}[]} */
+  const evidence = /** @type {{id:number,kind:string,title:string,sha256:string,captured_at:string,bytes?:number,mime?:string,external_ref?:string,source_table?:string,source_id?:number,vuln_id?:number,asset_id?:number,scan_run_id?:number}[]} */ (/** @type {unknown} */ (store.listEvidenceRecords(engagementId, { include_content: true, limit: 1000 })))
+  const audit = store.auditEvidence(engagementId)
   const bundle = { generated_at: new Date().toISOString(), engagement, legacy_sync: sync, score_summary: score.summary, evidence_audit: audit, evidence }
   const json = JSON.stringify(bundle, null, 2)
   const markdown = [score.markdown || '# 成果报告', '\n## 证据账本摘要', '', `- 证据记录：${audit.totals.total}`, `- 唯一哈希：${audit.totals.unique_hashes}`, `- 关联异常：漏洞 ${audit.totals.dangling_vuln} / 资产 ${audit.totals.dangling_asset} / 扫描批次 ${audit.totals.dangling_scan}`, '', '## 证据清单', ...evidence.map((e) => `- #${e.id} [${e.kind}] ${e.title} · SHA-256 \`${e.sha256}\` · ${e.captured_at}`)].join('\n')
@@ -47,8 +50,8 @@ try {
   console.log(`✓ 已导出 Markdown、HTML（打印版式）、JSON 完整证据包和 SHA-256 清单：${out}`)
   if (argv.includes('--pdf')) {
     let browserApi
-    try { browserApi = await import('playwright') } catch {}
-    if (!browserApi) { try { browserApi = await import('puppeteer') } catch {} }
+    try { browserApi = await import(String('playwright')) } catch {}
+    if (!browserApi) { try { browserApi = await import(String('puppeteer')) } catch {} }
     if (!browserApi) console.error('未生成 PDF：当前环境未安装 playwright 或 puppeteer；可用浏览器打开 evidence-report.html 后选择“打印 / 另存为 PDF”。')
     else {
       const chromium = browserApi.chromium || browserApi.default

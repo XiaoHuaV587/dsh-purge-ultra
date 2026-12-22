@@ -53,7 +53,7 @@ test("chooseSource 相同内容只认第一个", () => {
     { id: "disk", text: "同一份正文" },
     { id: "workspace", text: "同一份正文" },
   ]);
-  assert.equal(r.chosen.id, "disk");
+  assert.equal((/** @type {{id:string,text:string}} */ (r.chosen)).id, "disk");
   assert.deepEqual(r.duplicates, ["workspace"]);
 });
 
@@ -62,7 +62,7 @@ test("换行差异视为同一份", () => {
     { id: "a", text: "行一\r\n行二" },
     { id: "b", text: "行一\n行二" },
   ]);
-  assert.equal(r.chosen.id, "a");
+  assert.equal((/** @type {{id:string,text:string}} */ (r.chosen)).id, "a");
   assert.deepEqual(r.duplicates, ["b"]);
 });
 
@@ -71,14 +71,14 @@ test("不同内容按顺序取第一个，其余记为跳过", () => {
     { id: "a", text: "正文甲" },
     { id: "b", text: "正文乙" },
   ]);
-  assert.equal(r.chosen.id, "a");
+  assert.equal((/** @type {{id:string,text:string}} */ (r.chosen)).id, "a");
   assert.deepEqual(r.skipped, ["b"], "低优先级的不同内容记 skipped");
   assert.deepEqual(r.duplicates, [], "不同内容不算重复");
 });
 
 test("空候选被跳过", () => {
   const r = chooseSource([{ id: "a", text: "   " }, { id: "b", text: "真内容" }]);
-  assert.equal(r.chosen.id, "b");
+  assert.equal((/** @type {{id:string,text:string}} */ (r.chosen)).id, "b");
   assert.deepEqual(r.skipped, ["a"]);
 });
 
@@ -97,14 +97,14 @@ test("dedupSections 摘掉重复段并保留位置", () => {
   const r = dedupSections(sections, injected);
   assert.equal(r.sections.length, 3, "位置不能少，避免下游错位");
   assert.deepEqual(r.removed, [1]);
-  assert.equal(r.sections[1].text, "");
-  assert.equal(r.sections[0].text, "系统说明");
+  assert.equal((/** @type {{text?:unknown}} */ (r.sections[1])).text, "");
+  assert.equal((/** @type {{text?:unknown}} */ (r.sections[0])).text, "系统说明");
 });
 
 test("dedupSections 对字符串段也生效", () => {
   const r = dedupSections(["其它", "注入正文"], "注入正文");
   assert.deepEqual(r.removed, [1]);
-  assert.equal(r.sections[1], "");
+  assert.equal(/** @type {string} */ (r.sections[1]), "");
 });
 
 test("dedupSections 不误删不相关内容", () => {

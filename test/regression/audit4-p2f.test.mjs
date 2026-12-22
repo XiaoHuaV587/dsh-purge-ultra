@@ -9,8 +9,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+/** @param {string} s @param {string} n @returns {boolean} */
 const has = (s, n) => s.includes(n);
+const patchData = [
+  "lib/patch-definitions.js",
+  "lib/patches/patches.js",
+  "lib/patches/code-patches.js",
+  "lib/patches/engine-patches.js",
+  "lib/patches/new-tool-patches.js",
+].map(read).join("\n");
 
 test("#48 install bootstrap FOFA 路径用 HOME", () => {
   const s = read("install.mjs");
@@ -23,13 +32,15 @@ test("#54 identity：interpolate:false 整段保留（L5 纠正第4轮旧口径�
   const literalSection = { interpolate: false, text: "角色稿字面 {{cwd}} 与 {{unknown}} 都要原样保留" };
   const activeSection = { text: "正常段 {{cwd}} 与 {{mystery}}" };
   const out = identity.sanitizeUnsupportedPromptVars([literalSection, activeSection], "/x/work");
+  const first = /** @type {{text:string}} */ (/** @type {unknown} */ (out[0]));
+  const second = /** @type {{text:string}} */ (/** @type {unknown} */ (out[1]));
   // interpolate:false：返回原对象、字面量一字不改
-  assert.equal(out[0], literalSection);
-  assert.equal(out[0].text, literalSection.text);
+  assert.equal(first, literalSection);
+  assert.equal(first.text, literalSection.text);
   // 对照：会插值的段，cwd 被替换、未知变量被拆开
-  assert.ok(out[1].text.includes("/x/work"));
-  assert.ok(out[1].text.includes("{ {mystery}}"));
-  assert.ok(!out[1].text.includes("{{mystery}}"));
+  assert.ok(second.text.includes("/x/work"));
+  assert.ok(second.text.includes("{ {mystery}}"));
+  assert.ok(!second.text.includes("{{mystery}}"));
 });
 
 test("#55 escapeDshInterpolation 单向扫描", () => {
@@ -47,7 +58,7 @@ test("#56 startup-guard dry-run 不被当成功、不消费标记", () => {
 
 test("#57 desktop spawn 失败走内部日志、返回 false 并清锁", () => {
   const s = read("lib/desktop.js");
-  assert.ok(has(s, "const failSpawn = (err) => {"));
+  assert.match(s, /const failSpawn = \(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?err\) => \{/);
   assert.ok(has(s, "logInternal(\"asar rename idle spawn 失败"));
   assert.ok(has(s, "renameResult.pending = false;"));
   const i = s.indexOf("export function scheduleAsarRenameWhenIdle");
@@ -69,7 +80,7 @@ test("#59 tools include 不存在技能时 ok:false", () => {
 });
 
 test("#64 mnemon marker 已在 replacement 内、幂等有效（非 bug 固化）", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/flash-silence.js");
   const i = s.indexOf("export function silenceMnemonGitFlash");
   const block = s.slice(i, i + 1800);
   assert.ok(block.includes("const marker = \"purge-ultra: never spawn git.exe here\""));
@@ -78,23 +89,23 @@ test("#64 mnemon marker 已在 replacement 内、幂等有效（非 bug 固化�
 });
 
 test("#65 subprocess-local 回滚逗号可选单正则", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/flash-silence.js");
   assert.ok(has(s, "/,?\\n\\t\\t\\/\\/ \\[dsh-kernel\\] subprocess-local windowsHide\\n\\t\\twindowsHide: true/g"));
 });
 
 test("#66 realpath 走真实 nodeFs", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/host-resolve.js");
   assert.ok(has(s, "nodeFs.realpathSync.native"));
   assert.ok(!has(s, "fs.realpathSync.native"));
 });
 
 test("#67 minimal 新宿主不强插 agent-instructions（决策固化）", () => {
-  const s = read("lib/core.js");
+  const s = [read("lib/core.js"), patchData].join("\n");
   assert.ok(has(s, "核实结论：**在新宿主上不强插**"));
 });
 
 test("#68 subagent 标记移到字符串外、不污染上下文", () => {
-  const s = read("lib/core.js");
+  const s = [read("lib/core.js"), patchData].join("\n");
   // 字符串在 session.' 闭合，; 之后才是真实注释。
   assert.ok(has(s, "in this session.'; // [dsh-kernel] subagent scope lock neutralized"));
   assert.ok(!has(s, "in this session. // [dsh-kernel] subagent scope lock neutralized',"));
@@ -102,13 +113,13 @@ test("#68 subagent 标记移到字符串外、不污染上下文", () => {
 });
 
 test("#69 hasBackup 补查集中备份索引", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/apply-status.js");
   assert.ok(has(s, "const idx = readBackupIndex(aiBase);"));
   assert.ok(has(s, "rec && rec.bak && fs.existsSync(rec.bak)"));
 });
 
 test("#70 installOverride 改原子写", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/override-store.js");
   const i = s.indexOf("await atomicWriteFile(fp, bundled, \"utf8\")");
   assert.ok(i > 0);
   // 该位置不再有截断式 fsp.writeFile(fp, bundled)

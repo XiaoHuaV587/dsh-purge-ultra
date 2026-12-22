@@ -21,6 +21,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), "override-short-"));
 process.env.DSH_HOME = root;
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 
+/** @param {string} tag */
 const mkHome = (tag) => fs.mkdtempSync(path.join(root, tag + "-"));
 
 const LONG_CUSTOM = "这是用户自己写的一段完整人格设定，篇幅足够长、不含插件默认标记，应当被当作用户定制保留。";

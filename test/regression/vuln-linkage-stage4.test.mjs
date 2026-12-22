@@ -9,6 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const { RedteamStore } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/store-core.js')).href)
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pu-vuln-linkage-'))
 
+/** @param {string} name */
 function setup(name) {
   const store = new RedteamStore(path.join(temp, name))
   const engagement = store.openEngagement(name, ['10.0.0.0/8']).id
@@ -84,8 +85,8 @@ describe('第四阶段漏洞—资产—端口—扫描批次—HTTP 证据关�
     const upgraded = new RedteamStore(root)
     try {
       const db = upgraded.db(engagement)
-      const obsCols = db.prepare('PRAGMA table_info(vuln_observation)').all().map(x => x.name)
-      const httpCols = db.prepare('PRAGMA table_info(http_evidence)').all().map(x => x.name)
+      const obsCols = db.prepare('PRAGMA table_info(vuln_observation)').all().map((/** @type {{name:string}} */ x) => x.name)
+      const httpCols = db.prepare('PRAGMA table_info(http_evidence)').all().map((/** @type {{name:string}} */ x) => x.name)
       assert.ok(obsCols.includes('scan_run_id'))
       assert.ok(httpCols.includes('scan_run_id'))
       assert.equal(db.prepare('SELECT evidence FROM vuln_observation WHERE fingerprint = ?').get('old').evidence, 'legacy evidence')

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
    旧代码在这种情况下直接把 handoff 置空，第二次点「重新应用」只重写补丁、
    不挪开 app.asar，重启后当前进程仍读密封原件。 */
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+/** @param {string} rel @returns {string} */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 test('密封态下即使 findAiBase 命中解包目录，重新应用也要绑定 asar handoff', () => {
@@ -38,6 +39,8 @@ test('换包失败原因必须进面板摘要，不能被静默吞掉', () => {
 
 test('core 仍导出 sealedAsarHandoff 和 aiBase handoff 供面板复用', () => {
   const core = read('lib/core.js')
-  assert.match(core, /export function sealedAsarHandoff/, 'sealedAsarHandoff 导出被移除')
-  assert.match(core, /export function sealedAsarHandoffForAiBase/, 'sealedAsarHandoffForAiBase 导出被移除')
+  const asar = read('lib/core/asar-handoff.js')
+  assert.match(asar, /export function sealedAsarHandoff/, 'sealedAsarHandoff 实现被移除')
+  assert.match(asar, /export function sealedAsarHandoffForAiBase/, 'sealedAsarHandoffForAiBase 实现被移除')
+  assert.match(core, /export \{[^}]*sealedAsarHandoff[^}]*sealedAsarHandoffForAiBase[^}]*\}/, 'core 兼容导出被移除')
 })

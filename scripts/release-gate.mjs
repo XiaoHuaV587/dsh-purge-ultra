@@ -30,7 +30,10 @@ const argv = process.argv.slice(2);
 const asJson = argv.includes("--json");
 const update = argv.includes("--update");
 
+/** @typedef {{version:string,tools:string[],commands:string[],sections:number,probeCounts:Record<string,number>,probeTotal:number}} Surface */
+
 /** 从桩启动里取当前能力面。桩起不来也算降级 —— 插件在这类宿主上根本装不上。 */
+/** @returns {Surface} */
 function currentSurface() {
   const out = execFileSync(process.execPath, [path.join(ROOT, "scripts", "boot-stub.mjs"), "--json"], {
     encoding: "utf8",
@@ -41,6 +44,7 @@ function currentSurface() {
     throw new Error(`桩启动失败（${r.stage}）：${r.error}`);
   }
   const probes = fs.existsSync(PROBES) ? JSON.parse(fs.readFileSync(PROBES, "utf8")) : null;
+  /** @type {Record<string,number>} */
   const counts = {};
   for (const c of probes?.cases || []) counts[c.corpus] = (counts[c.corpus] || 0) + 1;
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
@@ -54,10 +58,11 @@ function currentSurface() {
   };
 }
 
+/** @param {Surface} before @param {Surface} after @returns {{lost:string[],gained:string[]}} */
 function diff(before, after) {
   const lost = [];
   const gained = [];
-  for (const key of ["tools", "commands"]) {
+  for (const key of /** @type {Array<"tools"|"commands">} */ (["tools", "commands"])) {
     const b = new Set(before[key] || []);
     const a = new Set(after[key] || []);
     for (const x of b) if (!a.has(x)) lost.push(`${key}:${x}`);
@@ -82,11 +87,12 @@ function diff(before, after) {
   return { lost, gained };
 }
 
+/** @type {Surface} */
 let current;
 try {
   current = currentSurface();
 } catch (e) {
-  console.error("✗ 闸门不通过：" + e.message);
+  console.error("✗ 闸门不通过：" + /** @type {{message?:unknown}} */ (e).message);
   process.exit(1);
 }
 
@@ -102,6 +108,7 @@ if (!fs.existsSync(BASELINE)) {
   process.exit(1);
 }
 
+/** @type {Surface} */
 const before = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
 const { lost, gained } = diff(before, current);
 
@@ -140,7 +147,7 @@ try {
   if (!sendpathOk) console.error("[ERROR] 发信路径验证未通过：\n" + out);
   else console.log("  ✓ 发信路径验证通过");
 } catch (e) {
-  console.error("[ERROR] 发信路径验证失败：" + (e && e.message || e));
+  console.error("[ERROR] 发信路径验证失败：" + (e && /** @type {{message?:unknown}} */ (e).message || e));
 }
 
 if (!sendpathOk) process.exit(1);

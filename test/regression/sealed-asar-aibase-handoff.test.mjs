@@ -99,7 +99,7 @@ test('重启换包路径也复用 aiBase sealed handoff，不只看当前进程�
   assert.equal(handoff.exe, host.exe)
   assert.equal(handoff.asar, host.asar)
 
-  const source = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8')
+  const source = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'sealed-desktop.js'), 'utf8')
   const restartSeg = source.slice(
     source.indexOf('export function restartSealedDesktopIfNeeded'),
     source.indexOf('/** 自定义安装目录写入')

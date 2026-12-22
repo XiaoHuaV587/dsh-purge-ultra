@@ -28,7 +28,9 @@ import { isInstallExcluded } from "../lib/install-exclude.js";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const argv = process.argv.slice(2);
+/** @param {string} f */
 const has = (f) => argv.includes(f);
+/** @param {string} n @param {string} [d] */
 const opt = (n, d = "") => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 
 const SKIP_UI = has("--skip-ui");
@@ -36,15 +38,18 @@ const KEEP_OLD = has("--keep-old");
 const OUT_DIR = opt("--out", path.join(os.homedir(), "Desktop"));
 const PORT = Number(opt("--port", "9222"));
 
+/** @param {string} [s] */
 const say = (s = "") => process.stdout.write(s + "\n");
+/** @param {string} t */
 const hr = (t) => say(`\n${"═".repeat(62)}\n${t}\n${"═".repeat(62)}`);
 
+/** @param {string} file @param {string[]} [args] @param {{timeout?: number}} [opts] */
 const runNode = (file, args = [], opts = {}) => {
   try {
     const out = execFileSync(process.execPath, [file, ...args], { encoding: "utf8", timeout: opts.timeout || 300000, cwd: ROOT });
     return { ok: true, out };
   } catch (e) {
-    return { ok: false, out: String(e.stdout || "") + String(e.stderr || "") };
+    return { ok: false, out: String((/** @type {{stdout?: unknown}} */ (e)).stdout || "") + String((/** @type {{stderr?: unknown}} */ (e)).stderr || "") };
   }
 };
 
@@ -87,7 +92,9 @@ say(`源目录: ${ROOT}`);
 /* MANIFEST 住在仓库里、第一轮也会校验它；改了代码/文档却忘了重建，闸门会拦下来。
    与其让人手工补，不如每次发布前自动重建一次（内容仍是确定性哈希，不掩盖任何东西）。 */
 {
+  /** @type {Array<{r: string, fp: string}>} */
   const rels = [];
+  /** @param {string} dir @param {string} [rel] */
   const rec = (dir, rel = "") => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const fp = path.join(dir, e.name);
@@ -102,6 +109,7 @@ say(`源目录: ${ROOT}`);
   /* 与 rebuild-manifest / pack-release / 打包阶段同一口径：先按 UTF-16 码元排序，
      否则 readdir 顺序会随平台变，仓库里的 MANIFEST 每次发布都被无意义改写。 */
   rels.sort((a, b) => (a.r < b.r ? -1 : a.r > b.r ? 1 : 0));
+  /** @type {Record<string, string>} */
   const files = {};
   for (const { r, fp } of rels) files[r] = crypto.createHash("sha256").update(fs.readFileSync(fp)).digest("hex");
   fs.writeFileSync(path.join(ROOT, "MANIFEST.json"), JSON.stringify({ name: pkg.name, version, files }, null, 2) + "\n", "utf8");
@@ -127,12 +135,14 @@ const stageRoot = fs.mkdtempSync(path.join(os.tmpdir(), "purge-ultra-rel-"));
 const stage = path.join(stageRoot, "dsh-purge-ultra");
 fs.mkdirSync(stage, { recursive: true });
 // 任一失败出口都先清掉暂存目录，避免 /tmp 残留一堆 purge-ultra-rel-*。
+/** @param {number} code @returns {never} */
 function exitWithStage(code) {
   try { fs.rmSync(stageRoot, { recursive: true, force: true }); } catch { /* 尽力清 */ }
   process.exit(code);
 }
 
 let copied = 0;
+/** @param {string} dir @param {string} [rel] */
 const walkCopy = (dir, rel = "") => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const src = path.join(dir, e.name);
@@ -148,8 +158,11 @@ walkCopy(ROOT);
 say(`暂存 ${copied} 个文件 → ${stage}`);
 
 /* MANIFEST */
+/** @type {{name: string, version: string, files: Record<string, string>}} */
 const manifest = { name: pkg.name, version, files: {} };
+/** @type {Array<{r: string, fp: string}>} */
 const relPaths = [];
+/** @param {string} dir @param {string} [rel] */
 const collectFiles = (dir, rel = "") => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const fp = path.join(dir, e.name);
@@ -177,11 +190,11 @@ for (const [rel, want] of Object.entries(manifest.files)) {
 say(bad2 === 0 ? "  ✓ 清单与实际一致" : `  ✗ ${bad2} 处不符`);
 
 /* 卫生扫描 */
-const HYGIENE = [
+const HYGIENE = /** @type {Array<[RegExp, string]>} */ ([
   [/\.(bak|tmp|log)$/i, "临时/备份文件"],
   [/(^|\/)(drill-grant\.json|backup-index\.json|applied\.json|\.env)$/i, "运行时状态/凭据"],
   [/\.(pfx|pem|key)$|(^|\/)id_rsa/i, "私钥/证书"],
-];
+]);
 const textFiles = actual.filter((f) => /\.(js|mjs|json|md|yml|yaml|ps1|sh|txt)$/i.test(f));
 let hygieneBad = 0;
 for (const rel of actual) {
@@ -263,7 +276,7 @@ const zipPs = [
 try {
   execFileSync("powershell", ["-NoProfile", "-Command", zipPs], { stdio: "pipe", timeout: 300000 });
 } catch (e) {
-  say("打包失败: " + String(e.stderr || e.message));
+  say("打包失败: " + String((/** @type {{stderr?: unknown, message?: unknown}} */ (e)).stderr || (/** @type {{message?: unknown}} */ (e)).message));
   exitWithStage(1);
 }
 
@@ -278,7 +291,7 @@ try {
   verify = execFileSync("powershell", ["-NoProfile", "-Command", verifyPs],
     { encoding: "utf8", timeout: 120000 }).trim();
 } catch (e) {
-  say("✗ 打包后校验失败: " + String(e.stderr || e.message));
+  say("✗ 打包后校验失败: " + String((/** @type {{stderr?: unknown, message?: unknown}} */ (e)).stderr || (/** @type {{message?: unknown}} */ (e)).message));
   exitWithStage(1);
 }
 const [entries, rootName, backslash, binPerm] = verify.split("|");

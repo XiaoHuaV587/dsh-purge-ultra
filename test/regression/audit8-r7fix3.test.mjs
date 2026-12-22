@@ -11,12 +11,19 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} tag */
 const tmpDir = (tag) => fs.mkdtempSync(path.join(os.tmpdir(), "dsh8-" + tag + "-"));
 
+/** @typedef {{name:string,data:string|Buffer}} ZipEntry */
+/** @param {ZipEntry[]} entries @returns {Buffer} */
 function makeStoredZip(entries) {
+  /** @param {number} n @returns {Buffer} */
   const u16 = (n) => Buffer.from([n & 0xff, (n >>> 8) & 0xff]);
+  /** @param {number} n @returns {Buffer} */
   const u32 = (n) => Buffer.from([n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]);
+  /** @type {Buffer[]} */
   const locals = [];
+  /** @type {Buffer[]} */
   const centrals = [];
   let offset = 0;
   for (const e of entries) {
@@ -44,6 +51,7 @@ function makeStoredZip(entries) {
 
 /* 探测当前文件系统是否大小写敏感：Windows/macOS 常见配置是不敏感，
    不能在不敏感的盘上硬造两个仅大小写不同的目录（会 EEXIST）。 */
+/** @param {string} dir @returns {boolean} */
 function fsIsCaseSensitive(dir) {
   const probe = fs.mkdtempSync(path.join(dir, "case-"));
   try {
@@ -102,7 +110,7 @@ test("更新闸门错误带 GATE_ 错误码（不靠中文文案）", async () =
     fs.writeFileSync(zipPath, makeStoredZip([
       { name: "dsh-purge-ultra/package.json", data: JSON.stringify({ name: "dsh-purge-ultra", version: "1.0.0" }) },
     ]));
-    await assert.rejects(() => update.updateFromArchive(zipPath, { dests: [dest] }), (e) => e && e.code === "GATE_DOWNGRADE");
+    await assert.rejects(() => update.updateFromArchive(zipPath, { dests: [dest] }), (e) => e && /** @type {{code?:string}} */ (e).code === "GATE_DOWNGRADE");
   } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
 
@@ -110,7 +118,7 @@ test("覆盖开始前的失败带 UPDATE_NOT_STARTED（CLI 才能说「目录没
   const update = await import(pathToFileURL(path.join(ROOT, "lib/update.js")).href);
   await assert.rejects(
     () => update.updateFromArchive(path.join(os.tmpdir(), "definitely-missing-" + Date.now() + ".zip"), { dests: [] }),
-    (e) => e && e.code === "UPDATE_NOT_STARTED",
+    (e) => e && /** @type {{code?:string}} */ (e).code === "UPDATE_NOT_STARTED",
   );
 });
 
@@ -166,7 +174,7 @@ test("暂存/校验阶段失败不算已覆盖（UPDATE_NOT_STARTED）", async (
     ]));
     await assert.rejects(
       () => updateFromArchive(zipPath, { dests: [dest] }),
-      (e) => e && e.code === "UPDATE_NOT_STARTED",
+      (e) => e && /** @type {{code?:string}} */ (e).code === "UPDATE_NOT_STARTED",
     );
   } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
@@ -174,7 +182,7 @@ test("暂存/校验阶段失败不算已覆盖（UPDATE_NOT_STARTED）", async (
 test("报文 Host 头不带 userinfo；映射地址按 IPv4 /24 归段", async () => {
   const replay = await import(pathToFileURL(path.join(ROOT, "lib/redteam/report-replay.js")).href);
   const ipu = await import(pathToFileURL(path.join(ROOT, "lib/redteam/ip-utils.js")).href);
-  const raw = replay.buildHttpRequest({ url: "https://user:pass@host:444/x", data: "a" });
+  const raw = /** @type {string} */ (replay.buildHttpRequest({ url: "https://user:pass@host:444/x", data: "a" }));
   const host = raw.split("\r\n").find((l) => l.startsWith("Host: "));
   assert.equal(host, "Host: host:444");
   assert.equal(ipu.cidrOf("::ffff:192.168.1.1"), "192.168.1.0/24");
@@ -206,7 +214,7 @@ test("路径围栏大小写敏感；评分键不吃 NaN 资产；报文不吃 CR
     }
   } finally { fs.rmSync(base, { recursive: true, force: true }); }
   assert.equal(sr.scoreServiceKey({ asset_id: "web01", port: 8080 }), null);
-  const raw = rr.buildHttpRequest({ url: "http://victim/", headers: ["X-A: 1\r\nX-Evil: 1"] });
+  const raw = /** @type {string} */ (rr.buildHttpRequest({ url: "http://victim/", headers: ["X-A: 1\r\nX-Evil: 1"] }));
   assert.equal(raw.split("\r\n").some((l) => l.trim().startsWith("X-Evil:")), false);
   const t = rr.parseTarget("10.0.0.5:8080/admin/login.php?u=1");
   assert.equal(t.path + (t.search || ""), "/admin/login.php?u=1");

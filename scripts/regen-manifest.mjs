@@ -20,7 +20,9 @@ const MANIFEST = path.join(ROOT, "MANIFEST.json");
 /** 不进清单的路径：构建产物、本地改动、清单自身。 */
 const EXCLUDE = [/^node_modules\//, /^\.git\//, /^dist\//, /^out\//, /\.dshpurge\.bak$/, /\.pre-[a-z]+$/, /^package-lock\.json$/, /^UPGRADE-REPORT-1\.4\.0-alpha\.\d+\.md$/, /(?:^|\/)(?:serial-output|test-output|coverage-baseline|coverage-target)\.log$/];
 
+/** @type {{name:string, version:string, files:Record<string, string>}} */
 const current = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
+/** @type {Record<string, string>} */
 const files = {};
 for (const rel of walkFiles(ROOT)) {
   if (EXCLUDE.some((re) => re.test(rel))) continue;

@@ -17,14 +17,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const guard = await import(pathToFileURL(path.join(ROOT, "lib", "http-guard.js")).href);
 
 const fakeRes = () => {
+  /** @type {{code:number,headers:Record<string,string>|null,body:string}} */
   const state = { code: 0, headers: null, body: "" };
   return {
     state,
-    writeHead(code, headers) {
+    writeHead(/** @type {number} */ code, /** @type {Record<string,string>|undefined} */ headers) {
       state.code = code;
       state.headers = headers || {};
     },
-    end(chunk) {
+    end(/** @type {unknown} */ chunk) {
       if (chunk) state.body += String(chunk);
     },
   };

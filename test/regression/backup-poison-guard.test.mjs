@@ -13,6 +13,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), "bak-poison-"));
 process.env.DSH_HOME = root;
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 
+/** @param {string} tag @param {string} content */
 const mkAi = (tag, content) => {
 	const base = fs.mkdtempSync(path.join(root, tag + "-"));
 	const dir = path.join(base, "@deepseek-ai", "dsh-agent-instructions", "lib");
@@ -32,7 +33,7 @@ describe("污染备份的回滚闸门", () => {
 		const err = rv.errors.find(([p]) => p === f);
 		assert.ok(err, "应记录 error，实际 errors=" + JSON.stringify(rv.errors));
 		assert.match(String(err[1]), /备份已被补丁内容覆盖/);
-		assert.ok(rv.reverted.indexOf(f) === -1, "不能计入 reverted");
+		assert.ok((/** @type {string[]} */ (rv.reverted)).indexOf(f) === -1, "不能计入 reverted");
 		assert.equal(fs.readFileSync(f, "utf8"), patched, "目标文件必须原样不动");
 		assert.ok(fs.existsSync(f + ".dshpurge.bak"), "污染备份不能被删（那是唯一痕迹）");
 	});

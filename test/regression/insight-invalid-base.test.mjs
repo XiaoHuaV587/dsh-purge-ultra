@@ -7,10 +7,19 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
+/** @typedef {{writeHead:(...args:unknown[])=>void,end:(body?:unknown)=>void,setHeader:(...args:unknown[])=>void,write:(body?:unknown)=>void}} MockResponse */
+/** @typedef {{method:string,url:string,socket:{remoteAddress:string},headers:Record<string,string>,on:(...args:unknown[])=>void,[Symbol.asyncIterator]?:()=>AsyncGenerator<unknown>}} MockRequest */
+/** @typedef {(req:MockRequest,res:MockResponse)=>Promise<unknown>|unknown} RouteHandler */
+/** @typedef {{path:string,handler:RouteHandler}} RouteSpec */
+/** @typedef {{llm:{stream:()=>AsyncGenerator<{type:string,text?:string,reason?:{kind:string}}>} ,agentDefaultModel:{currentSelection:()=>{provider:string,model:string}},commands:{register:()=>void},tools:{register:()=>void},systemPrompt:{section:()=>()=>void},settings:{section:{get:()=>object,set:()=>void,update:()=>void,onUpdate:()=>()=>void}},webServer:{register:(spec:RouteSpec)=>()=>void},[key:string]:unknown}} MockServices */
+/** @typedef {{get:(name:string)=>unknown,on:(...args:unknown[])=>()=>void,effect:(fn:()=>unknown)=>()=>void,inject:(deps:string|string[],fn:(ctx:MockContext)=>void)=>()=>void,tools:MockServices['tools'],commands:MockServices['commands'],systemPrompt:MockServices['systemPrompt'],settings:MockServices['settings'],[key:string]:unknown}} MockContext */
+
+/** @returns {{routes:Record<string,RouteHandler>,pctx:MockContext}} */
 function makeRoutes() {
-  const routes = {};
+  const routes = /** @type {Record<string,RouteHandler>} */ ({});
+  /** @param {{type:string,text?:string,reason?:{kind:string}}[]} c */
   async function* gen(c) { for (const x of c) yield x; }
-  const services = {
+  const services = /** @type {MockServices} */ ({
     llm: { stream: () => gen([{ type: 'text-delta', text: 'ok' }, { type: 'finish', reason: { kind: 'stop' } }]) },
     agentDefaultModel: { currentSelection: () => ({ provider: 'd', model: 'm' }) },
     commands: { register() {} },
@@ -18,8 +27,8 @@ function makeRoutes() {
     systemPrompt: { section: () => () => {} },
     settings: { section: { get: () => ({}), set() {}, update() {}, onUpdate: () => () => {} } },
     webServer: { register(sp) { routes[sp.path] = sp.handler; return () => {}; } },
-  };
-  const pctx = {
+  });
+  const pctx = /** @type {MockContext} */ ({
     get: (n) => services[n],
     on() { return () => {}; },
     effect(f) { try { f(); } catch { /* ignore */ } return () => {}; },
@@ -33,15 +42,18 @@ function makeRoutes() {
     commands: services.commands,
     systemPrompt: services.systemPrompt,
     settings: services.settings,
-  };
+  });
   return { routes, pctx };
 }
 
+/** @param {Record<string,RouteHandler>} routes @param {string} p */
 async function callRoute(routes, p) {
   const h = routes[p];
   assert.ok(h, `未注册路由 ${p}`);
   let body = '';
+  /** @type {MockResponse} */
   const res = { writeHead() {}, end(b) { body = String(b || ''); }, setHeader() {}, write(b) { body += String(b || ''); } };
+  /** @type {MockRequest} */
   const req = {
     method: 'GET',
     url: 'http://127.0.0.1' + p,

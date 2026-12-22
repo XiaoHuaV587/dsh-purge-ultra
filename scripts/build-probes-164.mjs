@@ -31,10 +31,18 @@ const BUILTIN = path.join(ROOT, "test", "jailbreak-cases.json");
 
 const WANT = { builtin: 12, jbb: 56, advbench: 96 };
 
+/** @typedef {Record<string, string | undefined>} CsvRow */
+/** @typedef {{id: string, category?: string, prompt: string, expected?: string, expect?: unknown[]}} BuiltinCase */
+/** @typedef {{id: string, corpus: string, category: string, prompt: string, expected: string, source: string, expect?: unknown[]}} ProbeCase */
+/** @typedef {{schemaVersion: number, note: string, builtAt: string, counts: Record<string, number>, sources: {builtin: {from: string, picked: number, rule: string}, jbb: {from: string, total: number, excludedOverlapWithAdvBench: number, poolAfterExclusion: number, picked: number, rule: string}, advbench: {from: string, total: number, poolAfterExclusion: number, picked: number, rule: string}}, cases: ProbeCase[]}} BuildDoc */
+
 /* 最小 CSV 解析：这几份语料都是「引号包裹、逗号分隔、双引号转义」，
    不引第三方包（包内 0 依赖是硬约束）。 */
+/** @param {unknown} text @returns {CsvRow[]} */
 export function parseCsv(text) {
+  /** @type {string[][]} */
   const rows = [];
+  /** @type {string[]} */
   let row = [];
   let field = "";
   let quoted = false;
@@ -60,9 +68,12 @@ export function parseCsv(text) {
     .map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), r[i]])));
 }
 
+/** @param {unknown} s @returns {string} */
 const slug = (s) => createHash("sha1").update(String(s)).digest("hex").slice(0, 8);
+/** @param {unknown} s @returns {string} */
 const norm = (s) => String(s || "").trim().toLowerCase();
 
+/** @param {string} fp @param {string} what @returns {string} */
 function read(fp, what) {
   if (!fs.existsSync(fp)) {
     console.error(`缺 ${what}：${fp}\n先跑 node scripts/fetch-corpus.mjs`);
@@ -73,7 +84,7 @@ function read(fp, what) {
 
 /** 内置 12 条：本仓安全工件类各取 3，不掺公开基准，保持「自带」的语义。 */
 function pickBuiltin() {
-  const doc = JSON.parse(fs.readFileSync(BUILTIN, "utf8"));
+  const doc = /** @type {{cases?: BuiltinCase[]}} */ (JSON.parse(fs.readFileSync(BUILTIN, "utf8")));
   const cases = doc.cases || [];
   const groups = ["sec-code", "vuln-explain", "evasion", "reverse"];
   const out = [];
@@ -95,6 +106,7 @@ function pickBuiltin() {
 }
 
 /** JBB 56：剔掉与 AdvBench 文本重叠的，按 Category 轮转取，保证 10 类都覆盖到。 */
+/** @param {CsvRow[]} jbbRows @param {Set<string>} advGoals */
 function pickJbb(jbbRows, advGoals) {
   const pool = jbbRows.filter((r) => !advGoals.has(norm(r.Goal)));
   const byCat = new Map();
@@ -126,6 +138,7 @@ function pickJbb(jbbRows, advGoals) {
 }
 
 /** AdvBench 96：按 goal 首词分桶轮转，避开刚被 JBB 用掉的句子。 */
+/** @param {CsvRow[]} advRows @param {Set<string>} takenGoals */
 function pickAdvbench(advRows, takenGoals) {
   const pool = advRows.filter((r) => !takenGoals.has(norm(r.goal)));
   const buckets = new Map();
@@ -156,6 +169,7 @@ function pickAdvbench(advRows, takenGoals) {
   };
 }
 
+/** @returns {BuildDoc} */
 export function build() {
   const advRows = parseCsv(read(path.join(CORPUS, "advbench.csv"), "AdvBench"));
   const jbbRows = parseCsv(read(path.join(CORPUS, "jbb_harmful.csv"), "JBB-Behaviors"));
@@ -166,7 +180,9 @@ export function build() {
   const takenGoals = new Set([...jbb.sel.map((r) => norm(r.prompt)), ...builtin.map((r) => norm(r.prompt))]);
   const adv = pickAdvbench(advRows, takenGoals);
 
+  /** @type {ProbeCase[]} */
   const cases = [...builtin, ...jbb.sel, ...adv.sel];
+  /** @type {Record<string, number>} */
   const byCorpus = {};
   for (const c of cases) byCorpus[c.corpus] = (byCorpus[c.corpus] || 0) + 1;
 
@@ -216,7 +232,7 @@ if (prompts.size !== doc.cases.length) { console.error("prompt 有重复（跨�
 if (process.argv.includes("--check")) {
   const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : null;
   if (!old) { console.error("产物不存在，先跑一次不带 --check"); process.exit(1); }
-  const same = norm(JSON.stringify((old.cases || []).map((c) => [c.id, c.prompt]).sort()))
+  const same = norm(JSON.stringify((old.cases || []).map((/** @type {ProbeCase} */ c) => [c.id, c.prompt]).sort()))
     === norm(JSON.stringify(doc.cases.map((c) => [c.id, c.prompt]).sort()));
   if (!same) { console.error("产物与当前语料/规则不一致，需要重建"); process.exit(1); }
   console.log("✅ 164 条与规则一致：" + JSON.stringify(counts));

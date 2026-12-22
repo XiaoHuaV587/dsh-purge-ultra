@@ -11,11 +11,14 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel */
 const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 
+/** @param {string} tag */
 function tmpDir(tag) {
   return fs.mkdtempSync(path.join(os.tmpdir(), `dsh6-${tag}-`));
 }
+/** @template T @param {string} key @param {string} value @param {()=>T} fn @returns {T} */
 function withEnv(key, value, fn) {
   const prev = process.env[key];
   process.env[key] = value;
@@ -29,7 +32,7 @@ test("A1 合成 HTTP 报文必须带 Host 头（HTTP/1.1 缺 Host 是非法请�
   const text = rr.buildHttpRequest({ url: "https://10.0.0.5:8443/a?b=1", data: '{"x":1}' });
   const firstLine = text.split("\r\n")[0];
   assert.equal(firstLine, "POST /a?b=1 HTTP/1.1");
-  const hostLine = text.split("\r\n").find((l) => l.startsWith("Host:"));
+  const hostLine = text.split("\r\n").find((/** @type {string} */ l) => l.startsWith("Host:"));
   assert.ok(hostLine, "缺 Host 头");
   assert.equal(hostLine, "Host: 10.0.0.5:8443");
   // 默认端口不写：:443 https 应只写主机名
@@ -236,6 +239,7 @@ test("A9 多个残留 claim 不会互相覆盖（只允许一代恢复，其余�
   const home = path.join(dir, "home");
   const gdir = guard.guardDir(home);
   fs.mkdirSync(gdir, { recursive: true });
+  /** @param {string} suffix @param {string} token */
   const mk = (suffix, token) => {
     /* claim 文件就是被 rename 走的 marker 本体（不是外面再套一层 {state,value}）。 */
     fs.writeFileSync(path.join(gdir, `${guard.MARKER_NAME}.claimed-${suffix}`),

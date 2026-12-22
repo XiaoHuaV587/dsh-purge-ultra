@@ -14,12 +14,13 @@ after(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { 
 
 const { RedteamStore } = await import(pathToFileURL(path.join(ROOT, "lib", "redteam", "store-core.js")).href);
 
+/** @param {string} dir */
 function seed(dir) {
   const st = new RedteamStore(dir);
   const id = st.openEngagement("截断口径", ["10.0.0.0/8"]).id;
   const points = st.listScorePoints(id).items;
   /* 选一个不按服务去重的点，5 条真实命中才能各自计分 */
-  const real = points.find((p) => p.dedup_scope === "none" && p.enabled) || points[0];
+  const real = points.find((/** @type {{dedup_scope:string,enabled:boolean,code:string}} */ p) => p.dedup_scope === "none" && p.enabled) || points[0];
   const self = st.saveScorePoint(id, { name: "自建点", points: 25 });
   for (let k = 0; k < 5; k++) {
     st.addScoreHit(id, { point_id: self.id, evidence: "自建 " + k, target: "10.0.0." + (10 + k), self_created: true });
@@ -59,7 +60,7 @@ describe("scoreReport 截断与实际丢弃一致", () => {
     assert.equal(ch3.summary.includedHits, 3);
     assert.equal(ch3.truncated, true);
     /* 自建命中仍留在链路上（marked self_created），只是不占名额 */
-    assert.ok(ch3.items.some((x) => x.self_created === true));
+    assert.ok(ch3.items.some((/** @type {{self_created?:boolean}} */ x) => x.self_created === true));
     st.close();
   });
 });

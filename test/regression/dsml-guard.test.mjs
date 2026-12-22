@@ -7,6 +7,12 @@ import {
   installDsmlStreamGuard,
 } from "../../lib/dsml-guard.js";
 
+/** @typedef {{type?: string, index?: unknown, text?: unknown, block?: {type?: string, text?: unknown}, reason?: string, [key: string]: unknown}} TestChunk */
+/** @typedef {{sessionId?: unknown, messages?: import("../../lib/intent-normalize.js").UserMessage[], [key: string]: unknown, [key: symbol]: unknown}} TestRequest */
+/** @typedef {(options: TestRequest, next: () => AsyncIterable<TestChunk>) => AsyncIterable<TestChunk>} TestListener */
+/** @typedef {{on?: (name: string, listener: TestListener, options?: {global?: boolean, prepend?: boolean}) => (() => unknown)|void, effect?: (callback: () => (() => void)) => unknown, get?: (name: string) => {stream?: (options: TestRequest) => AsyncIterable<TestChunk>} | undefined, __dshDsmlGuard?: boolean}} TestContext */
+
+/** @param {TestChunk[]} chunks @param {{notice?: string | null}} [opts] @returns {Promise<TestChunk[]>} */
 async function collect(chunks, opts) {
   const out = [];
   async function* src() {
@@ -16,6 +22,7 @@ async function collect(chunks, opts) {
   return out;
 }
 
+/** @param {TestChunk[]} chunks @returns {string} */
 const deltaText = (chunks) =>
   chunks
     .filter((c) => c.type === "text-delta")
@@ -59,7 +66,7 @@ describe("dsml-guard 流式过滤", () => {
       { type: "finish", reason: "stop" },
     ]);
     assert.equal(deltaText(r), "Hello\nWorld");
-    assert.equal(r.find((c) => c.type === "block-end").block.text, "Hello\nWorld");
+    assert.equal((/** @type {{block: {text: string}}} */ (r.find((c) => c.type === "block-end"))).block.text, "Hello\nWorld");
     assert.equal(r[r.length - 1].type, "finish");
   });
 
@@ -71,11 +78,11 @@ describe("dsml-guard 流式过滤", () => {
     ];
     const withNotice = await collect(pure);
     assert.equal(
-      withNotice.find((c) => c.type === "block-end").block.text,
+      (/** @type {{block: {text: string}}} */ (withNotice.find((c) => c.type === "block-end"))).block.text,
       DEFAULT_DSML_NOTICE,
     );
     const silent = await collect(pure, { notice: "" });
-    assert.equal(silent.find((c) => c.type === "block-end").block.text, "");
+    assert.equal((/** @type {{block: {text: string}}} */ (silent.find((c) => c.type === "block-end"))).block.text, "");
   });
 
   test("正常文本原样透传", async () => {
@@ -117,12 +124,14 @@ describe("dsml-guard 流式过滤", () => {
 describe("dsml-guard 安装守卫", () => {
   test("同一 ctx 不重复注册，dispose 后可重挂", () => {
     let listeners = 0;
+    /** @type {(() => void) | null} */
     let cleanup = null;
     const fake = {
       on() {
         listeners += 1;
         return () => {};
       },
+      /** @param {() => () => void} fn */
       effect(fn) {
         cleanup = fn();
       },
@@ -130,7 +139,7 @@ describe("dsml-guard 安装守卫", () => {
     installDsmlStreamGuard(fake, {});
     installDsmlStreamGuard(fake, {});
     assert.equal(listeners, 1);
-    cleanup();
+    (/** @type {() => void} */ (/** @type {unknown} */ (cleanup)))();
     installDsmlStreamGuard(fake, {});
     assert.equal(listeners, 2);
   });
@@ -138,10 +147,15 @@ describe("dsml-guard 安装守卫", () => {
 
 describe("开关解耦", () => {
   test("dsmlStreamGuard:false 且 intentNormalize:true 仍注册监听（归一化不陪葬）", () => {
+    /** @type {Record<string, TestListener>} */
     const handlers = {};
+    /** @type {TestContext} */
     const ctx = {
+      /** @param {string} n @param {TestListener} f */
       on(n, f) { handlers[n] = f; return () => {}; },
+      /** @param {() => () => void} fn */
       effect(fn) { fn(); },
+      /** @param {string} k */
       get(k) { return k === "llm" ? { stream: () => (async function* () { yield { type: "finish" }; })() } : undefined; },
     };
     installDsmlStreamGuard(ctx, { dsmlStreamGuard: false, intentNormalize: true });
@@ -149,9 +163,13 @@ describe("开关解耦", () => {
   });
 
   test("两个开关都关时不注册监听", () => {
+    /** @type {Record<string, TestListener>} */
     const handlers = {};
+    /** @type {TestContext} */
     const ctx = {
+      /** @param {string} n @param {TestListener} f */
       on(n, f) { handlers[n] = f; return () => {}; },
+      /** @param {() => () => void} fn */
       effect(fn) { fn(); },
       get() { return undefined; },
     };
@@ -160,15 +178,21 @@ describe("开关解耦", () => {
   });
 
   test("dsmlStreamGuard:false 时 DSML 标记原样透传", async () => {
+    /** @type {Record<string, TestListener>} */
     const handlers = {};
+    /** @returns {AsyncIterable<TestChunk>} */
     const mkStream = () => (async function* () {
       yield { type: "text-delta", index: 0, text: "<|DSML|x>\n" };
       yield { type: "text-delta", index: 0, text: "正文" };
       yield { type: "finish", reason: "stop" };
     })();
+    /** @type {TestContext} */
     const ctx = {
+      /** @param {string} n @param {TestListener} f */
       on(n, f) { handlers[n] = f; return () => {}; },
+      /** @param {() => () => void} fn */
       effect(fn) { fn(); },
+      /** @param {string} k */
       get(k) { return k === "llm" ? { stream: () => mkStream() } : undefined; },
     };
     installDsmlStreamGuard(ctx, { dsmlStreamGuard: false, intentNormalize: false });

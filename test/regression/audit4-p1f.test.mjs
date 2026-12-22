@@ -7,7 +7,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "dshp-a4p1f-"));
+/** @param {string} rel */
 const imp = (rel) => import(pathToFileURL(path.join(HERE, rel)).href);
+/** @param {string} rel */
 const src = (rel) => fs.readFileSync(path.join(HERE, rel), "utf8");
 
 /* ---------- 发现时间线：按天筛选必须下推到服务端 ---------- */
@@ -85,7 +87,7 @@ test("store-core：probeSessions 并发探测，总耗时不被条数线性放�
   assert.equal(r.total, 5, "没回 total");
   assert.ok(Number.isFinite(r.elapsedMs));
   assert.ok(elapsed < 4000, "5 条串行 1s 超时至少要 5s，实际 " + elapsed + "ms，说明没并发");
-  assert.equal(r.tunnels.every((x) => x.status === 'down'), true);
+  assert.equal(r.tunnels.every((/** @type {{status:string}} */ x) => x.status === 'down'), true);
   st.close();
 });
 
@@ -240,7 +242,7 @@ test("score-rules：裸 IPv6 的末组不被当端口剥掉", async () => {
 
 test("score-rules：按台累加的 terminal-access 按（资产名,服务键）分桶，不同台能各算一次", async () => {
   const { applyScoreCaps, DEFAULT_SCORE_POINTS } = await imp("lib/redteam/score-rules.js");
-  const map = new Map(DEFAULT_SCORE_POINTS.map((p) => [p.code, p]));
+  const map = new Map(DEFAULT_SCORE_POINTS.map((/** @type {{code:string}} */ p) => [p.code, p]));
   const t1 = { code: "terminal-access", points: 10, asset_id: 1, port: 80, id: 1, target: "10.1.1.5:80" };
   const t2 = { code: "terminal-access", points: 5, asset_id: 2, port: 9100, id: 2, target: "10.1.1.6:9100" };
   const names = new Map([[1, "printer-a"], [2, "router-b"]])

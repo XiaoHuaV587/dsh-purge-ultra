@@ -12,6 +12,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 999,
       name: "test-exact",
+      mainAnchor: "legacy",
       replacements: [{ pattern: 'const A = "hello world";', replace: 'const A = "injected";' }],
     };
     const r = applyReplacementsToText('const A = "hello world";\nfoo();', patch);
@@ -24,6 +25,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 999,
       name: "test-flex",
+      mainAnchor: "legacy",
       replacements: [{ pattern: 'const A = "hello world";', replace: 'const A = "injected";' }],
     };
     const r = applyReplacementsToText("const A = 'hello world';\nfoo();", patch);
@@ -36,6 +38,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 998,
       name: "test-comma",
+      mainAnchor: "legacy",
       replacements: [{
         pattern: '  mode: "always",\n  retries: 3',
         replace: '  mode: "never",\n  retries: 3',
@@ -52,6 +55,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 997,
       name: "test-struct",
+      mainAnchor: "legacy",
       marker: longNew,
       replacements: [{
         pattern: `const INTRO = "${longOld}";`,
@@ -71,6 +75,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 997,
       name: "test-struct",
+      mainAnchor: "legacy",
       replacements: [{
         pattern: `const INTRO = "${longOld}";`,
         replace: 'const INTRO = "Injected sentence.";',
@@ -86,6 +91,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 996,
       name: "test-alt",
+      mainAnchor: "legacy",
       replacements: [{
         pattern: "PRIMARY ANCHOR THAT DOES NOT EXIST HERE",
         replace: "REPLACED BY ALTERNATIVE",
@@ -102,6 +108,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 996,
       name: "test-alt",
+      mainAnchor: "legacy",
       replacements: [{
         pattern: "PRIMARY ANCHOR THAT DOES NOT EXIST HERE",
         replace: "REPLACED",
@@ -117,6 +124,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 995,
       name: "test-esc",
+      mainAnchor: "legacy",
       replacements: [{ pattern: 'const B = "say \\"hi\\" now";', replace: 'const B = "quiet";' }],
     };
     const r = applyReplacementsToText('const B = "say \\"hi\\" now";\nnext();', patch);
@@ -128,6 +136,7 @@ describe("core 锚点替换", () => {
     const patch = {
       id: 994,
       name: "test-removal",
+      mainAnchor: "legacy",
       marker: "/* [dsh-kernel] removed */",
       replacements: [
         { pattern: "Do not call present just to list edited source files. ", replace: "" },

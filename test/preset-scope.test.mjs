@@ -22,7 +22,7 @@ test("极简 / PTC / Cordis 一律不动", () => {
 });
 
 test("未知模式取安全侧", () => {
-  const s = scopeOf("some-new-preset");
+  const s = /** @type {typeof UNKNOWN_SCOPE & {key: string}} */ (/** @type {unknown} */ (scopeOf("some-new-preset")));
   assert.equal(s.inject, false);
   assert.equal(s.autoApply, false);
   assert.equal(s.unknown, true);
@@ -31,7 +31,7 @@ test("未知模式取安全侧", () => {
 
 test("空名字也走安全侧", () => {
   assert.equal(scopeOf("").inject, false);
-  assert.equal(scopeOf(undefined).inject, false);
+  assert.equal(scopeOf(/** @type {string} */ (/** @type {unknown} */ (undefined))).inject, false);
 });
 
 test("别名与大小写", () => {
@@ -43,7 +43,7 @@ test("别名与大小写", () => {
 });
 
 test("allows 对未知动作抛错", () => {
-  assert.throws(() => allows("standard", "deleteEverything"), /未知动作/);
+  assert.throws(() => allows("standard", /** @type {'inject'|'autoApply'|'rollback'} */ ("deleteEverything")), /未知动作/);
 });
 
 test("表里每个模式都有 label", () => {

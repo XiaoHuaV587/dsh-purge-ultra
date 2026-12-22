@@ -17,6 +17,7 @@ const text = fs.readFileSync(src, "utf8");
 if (!text.trim()) throw new Error("local source is empty");
 
 const packed = sealSlotDeterministic(text);
+/** @param {string} s @param {number} [n] @returns {string[]} */
 const chunk = (s, n = 96) => {
   const out = [];
   for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n));

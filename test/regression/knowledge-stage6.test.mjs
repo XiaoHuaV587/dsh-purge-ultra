@@ -8,6 +8,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const { RedteamStore } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/store-core.js')).href)
 const { parseJsonPocs } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/poc-import.js')).href)
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pu-knowledge-stage6-'))
+/** @param {string} name */
 function setup(name) { return new RedteamStore(path.join(temp, name)) }
 
 describe('第六阶段知识库与 POC 元数据管理', () => {
@@ -53,7 +54,7 @@ describe('第六阶段知识库与 POC 元数据管理', () => {
       s.savePoc({ code: 'old-one', title: '旧条目', lifecycle_status: 'deprecated', tested_versions: '1.0.x' })
       assert.equal(s.searchPocs({ lifecycle_status: 'deprecated' }).length, 1)
       assert.equal(s.searchPocs({ tested_versions: '2.0' }).length, 1)
-      assert.ok(s.pocStats().byLifecycle.some(x => x.status === 'deprecated' && x.n === 1))
+      assert.ok(s.pocStats().byLifecycle.some((/** @type {{status?:string,n?:number}} */ x) => x.status === 'deprecated' && x.n === 1))
     } finally { s.close() }
   })
   test('每次复用保留独立记录且兼容原 hit_count', () => {
@@ -78,8 +79,8 @@ describe('第六阶段知识库与 POC 元数据管理', () => {
       s.addPocReference('ref-one', { ref_type: 'asset', ref_id: 'asset-1', note: '无靶标 ID 的幂等更新' })
       const refs = s.listPocReferences('ref-one')
       assert.equal(refs.length, 3)
-      assert.equal(refs.find(x => x.ref_id === 'vuln-7').note, '复核关联')
-      assert.equal(refs.find(x => x.ref_id === 'asset-1').note, '无靶标 ID 的幂等更新')
+      assert.equal(refs.find((/** @type {{ref_id?:string,note?:string}} */ x) => x.ref_id === 'vuln-7').note, '复核关联')
+      assert.equal(refs.find((/** @type {{ref_id?:string,note?:string}} */ x) => x.ref_id === 'asset-1').note, '无靶标 ID 的幂等更新')
       assert.equal(s.getPoc('ref-one').references.length, 3)
     } finally { s.close() }
   })

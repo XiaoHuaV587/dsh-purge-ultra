@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { checkInjection, describe } from "../lib/injection-selfcheck.js";
 
 const TEXT = "注入正文内容";
+/** @param {string} t */
 const SEC = (t) => ({ text: t });
 
 test("正常送达", () => {

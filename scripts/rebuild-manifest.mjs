@@ -19,16 +19,22 @@ import { fileURLToPath } from "node:url";
 import { isInstallExcluded } from "../lib/install-exclude.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+const pkg = /** @type {{name:string, version?:string}} */ (
+  JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"))
+);
 const VERSION = String(pkg.version || "0.0.0");
 
+/** @param {string} rel @returns {boolean} */
 function isDenied(rel) {
   const isDir = rel.endsWith("/");
   return isInstallExcluded(isDir ? rel.slice(0, -1) : rel, isDir);
 }
 
+/** @returns {string[]} */
 function listFiles() {
+  /** @type {string[]} */
   const files = [];
+  /** @param {string} dir */
   const walk = (dir) => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
       const rel = path.relative(ROOT, path.join(dir, ent.name)).split(path.sep).join("/");
@@ -47,6 +53,7 @@ function listFiles() {
 // 派生出与目录遍历一致的键序，不产生跨平台无意义 diff。
 const files = listFiles().sort();
 if (!files.length) throw new Error("文件清单为空");
+/** @type {Record<string, string>} */
 const hashes = {};
 for (const rel of files) {
   if (rel === "MANIFEST.json") continue;

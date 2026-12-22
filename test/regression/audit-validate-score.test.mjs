@@ -47,6 +47,16 @@ describe("审计日志：只记白名单动作、超长字段截断", () => {
     assert.equal(audit.readAudit(path.join(tmp, "nope")).length, 0);
   });
 
+  test("轮转后 readAudit 仍按顺序读取 .1 历史和当前记录", () => {
+    const home = path.join(tmp, "h4");
+    const fp = audit.auditPath(home);
+    fs.mkdirSync(path.dirname(fp), { recursive: true });
+    fs.writeFileSync(fp, JSON.stringify({ ts: "old", action: "apply", target: "before-rotation" }) + "\n" + " ".repeat((1 << 20) + 1));
+    const appended = audit.appendAudit(home, { action: "revert", target: "after-rotation" });
+    assert.equal(appended.action, "revert");
+    assert.deepEqual(audit.readAudit(home, 2).map(/** @param {{target?:string}} row */ (row) => row.target), ["before-rotation", "after-rotation"]);
+  });
+
   test("formatAudit 空表给占位行", () => {
     assert.deepEqual(audit.formatAudit([]), ["（暂无审计记录）"]);
     const lines = audit.formatAudit([{ ts: "T", action: "apply", actor: "u", target: "", result: "", code: "" }]);

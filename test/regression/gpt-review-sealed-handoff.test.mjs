@@ -8,8 +8,12 @@ import { execFileSync } from "node:child_process";
 
 const HERE = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const core = await import(pathToFileURL(path.join(HERE, "lib", "core.js")).href);
+/** @type {NodeJS.Process & {resourcesPath?:string}} */
+const runtimeProcess = process;
+/** @param {string} rel */
 const read = (rel) => fs.readFileSync(path.join(HERE, rel), "utf8");
 
+/** @param {string} src @param {string} name */
 function extractFunction(src, name) {
   const re = new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}`);
   const m = re.exec(src);
@@ -67,7 +71,7 @@ test("desktop：idle helper 清理自身脚本路径，不再保留第二个 lau
 });
 
 test("core：discover 模式只允许已发现的官方 exe 穿透 web/profile 表面误判", () => {
-  const src = read("lib/core.js");
+  const src = read("lib/core/asar-handoff.js");
   const handoff = src.slice(src.indexOf("export function sealedAsarHandoff"), src.indexOf("export function sealedAsarHandoffForAiBase"));
   assert.match(handoff, /input\.discover === true && desktop\.isOfficialHarnessExecutable\(exe\)/);
   assert.match(handoff, /const surfaceIsDesktop = adapterFor\(surface\) === "desktop"/);
@@ -87,10 +91,10 @@ test("core：web/profile 表面下 discover + 官方 exe 能拿到 sealed handof
     fs.writeFileSync(asar, Buffer.alloc(16));
 
     const oldSurface = process.env.DSH_SURFACE;
-    const oldResources = process.resourcesPath;
+    const oldResources = runtimeProcess.resourcesPath;
     try {
       process.env.DSH_SURFACE = "web";
-      delete process.resourcesPath;
+      delete runtimeProcess.resourcesPath;
 
       const handoff = core.sealedAsarHandoff({ discover: true, execPath: exe, aiBase: profileBase });
       assert.ok(handoff, "discover 模式应从官方 exe 反推 sealed asar handoff");
@@ -101,7 +105,7 @@ test("core：web/profile 表面下 discover + 官方 exe 能拿到 sealed handof
       assert.equal(blocked, null, "非 discover 的普通 web/profile CLI 不应穿透去碰桌面宿主");
     } finally {
       if (oldSurface === undefined) delete process.env.DSH_SURFACE; else process.env.DSH_SURFACE = oldSurface;
-      if (oldResources === undefined) delete process.resourcesPath; else process.resourcesPath = oldResources;
+      if (oldResources === undefined) delete runtimeProcess.resourcesPath; else runtimeProcess.resourcesPath = oldResources;
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

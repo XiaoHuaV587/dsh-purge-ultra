@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { RedteamStore } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/store-core.js')).href)
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pu-coordination-stage5-'))
+/** @param {string} name */
 function setup(name) {
   const store = new RedteamStore(path.join(temp, name))
   const engagement = store.openEngagement(name, []).id

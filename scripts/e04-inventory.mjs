@@ -19,11 +19,14 @@ const evidence = 'C:\\Users\\小华\\purge-ultra-backup\\fix-evidence-20261209';
 const installRoot = 'D:\\DSH-023\\resources\\app';
 const currentAiBase = path.join(installRoot, 'dsh', 'node_modules', '@deepseek-ai');
 
+/** @param {string} p @returns {string|null} */
 const sha256 = (p) => {
   try { const h = crypto.createHash('sha256'); h.update(fs.readFileSync(p)); return h.digest('hex').toUpperCase(); }
   catch { return null; }
 };
+/** @param {string} p */
 const normKey = (p) => path.normalize(String(p || '')).replace(/\\/g, '/').toLowerCase().replace(/\/+$/, '');
+/** @param {string} p */
 const fileInfo = (p) => {
   if (!p || !fs.existsSync(p)) return null;
   const s = fs.statSync(p);
@@ -33,8 +36,9 @@ const fileInfo = (p) => {
 /* ── 1. 备份索引：hosts 分类（Temp 污染根 / 真实宿主根）、条目、bak 存活 ── */
 const idxPath = path.join(bu, 'backup-index.json');
 const idxRaw = fs.readFileSync(idxPath, 'utf8');
-const idx = JSON.parse(idxRaw);
+const idx = /** @type {{hosts?:Record<string,Record<string,unknown>>}} */ (JSON.parse(idxRaw));
 const currentKey = normKey(currentAiBase);
+/** @type {Record<string,unknown>[]} */
 const hostsOut = [];
 let tempEntries = 0, realEntries = 0, emptyHosts = 0, currentListed = false;
 
@@ -43,14 +47,16 @@ for (const [rawKey, host] of Object.entries(idx.hosts || {})) {
   const isTemp = nk.includes('/temp/');
   const isDev = !isTemp && nk.includes('/dsh-purge-ultra/dsh-go-work/');
   const kind = isTemp ? 'temp' : isDev ? 'dev-workspace' : 'real';
-  const rec = host && host.entries && typeof host.entries === 'object' ? host.entries : host;
-  const entries = {};
+  const hostRecord = /** @type {Record<string,unknown>} */ (host || {});
+  const rec = hostRecord.entries && typeof hostRecord.entries === 'object' ? /** @type {Record<string,unknown>} */ (hostRecord.entries) : hostRecord;
+  const entries = /** @type {Record<string,unknown>} */ ({});
   let bakMissing = 0;
   for (const [target, e] of Object.entries(rec || {})) {
     if (target === 'updatedAt' || target === 'entries' || target === 'hostVersion') continue;
-    const bakExists = Boolean(e && e.bak && fs.existsSync(e.bak));
+    const entry = /** @type {{bak?:string,at?:string,centralizedAt?:string}|null} */ (e);
+    const bakExists = Boolean(entry && entry.bak && fs.existsSync(entry.bak));
     if (!bakExists) bakMissing += 1;
-    entries[target] = { bak: e && e.bak || null, at: e && e.at || null, centralizedAt: (e && e.centralizedAt) || null, bakExists };
+    entries[target] = { bak: entry && entry.bak || null, at: entry && entry.at || null, centralizedAt: (entry && entry.centralizedAt) || null, bakExists };
   }
   const n = Object.keys(entries).length;
   if (n === 0) emptyHosts += 1;
@@ -83,7 +89,7 @@ if (fs.existsSync(centralDir)) {
     if (rel.startsWith('dsh/node_modules/')) { target = path.join(installRoot, rel); relBase = 'installRoot'; }
     else if (rel.startsWith('lib/')) { target = path.join(installRoot, rel); relBase = 'installRoot'; }
     else { target = path.join(currentAiBase, rel); relBase = 'aiBase'; }
-    const backup = fileInfo(fp);
+    const backup = /** @type {{size:number,sha256:string|null}} */ (fileInfo(fp));
     const current = fileInfo(target);
     let status;
     if (!current) status = 'current-missing';
@@ -103,12 +109,15 @@ if (fs.existsSync(histDir)) {
     if (!d.isDirectory()) continue;
     const dp = path.join(histDir, d.name);
     const ij = path.join(dp, 'index.json');
-    let raw = {};
-    try { raw = JSON.parse(fs.readFileSync(ij, 'utf8')); } catch { raw = {}; }
-    const entries = raw.entries && typeof raw.entries === 'object' ? raw.entries : raw;
+    let raw = /** @type {{entries?:Record<string,unknown>,hostVersion?:string}} */ ({});
+    try { raw = /** @type {typeof raw} */ (JSON.parse(fs.readFileSync(ij, 'utf8'))); } catch { raw = {}; }
+    const entries = raw.entries && typeof raw.entries === 'object' ? raw.entries : /** @type {Record<string,unknown>} */ (raw);
     const targets = Object.entries(entries)
       .filter(([k]) => k !== 'hostVersion' && k !== 'at')
-      .map(([t, e]) => ({ target: t, bak: (e && e.file) || null, at: (e && e.at) || null, size: (e && e.size) ?? null, isTemp: /[\\/]Temp[\\/]/.test(t) }));
+      .map(([t, e]) => {
+        const entry = /** @type {{file?:string,at?:string,size?:number}|null} */ (e);
+        return { target: t, bak: (entry && entry.file) || null, at: (entry && entry.at) || null, size: (entry && entry.size) ?? null, isTemp: /[\\/]Temp[\\/]/.test(t) };
+      });
     const files = [];
     for (const f of fs.readdirSync(dp)) {
       if (f === 'index.json') continue;
@@ -128,7 +137,7 @@ if (fs.existsSync(histDir)) {
 const appliedHashes = (() => {
   try {
     const ah = JSON.parse(fs.readFileSync(path.join(bu, 'applied-hashes.json'), 'utf8'));
-    const hosts = ah.hosts && typeof ah.hosts === 'object' ? ah.hosts : {};
+    const hosts = /** @type {Record<string,Record<string,unknown>>} */ (ah.hosts && typeof ah.hosts === 'object' ? ah.hosts : {});
     const hkeys = Object.keys(hosts);
     const perHost = hkeys.map((k) => {
       const h = hosts[k] || {};
@@ -142,6 +151,7 @@ const appliedHashes = (() => {
 
 /* ── 5. 官方安装包痕迹（只读记录路径/大小；SHA 校验与解包比对属第三阶段隔离动作） ── */
 const installerSearchRoots = [path.join(home, 'Downloads'), 'D:\\'];
+/** @param {string} name */
 const findInstaller = (name) => {
   for (const r of installerSearchRoots) {
     const p = path.join(r, name);
@@ -155,6 +165,7 @@ const installers = ['deepseek-harness-0.2.3-alpha.2-win-x64.exe', 'deepseek-harn
 /* ── 6. 插件历史版本目录（完整性未经官方包校验，仅记录目录事实） ── */
 const pluginsDir = path.join(home, '.dsh', 'plugins');
 const plugins = [];
+/** @param {string} dir @param {{files:number,bytes:number}} acc */
 const walk = (dir, acc) => {
   for (const x of fs.readdirSync(dir, { withFileTypes: true })) {
     const xp = path.join(dir, x.name);
@@ -181,7 +192,7 @@ const report = {
   centralBackups: {
     dir: centralDir,
     count: baks.length,
-    byStatus: baks.reduce((m, b) => { m[b.status] = (m[b.status] || 0) + 1; return m; }, {}),
+    byStatus: baks.reduce((m, b) => { m[b.status] = (m[b.status] || 0) + 1; return m; }, /** @type {Record<string,number>} */ ({})),
     flatNameCollisions: baks.filter((b) => b.flatNameCollision).map((b) => b.rel),
     entries: baks,
   },

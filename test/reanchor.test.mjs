@@ -9,13 +9,16 @@ import os from "node:os";
 import path from "node:path";
 import { loadReanchor, applyReanchor, describe, reanchorPath } from "../lib/reanchor.js";
 
+/** @param {unknown} [cfg] @returns {string} */
 function sandbox(cfg) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "reanchor-"));
   if (cfg !== undefined) fs.writeFileSync(reanchorPath(home), typeof cfg === "string" ? cfg : JSON.stringify(cfg));
   return home;
 }
+/** @param {string} home */
 const cleanup = (home) => fs.rmSync(home, { recursive: true, force: true });
 
+/** @type {Array<{id:number,surfaces:string[],replacements:Array<{pattern:string,replace?:string}>,reanchored?:string}>} */
 const PATCHES = [
   { id: 1, surfaces: ["web"], replacements: [{ pattern: "a", replace: "b" }] },
   { id: 36, surfaces: ["web"], replacements: [{ pattern: "x" }, { pattern: "y" }, { pattern: "z" }] },
@@ -36,7 +39,7 @@ test("obsolete 把补丁标成 na", () => {
   const cfg = loadReanchor(home);
   assert.equal(cfg.ok, true);
   const out = applyReanchor(PATCHES, cfg);
-  const p71 = out.find((p) => p.id === 71);
+  const p71 = /** @type {NonNullable<typeof out[number]>} */ (out.find((p) => p.id === 71));
   assert.deepEqual(p71.surfaces, ["__none__"]);
   assert.equal(p71.reanchored, "obsolete");
   assert.equal(out.length, PATCHES.length);
@@ -47,9 +50,10 @@ test("drop 按下标删替换项", () => {
   const home = sandbox({ drop: { 36: [0, 1] } });
   const cfg = loadReanchor(home);
   const out = applyReanchor(PATCHES, cfg);
-  const p36 = out.find((p) => p.id === 36);
-  assert.equal(p36.replacements.length, 1);
-  assert.equal(p36.replacements[0].pattern, "z");
+  const p36 = /** @type {NonNullable<typeof out[number]>} */ (out.find((p) => p.id === 36));
+  const replacements = /** @type {Array<{pattern:string,replace?:string}>} */ (p36.replacements);
+  assert.equal(replacements.length, 1);
+  assert.equal(replacements[0].pattern, "z");
   cleanup(home);
 });
 
@@ -57,7 +61,7 @@ test("drop 的下标支持字符串形态", () => {
   const home = sandbox({ drop: { 36: ["2"] } });
   const cfg = loadReanchor(home);
   const out = applyReanchor(PATCHES, cfg);
-  assert.equal(out.find((p) => p.id === 36).replacements.length, 2);
+  assert.equal(/** @type {Array<{pattern:string,replace?:string}>} */ ((/** @type {NonNullable<typeof out[number]>} */ (out.find((p) => p.id === 36))).replacements).length, 2);
   cleanup(home);
 });
 
@@ -74,7 +78,7 @@ test("JSON 损坏时整份忽略并给警告", () => {
   const home = sandbox("{ not json");
   const cfg = loadReanchor(home);
   assert.equal(cfg.ok, false);
-  assert.match(cfg.warnings[0], /解析失败/);
+  assert.match(/** @type {string} */ (cfg.warnings[0]), /解析失败/);
   assert.deepEqual(applyReanchor(PATCHES, cfg), PATCHES);
   cleanup(home);
 });
@@ -83,7 +87,7 @@ test("字段类型错误时整份忽略", () => {
   const home = sandbox({ obsolete: "abc" });
   const cfg = loadReanchor(home);
   assert.equal(cfg.ok, false);
-  assert.match(cfg.warnings[0], /obsolete/);
+  assert.match(/** @type {string} */ (cfg.warnings[0]), /obsolete/);
   cleanup(home);
 });
 

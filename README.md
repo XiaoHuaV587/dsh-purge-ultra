@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (purge-ultra)</h1>
 
-<p align="center"><strong>Version 1.4.5</strong></p>
+<p align="center"><strong>Version 1.4.8</strong></p>
 
 > **Derivative work**: this repository is derived from **dsh-purge** (author: 小杨, MIT; baseline 1.1.71) and continues under the name *purge-ultra*.
 > Its name, ideas, code and prompts are reused here; see [`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE).
@@ -17,7 +17,7 @@
 <p align="center">
   <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/stargazers"><img src="https://img.shields.io/github/stars/XiaoHuaV587/dsh-purge-ultra?logo=github&label=Stars" alt="GitHub stars"></a>
   <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.x_%7C_0.3.0--rc.4-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D24.9-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
@@ -27,9 +27,9 @@
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
-> **Official Web and the official desktop app are both supported.** Official `dsh web` uses profile `web`. The official desktop EXE (DeepSeek Harness **0.2.x**) uses profile `desktop`. Install and Apply them separately. This release targets dsh **0.2.1-rc.5 … 0.2.2** (the installer enforces the window). Older dsh builds need the matching older plugin. Community Desktop is not maintained.
+> **Official Web and the official desktop app are both supported.** Official `dsh web` uses profile `web`. The official desktop EXE (DeepSeek Harness **0.2.x**) uses profile `desktop`. Install and Apply them separately. The verified adaptation window is dsh **0.2.1-rc.5 … 0.2.2**; other released 0.2.x hosts may install, but anchors or assembly gates may require deep self-adaptation, and the installer keeps its verified-window warning or forced confirmation. Older dsh 0.1.x needs the matching older plugin. Community Desktop is not maintained.
 >
-> Adding the plugin to a profile does not patch the host. Click **purge-ultra** beside the session title → **Clean** → **Apply**. A successful Apply restarts; an unfinished Apply does not. After the restart, start a new chat — that is when the inject enters the session.
+> **Desktop patches itself by default.** `autoApplyOnStart` is `true` in the desktop preset: after installing and reopening the app, the plugin applies host patches on a delay; a sealed `app.asar` is queued for an idle swap and may need one more restart. To require an explicit click, set `autoApplyOnStart: false` in the plugin config, reopen the host, then click **purge-ultra** → **Clean** → **Apply**. Either path needs a restart before a new chat sees the injection.
 >
 > Node.js **≥24.9** (`node:sqlite` is used; the installer enforces `engines`). Hub one-click and the commands below both point at the npm name `dsh-purge-ultra`. **That registry entry is currently a 337-byte placeholder (`0.0.0-stage`)** — install from this repo (`add .`) or the release zip instead.
 
@@ -120,9 +120,10 @@ Please keep the attribution above when you borrow from this project. The MIT lic
 
 ## Supported hosts
 
-The latest plugin supports **dsh 0.2** only — do not apply it to 0.1.x.
+The latest plugin keeps its **dsh 0.2** support and adds one separately verified current release. Do not apply it to 0.1.x.
 
-- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.4.5** (this release). The installer accepts dsh 0.2.1-rc.5 through 0.2.2.
+- **dsh 0.2** (official desktop **0.2.x** / official `dsh web`): use **1.4.8** (this release). The verified window is 0.2.1-rc.5 through 0.2.2; other released 0.2.x builds are unverified and keep the existing experimental/forced-confirmation policy.
+- **DSH Desktop 0.3.0-rc.4**: supported since 1.4.7 and rechecked on a real install in 1.4.8. Every 0.2.x anchor is kept; new anchors cover the 0.3.0-rc.4 escalation, repeat-tool reminder, run_code/tools approval, and shared-chunk layouts. Only this exact prerelease is allow-listed by `dshVerifiedHosts`.
 - **dsh 0.1.7 and earlier** (incl. rc.1 / rc.2): not supported — this project targets dsh 0.2.x since 1.0.0
 
 Unmatched patches stay pending or skipped; nothing is rewritten blindly.
@@ -145,18 +146,16 @@ Hub one-click searches npm for `dsh-purge-ultra` and installs it. **The registry
 For the desktop client you can also click the button (`dsh://` deep link):
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.4.5&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.4.8&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
 </p>
 
-### After the command: three steps
-
-Adding the plugin to a profile does **not** patch `@deepseek-ai` by itself.
+### After the command
 
 1. **Quit and reopen** the host you installed into — stop and restart `dsh web`, or quit the desktop tray and reopen that app.
-2. On **that host**, click **purge-ultra** beside the session title, then **Apply** on the **Clean** page. It is not on the host Settings page.
-3. A successful **Apply** restarts once so patches load. It does not restart if it did not finish.
+2. The desktop preset defaults to `autoApplyOnStart: true`, so it patches on its own after startup. If you explicitly disabled it, click **purge-ultra** beside the session title on **that host**, then **Apply** on the **Clean** page.
+3. A manual **Apply** restarts once when successful. Automatic apply runs after startup; for a sealed `app.asar` the idle helper swaps the package on exit, so reopen the app to load it.
 
-Web controls affect Web only; desktop controls affect the desktop app only. Do not Apply one host from the other.
+Web controls affect Web only; desktop controls affect the desktop app only. Do not treat one host's configuration or Apply button as the other's.
 
 ### How to tell it installed
 

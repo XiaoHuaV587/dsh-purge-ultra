@@ -8,8 +8,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const core = await import(pathToFileURL(path.join(ROOT, "lib", "core.js")).href);
 
+/** @typedef {{offset?:string,size?:number,files?:Record<string,AsarNode>}} AsarNode */
+/** @param {string} asarPath @param {Record<string,string>} fileMap */
 function writeAsar(asarPath, fileMap) {
-  const header = { files: {} };
+  const header = /** @type {{files:Record<string,AsarNode>}} */ ({ files: {} });
+  /** @type {Buffer[]} */
   const chunks = [];
   let offset = 0;
   for (const [rel, value] of Object.entries(fileMap)) {
@@ -18,9 +21,9 @@ function writeAsar(asarPath, fileMap) {
     let node = header.files;
     for (const part of parts.slice(0, -1)) {
       node[part] ||= { files: {} };
-      node = node[part].files;
+      node = /** @type {Record<string,AsarNode>} */ (/** @type {AsarNode} */ (node[part]).files);
     }
-    node[parts.at(-1)] = { offset: String(offset), size: body.length };
+    node[/** @type {string} */ (parts.at(-1))] = { offset: String(offset), size: body.length };
     chunks.push(body);
     offset += body.length;
   }
@@ -44,16 +47,16 @@ test("discovery handoff survives into extraction, injection, verification, and a
   const oldHome = process.env.DSH_HOME;
   const oldBase = process.env.DSH_BASE;
   const oldSurface = process.env.DSH_SURFACE;
-  const oldResources = process.resourcesPath;
+  const oldResources = /** @type {NodeJS.Process & {resourcesPath?:string}} */ (process).resourcesPath;
   try {
     fs.mkdirSync(resources, { recursive: true });
     fs.writeFileSync(exe, "isolated fixture");
     process.env.DSH_HOME = home;
     delete process.env.DSH_BASE;
     process.env.DSH_SURFACE = "web";
-    delete process.resourcesPath;
+    delete /** @type {NodeJS.Process & {resourcesPath?:string}} */ (process).resourcesPath;
 
-    const patch = core.ALL_PATCHES.find((item) => item.id === 1);
+    const patch = /** @type {Array<{id:number,replacements:Array<{pattern:string}>}>} */ (core.ALL_PATCHES).find((item) => item.id === 1);
     assert.ok(patch, "fixture patch must exist");
     writeAsar(asar, {
       "dsh/node_modules/@deepseek-ai/dsh-agent-instructions/lib/index.js": `${patch.replacements[0].pattern}\n`,
@@ -81,7 +84,7 @@ test("discovery handoff survives into extraction, injection, verification, and a
     if (oldHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = oldHome;
     if (oldBase === undefined) delete process.env.DSH_BASE; else process.env.DSH_BASE = oldBase;
     if (oldSurface === undefined) delete process.env.DSH_SURFACE; else process.env.DSH_SURFACE = oldSurface;
-    if (oldResources === undefined) delete process.resourcesPath; else process.resourcesPath = oldResources;
+    if (oldResources === undefined) delete /** @type {NodeJS.Process & {resourcesPath?:string}} */ (process).resourcesPath; else /** @type {NodeJS.Process & {resourcesPath?:string}} */ (process).resourcesPath = oldResources;
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });

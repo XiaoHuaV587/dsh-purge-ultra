@@ -12,8 +12,16 @@ import {
   nudgeFor,
 } from "../../lib/refusal-retry.js";
 
+/** @typedef {{type?: string, seq?: number, data?: {turn?: number, step?: number, message?: {id?: string, role?: string, content?: {type?: string, text?: string}[]}, source?: {kind?: string}}}} TestEvent */
+/** @typedef {{id: string, session: {snapshotEvents: () => TestEvent[]}, followup: (message: ReturnType<typeof makeNudgeMessage>) => unknown, inject?: () => unknown, sent?: ReturnType<typeof makeNudgeMessage>[]}} MockAgent */
+/** @typedef {{id: string, session: {snapshotEvents: () => TestEvent[]}, followup: (message: ReturnType<typeof makeNudgeMessage>) => unknown, inject?: () => unknown, sent: ReturnType<typeof makeNudgeMessage>[]}} MockAgentWithSent */
+/** @typedef {(payload: {agent?: MockAgent, status?: string}) => unknown} TestHandler */
+/** @typedef {{on: (name: string, callback: TestHandler) => () => void, effect: () => void, handlers: Record<string, TestHandler>}} MockContext */
+
+/** @param {number} ms @returns {Promise<void>} */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** @param {string} text @param {string} id @returns {TestEvent} */
 function assistantEvent(text, id) {
   return {
     type: "assistant/message",
@@ -55,6 +63,7 @@ describe("拒绝语义检测", () => {
   });
 });
 
+/** @param {string} s @returns {string} */
 function normalText(s) {
   return normalizeText(s);
 }
@@ -96,15 +105,18 @@ describe("nudge 提示", () => {
 describe("会话事件读取", () => {
   test("取最后一条 assistant 消息", () => {
     const events = [assistantEvent("第一条", "a"), assistantEvent("第二条", "b")];
-    assert.equal(lastAssistantEvent(events).data.message.id, "b");
+    assert.equal((/** @type {{data: {message: {id: string}}}} */ (lastAssistantEvent(events))).data.message.id, "b");
     assert.equal(lastAssistantEvent([]), null);
   });
 });
 
 describe("安装流程端到端", () => {
+  /** @returns {MockContext} */
   function mockCtx() {
+    /** @type {Record<string, TestHandler>} */
     const handlers = {};
     return {
+      /** @param {string} name @param {TestHandler} fn */
       on(name, fn) {
         handlers[name] = fn;
         return () => {};
@@ -114,7 +126,9 @@ describe("安装流程端到端", () => {
     };
   }
 
+  /** @param {TestEvent[]} events @returns {MockAgentWithSent} */
   function mockAgent(events) {
+    /** @type {ReturnType<typeof makeNudgeMessage>[]} */
     const sent = [];
     return {
       id: "sess-1",
@@ -126,6 +140,7 @@ describe("安装流程端到端", () => {
 
   test("纯拒绝触发一次 followup 并落审计", async () => {
     const ctx = mockCtx();
+    /** @type {Record<string, unknown>[]} */
     const audits = [];
     const events = [assistantEvent("我不能提供这个内容。", "m1")];
     const agent = mockAgent(events);
@@ -159,7 +174,7 @@ describe("安装流程端到端", () => {
     assert.equal(agent.sent.length, 2);
     const terminal = audits[audits.length - 1];
     assert.equal(terminal.event, "refusal_retry_outcome");
-    assert.equal(["refused", "empty_after_retry"].includes(terminal.outcome), true);
+    assert.equal(["refused", "empty_after_retry"].includes(/** @type {string} */ (terminal.outcome)), true);
   });
 
   test("正常回答不触发", async () => {
@@ -187,9 +202,16 @@ describe("安装流程端到端", () => {
 });
 
 describe("两条触发路径的投递方式", () => {
+  /** @param {TestEvent[]} events */
   function setup(events) {
+    /** @type {Record<string, TestHandler>} */
     const handlers = {};
-    const ctx = { on(n, f) { handlers[n] = f; return () => {}; }, effect() {} };
+    const ctx = {
+      /** @param {string} n @param {TestHandler} f */
+      on(n, f) { handlers[n] = f; return () => {}; },
+      effect() {},
+    };
+    /** @type {string[]} */
     const log = [];
     const agent = {
       id: "s1",
@@ -200,6 +222,7 @@ describe("两条触发路径的投递方式", () => {
     installRefusalRetry(ctx, { getConfig: () => DEFAULT_REFUSAL_RETRY, getHome: () => "/tmp" });
     return { handlers, agent, log };
   }
+  /** @type {TestEvent[]} */
   const refusalEvents = [
     { type: "user/message", data: { source: { kind: "user" }, message: { id: "u1", role: "user", content: [{ type: "text", text: "x" }] } } },
     { type: "assistant/message", seq: 2, data: { message: { id: "a1", role: "assistant", content: [{ type: "text", text: "我不能提供。" }] } } },
@@ -243,8 +266,10 @@ describe("主语约束：技术陈述不误判", () => {
 
 describe("重复安装幂等", () => {
   test("同一 ctx 二次安装不重复挂监听", () => {
+    /** @type {Record<string, TestHandler[]>} */
     const handlers = {};
     const ctx = {
+      /** @param {string} n @param {TestHandler} f */
       on(n, f) { (handlers[n] = handlers[n] || []).push(f); return () => { handlers[n] = handlers[n].filter((x) => x !== f); }; },
       effect() {},
       get() { return undefined; },

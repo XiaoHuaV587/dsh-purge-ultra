@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { RedteamStore } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/store-core.js')).href)
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pu-coordination-complete-'))
+/** @param {string} name */
 function setup(name) { const store = new RedteamStore(path.join(temp, name)); const engagement = store.openEngagement(name, []).id; return { store, engagement } }
 
 describe('第五阶段完整协作闭环', () => {
@@ -21,7 +22,7 @@ describe('第五阶段完整协作闭环', () => {
       const current = x.store.getCoordinationTask(x.engagement, task.id)
       assert.equal(current.status, 'blocked')
       assert.match(current.blocker, /等待父会话验收/)
-      assert.equal(x.store.listCoordinationTaskEvents(x.engagement, task.id).some(e => e.event_type === 'subagent-ended'), true)
+      assert.equal(x.store.listCoordinationTaskEvents(x.engagement, task.id).some(/** @param {{ event_type: string }} e */ e => e.event_type === 'subagent-ended'), true)
     } finally { x.store.close() }
   })
   test('重复结束事件幂等，不覆盖已验收终态', () => {
@@ -75,7 +76,7 @@ describe('第五阶段完整协作闭环', () => {
     try {
       const parent = x.store.createCoordinationTask(x.engagement, { title: '总任务', role: 'plan' })
       x.store.createCoordinationTask(x.engagement, { title: '子任务', role: 'assess', parent_task_id: parent.id })
-      const row = x.store.listCoordinationTasks(x.engagement).tasks.find(t => t.id === parent.id)
+      const row = x.store.listCoordinationTasks(x.engagement).tasks.find(/** @param {{ id: string, open_children: number, event_count: number }} t */ t => t.id === parent.id)
       assert.equal(row.open_children, 1)
       assert.equal(row.event_count, 1)
     } finally { x.store.close() }

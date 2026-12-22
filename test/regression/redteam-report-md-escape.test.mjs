@@ -15,6 +15,7 @@ after(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { 
 const { RedteamStore } = await import(pathToFileURL(path.join(ROOT, "lib", "redteam", "store-core.js")).href);
 
 /* 按"未转义的竖线"切表格行：`\|` 是单元格里的字面竖线，不算分隔符 */
+/** @param {string} row @returns {string[]} */
 const cellsOf = (row) => row.split(/(?<!\\)\|/).slice(1, -1);
 
 describe("report() 的 Markdown 转义", () => {
@@ -32,15 +33,15 @@ describe("report() 的 Markdown 转义", () => {
     st.addCredential(id, { host: "10.0.0.5", username: "u|x", secret_type: "password", privilege: "root" });
 
     const md = st.report(id).markdown;
-    const fake = md.split("\n").filter((l) => /^#{1,6}\s+(伪造章节|伪标题|另一个伪造节)/.test(l));
+    const fake = md.split("\n").filter((/** @type {string} */ l) => /^#{1,6}\s+(伪造章节|伪标题|另一个伪造节)/.test(l));
     assert.deepEqual(fake, [], "注入样例不应产生新的 Markdown 章节");
 
-    const accessRow = md.split("\n").find((l) => l.startsWith("| 10.0.0.5 |"));
+    const accessRow = md.split("\n").find((/** @type {string} */ l) => l.startsWith("| 10.0.0.5 |"));
     assert.ok(accessRow, "权限表里应有一行");
     assert.equal(cellsOf(accessRow).length, 5, "`|` 被转义，表格列数必须仍是 5");
     assert.ok(accessRow.includes("admin\\|root"), "单元格内的竖线要转义成 `\\|`");
 
-    const credRow = md.split("\n").find((l) => l.includes("u\\|x"));
+    const credRow = md.split("\n").find((/** @type {string} */ l) => l.includes("u\\|x"));
     assert.ok(credRow, "凭据表单元格同样要转义竖线");
     assert.equal(cellsOf(credRow).length, 5);
     st.close();
@@ -52,9 +53,9 @@ describe("report() 的 Markdown 转义", () => {
     const point = st.saveScorePoint(id, { name: "自建|点\n## 伪得分章节", points: 25 });
     st.addScoreHit(id, { point_id: point.id, evidence: "命中", target: "10.0.0.9" });
     const md = st.scoreReport(id, { limit: 50 }).markdown;
-    const fake = md.split("\n").filter((l) => /^#{1,6}\s+伪得分章节/.test(l));
+    const fake = md.split("\n").filter((/** @type {string} */ l) => /^#{1,6}\s+伪得分章节/.test(l));
     assert.deepEqual(fake, [], "得分点名称里的换行不应造出新章节");
-    const row = md.split("\n").find((l) => l.includes("自建\\|点"));
+    const row = md.split("\n").find((/** @type {string} */ l) => l.includes("自建\\|点"));
     assert.ok(row, "得分点名称里的竖线要转义");
     assert.equal(cellsOf(row).length, 4, "0.1 得分点占用表必须仍是 4 列");
     st.close();

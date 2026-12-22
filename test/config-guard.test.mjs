@@ -16,6 +16,7 @@ function sandbox() {
   const file = path.join(home, "cordis.patch.yml");
   return { home, file };
 }
+/** @param {string} home @returns {void} */
 const cleanup = (home) => fs.rmSync(home, { recursive: true, force: true });
 
 test("首次调用落快照", () => {
@@ -76,6 +77,7 @@ test("restore 能把快照写回", () => {
   fs.writeFileSync(file, "original: yes\n");
   const r = guard(home, file);
   fs.writeFileSync(file, "wiped: yes\n");
+  assert.ok(r.snapshot, "快照路径缺失");
   restore(home, path.basename(r.snapshot), file);
   assert.match(fs.readFileSync(file, "utf8"), /original/);
   cleanup(home);

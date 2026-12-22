@@ -30,7 +30,9 @@ import { isInstallExcluded } from "../lib/install-exclude.js";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const argv = process.argv.slice(2);
+/** @param {string} f */
 const has = (f) => argv.includes(f);
+/** @param {string} name @param {string} [def] */
 const opt = (name, def = "") => {
   const i = argv.indexOf(name);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : def;
@@ -43,18 +45,22 @@ const PORT = Number(opt("--port", "9222"));
 const DSH_HOME = opt("--dsh-home", process.env.DSH_HOME || path.join(os.homedir(), ".dsh"));
 const AI_BASE = opt("--ai-base", "");
 
+/** @typedef {{group: string, name: string, ok: boolean, level?: string, detail?: string}} CheckRow */
+/** @type {CheckRow[]} */
 const rows = [];
+/** @param {string} group @param {string} name @param {unknown} ok @param {unknown} [detail] */
 const add = (group, name, ok, detail = "") => rows.push({ group, name, ok: !!ok, detail: String(detail).slice(0, 300) });
+/** @param {string} group @param {string} name @param {unknown} detail */
 const warn = (group, name, detail) => rows.push({ group, name, ok: true, level: "warn", detail: String(detail).slice(0, 300) });
 
 function findAiBase() {
   if (AI_BASE && fs.existsSync(AI_BASE)) return AI_BASE;
   const env = process.env.DSH_BASE;
   if (env && fs.existsSync(env)) return env;
-  for (const root of [
+  for (const root of /** @type {string[]} */ ([
     process.env.ProgramFiles && path.join(process.env.ProgramFiles, "DeepSeek Harness"),
     ...["C:\\", "D:\\", "E:\\"].map((d) => path.join(d, "DSH")),
-  ].filter(Boolean)) {
+  ].filter(Boolean))) {
     for (const rel of [["resources", "app", "dsh", "node_modules", "@deepseek-ai"], ["resources", "app", "node_modules", "@deepseek-ai"]]) {
       const fp = path.join(root, ...rel);
       if (fs.existsSync(fp)) return fp;
@@ -81,7 +87,9 @@ function locateViaCore() {
 
 /* ────────────────────────── 1. 静态 ────────────────────────── */
 function staticChecks() {
+  /** @type {string[]} */
   const files = [];
+  /** @param {string} dir */
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       if (e.name === "node_modules" || e.name === ".git") continue;
@@ -96,7 +104,8 @@ function staticChecks() {
   for (const fp of files) {
     try { execFileSync(process.execPath, ["--check", fp], { stdio: "pipe", timeout: 20000 }); }
     catch (e) {
-      const msg = String((e.stderr && e.stderr.toString()) || "");
+      const msg = String(((/** @type {{stderr?: {toString: () => string}}} */ (e)).stderr
+        && (/** @type {{stderr?: {toString: () => string}}} */ (e)).stderr.toString()) || "");
       if (/Cannot use import statement outside a module|Unexpected token 'export'/.test(msg)) continue;
       bad += 1;
       add("静态", "语法 " + path.relative(ROOT, fp), false, msg.split("\n").find((l) => /Error/.test(l)) || "");
@@ -119,6 +128,7 @@ function staticChecks() {
   }
   add("静态", "组件 t() 作用域", noUseT.length === 0, noUseT.join(", "));
 
+  /** @param {string} needle */
   const firstUse = (needle) => lines.findIndex((l) => l.includes(needle));
   const pairs = [["function MatrixTable", "h(MatrixTable"], ["const reasonOfRow", "reasonOfRow(r)"]];
   for (const [d, u] of pairs) {
@@ -134,6 +144,7 @@ function staticChecks() {
 }
 
 /* ────────────────────────── 2. 词典 ────────────────────────── */
+/** @param {string} client */
 function dictChecks(client) {
   const zhStart = client.indexOf("const zh = {");
   const enStart = client.indexOf("const en = {");
@@ -153,19 +164,20 @@ async function dataChecks() {
 
   let core;
   try { core = await import(pathToFileURL(path.join(ROOT, "lib", "core.js")).href); }
-  catch (e) { add("数据", "core 可加载", false, e.message); return; }
+  catch (e) { add("数据", "core 可加载", false, (/** @type {Error} */ (e)).message); return; }
   add("数据", "core 可加载", true, `${Object.keys(core).length} 个导出`);
 
   try {
-    const st = await core.patchStatus(ai);
-    const rows2 = await core.auditPatches(ai);
+    const st = /** @type {Record<string, string>} */ (await core.patchStatus(ai));
+    const rows2 = /** @type {Array<{id: string|number, status: string}>} */ (await core.auditPatches(ai));
     let mismatch = 0;
     for (const r of rows2) if (st[String(r.id)] && st[String(r.id)] !== r.status) mismatch += 1;
+    /** @type {Record<string, number>} */
     const tally = {};
     for (const v of Object.values(st)) tally[v] = (tally[v] || 0) + 1;
     add("数据", "patchStatus ↔ audit 口径", mismatch === 0, `${JSON.stringify(tally)}`);
     add("数据", "已落地补丁数", (tally.applied || 0) > 0, `applied ${tally.applied || 0}`);
-  } catch (e) { add("数据", "补丁状态可读", false, e.message); }
+  } catch (e) { add("数据", "补丁状态可读", false, (/** @type {Error} */ (e)).message); }
 
   try {
     const idx = core.readHostBackupIndex(ai);
@@ -175,7 +187,7 @@ async function dataChecks() {
     add("数据", "备份索引完整", missingBak === 0 && missingTarget === 0, `条目 ${entries.length}，bak 缺 ${missingBak}，目标缺 ${missingTarget}`);
     const s = core.hostBackupStats(ai);
     if ((s.indexUnknownSource || 0) > 0) warn("数据", "备份来源不明", `${s.indexUnknownSource} 份与当前文件相同`);
-  } catch (e) { add("数据", "备份索引可读", false, e.message); }
+  } catch (e) { add("数据", "备份索引可读", false, (/** @type {Error} */ (e)).message); }
 
   for (const [label, fp] of [
     ["redteam 预设", path.join(DSH_HOME, "redteam", "preset-declare.json")],
@@ -184,7 +196,7 @@ async function dataChecks() {
     try {
       const d = JSON.parse(fs.readFileSync(fp, "utf8"));
       add("数据", label, d.ok === true && !d.broken, `plugins=${d.plugins} broken=${d.broken || "null"}`);
-    } catch (e) { add("数据", label, false, e.message); }
+    } catch (e) { add("数据", label, false, (/** @type {Error} */ (e)).message); }
   }
 
   const snap = path.join(ROOT, "lib", "matrix-snapshot.json");
@@ -193,7 +205,7 @@ async function dataChecks() {
     try {
       const d = JSON.parse(fs.readFileSync(snap, "utf8"));
       add("数据", "矩阵快照", Array.isArray(d.rows) && d.rows.length >= 3, `${(d.rows || []).length} 行`);
-    } catch (e) { add("数据", "矩阵快照", false, e.message); }
+    } catch (e) { add("数据", "矩阵快照", false, (/** @type {Error} */ (e)).message); }
   }
 
   try {
@@ -206,7 +218,7 @@ async function dataChecks() {
     const sum = sa.summarizeSkills(results);
     add("数据", "技能可用性统计", sum.total > 0, `total ${sum.total} · 缺工具 ${sum.needs_tools || 0} · 缺环境变量 ${sum.needs_env || 0}`);
     if ((sum.needs_tools || 0) > 0) warn("数据", "有技能缺工具", `${sum.needs_tools} 个（跑 scripts/setup.ps1 可补）`);
-  } catch (e) { add("数据", "技能可用性", false, e.message); }
+  } catch (e) { add("数据", "技能可用性", false, (/** @type {Error} */ (e)).message); }
 }
 
 /* ────────────────────────── 4. 清单 ────────────────────────── */
@@ -227,7 +239,9 @@ function manifestChecks() {
        以前 rebuild-manifest 只列 git tracked 的文件，工作树里没 add 的新模块会被静默漏掉，
        清单照样报「一致」，包里却少文件。这里按打包同一口径（目录遍历 + install-exclude）反查。 */
     try {
+      /** @type {string[]} */
       const actual = [];
+      /** @param {string} dir @param {string} [rel] */
       const walk = (dir, rel = "") => {
         for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
           const r = (rel ? rel + "/" : "") + e.name;
@@ -244,8 +258,8 @@ function manifestChecks() {
       const detail = `实际 ${actual.length} · 漏列 ${missing.length} · 多列 ${extra.length}`
         + (missing.length ? ` · 漏：${missing.slice(0, 6).join(",")}` : "");
       add("清单", "清单覆盖完整", missing.length === 0 && extra.length === 0, detail);
-    } catch (e) { add("清单", "清单覆盖完整", false, e.message); }
-  } catch (e) { add("清单", "MANIFEST 可解析", false, e.message); }
+    } catch (e) { add("清单", "清单覆盖完整", false, (/** @type {Error} */ (e)).message); }
+  } catch (e) { add("清单", "MANIFEST 可解析", false, (/** @type {Error} */ (e)).message); }
 }
 
 /* ────────────────────────── 5. 冒烟 ────────────────────────── */
@@ -257,35 +271,42 @@ function smokeCheck() {
     const tail = outText.trim().split("\n").slice(-2).join(" / ");
     add("冒烟", "test/smoke.mjs", /全部通过|通过 \d+ 项/.test(outText), tail);
   } catch (e) {
-    add("冒烟", "test/smoke.mjs", false, String((e.stdout || "") + (e.stderr || "")).slice(-200));
+    add("冒烟", "test/smoke.mjs", false, String(((/** @type {{stdout?: string}} */ (e)).stdout || "") + ((/** @type {{stderr?: string}} */ (e)).stderr || "")).slice(-200));
   }
 }
 
 /* ────────────────────────── 6. UI（可选） ────────────────────────── */
 async function uiChecks() {
+  /** @type {(ms: number) => Promise<void>} */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let list;
   try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); }
   catch { add("UI", "CDP 连接", false, `端口 ${PORT} 打不开（应用要带 --remote-debugging-port=${PORT}）`); return; }
-  const page = (list || []).find((x) => x.type === "page");
+  const page = (list || []).find((/** @type {{type?: string}} */ x) => x.type === "page");
   if (!page) { add("UI", "CDP 页面", false, "没有 page 目标"); return; }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   /* 第 4 轮 P1：原来 catch 里只记一条 UI 失败就继续往下跑，
      后面 90×1.2s 的重载轮询 + 每条 25s 的 send 超时会把自检拖到 40 分钟以上。
      连不上就等于这套 UI 检查做不了：记失败、关 socket、直接收工。 */
   let linked = false;
-  await new Promise((res, rej) => { const x = setTimeout(() => rej(new Error("ws timeout")), 10000); ws.onopen = () => { clearTimeout(x); res(); }; ws.onerror = () => { clearTimeout(x); rej(new Error("ws error")); }; })
+  await new Promise(/** @param {(value: void) => void} res @param {(reason: Error) => void} rej */ (res, rej) => { const x = setTimeout(() => rej(new Error("ws timeout")), 10000); ws.onopen = () => { clearTimeout(x); res(); }; ws.onerror = () => { clearTimeout(x); rej(new Error("ws error")); }; })
     .then(() => { linked = true; })
-    .catch((e) => { add("UI", "CDP 连接", false, e.message); try { ws.close(); } catch { /* 已经关掉 */ } });
+    .catch((e) => { add("UI", "CDP 连接", false, (/** @type {Error} */ (e)).message); try { ws.close(); } catch { /* 已经关掉 */ } });
   if (!linked) return;
 
-  let id = 0; const pending = new Map(); const errs = [];
+  let id = 0;
+  /** @type {Map<number, (message: unknown) => void>} */
+  const pending = new Map();
+  /** @type {string[]} */
+  const errs = [];
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(typeof e.data === "string" ? e.data : String(e.data)); } catch { return; }
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); return; }
+    if (m.id && pending.has(m.id)) { (/** @type {(message: unknown) => void} */ (pending.get(m.id)))(m); pending.delete(m.id); return; }
     if (m.method === "Runtime.exceptionThrown") errs.push(String(m.params?.exceptionDetails?.exception?.description || "").split("\n")[0].slice(0, 120));
   };
-  const send = (method, params) => new Promise((res) => { const my = ++id; pending.set(my, res); ws.send(JSON.stringify({ id: my, method, params })); setTimeout(() => { if (pending.has(my)) { pending.delete(my); res({}); } }, 25000); });
+  /** @type {(method: string, params: Record<string, unknown>) => Promise<{result?: {result?: {value?: unknown}}}>} */
+  const send = (method, params) => new Promise((/** @type {(message: {result?: {result?: {value?: unknown}}}) => void} */ res) => { const my = ++id; pending.set(my, /** @type {(message: unknown) => void} */ (res)); ws.send(JSON.stringify({ id: my, method, params })); setTimeout(() => { if (pending.has(my)) { pending.delete(my); res({}); } }, 25000); });
+  /** @type {(expr: string, aw?: boolean) => Promise<unknown>} */
   const ev = async (expr, aw = false) => { const r = await send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: aw }); return r?.result?.result?.value; };
   await send("Runtime.enable", {}); await send("Page.enable", {});
 

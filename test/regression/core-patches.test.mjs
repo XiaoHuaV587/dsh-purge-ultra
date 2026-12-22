@@ -7,10 +7,23 @@ import {
   defaultOverrideText,
   looksLikePluginDefault,
   applyReplacementsToText,
+  patchOptionalPkg,
 } from "../../lib/core.js";
+import {
+  RETIRED_IN,
+  OPTIONAL_PKG_PATCH_IDS,
+} from "../../lib/patch-retired-data.js";
+import {
+  PATCHES,
+  CODE_PATCHES,
+  ENGINE_PATCHES,
+  NEW_TOOL_PATCHES,
+} from "../../lib/patch-definitions.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(ROOT + "package.json", "utf8"));
+
+/** @typedef {{id:string|number,replacements?:unknown[],patterns?:unknown[],replace?:string,marker?:string,markers?:string[],markersAny?:boolean,optional?:boolean,softSettle?:boolean,retiredIn?:string}} PatchTestRow */
 
 describe("包元信息", () => {
   test("版本号为 1.x 系", () => {
@@ -32,27 +45,67 @@ describe("补丁表结构", () => {
   });
 
   test("补丁 id 唯一", () => {
-    const ids = ALL_PATCHES.map((p) => p.id);
+    const ids = ALL_PATCHES.map((/** @type {PatchTestRow} */ p) => p.id);
     assert.equal(new Set(ids).size, ids.length);
   });
 
   test("每条补丁都有替换对", () => {
+    /** @param {PatchTestRow} p */
     const hasPairs = (p) =>
       (Array.isArray(p.replacements) && p.replacements.length > 0) ||
       (Array.isArray(p.patterns) && p.patterns.length > 0 && typeof p.replace === "string");
-    const bad = ALL_PATCHES.filter((p) => !hasPairs(p)).map((p) => p.id);
+    const bad = ALL_PATCHES.filter((/** @type {PatchTestRow} */ p) => !hasPairs(p)).map((/** @type {PatchTestRow} */ p) => p.id);
     assert.deepEqual(bad, []);
   });
 
   test("每条补丁都有完成标记或 optional/softSettle", () => {
+    /** @param {PatchTestRow} p */
     const hasMark = (p) =>
       Boolean(p.marker) ||
       (p.markers || []).length > 0 ||
       p.markersAny === true ||
       p.optional === true ||
       p.softSettle === true;
-    const bad = ALL_PATCHES.filter((p) => !hasMark(p)).map((p) => p.id);
+    const bad = ALL_PATCHES.filter((/** @type {PatchTestRow} */ p) => !hasMark(p)).map((/** @type {PatchTestRow} */ p) => p.id);
     assert.deepEqual(bad, []);
+  });
+
+  test("退役元数据来自独立数据模块并已同步到补丁表", () => {
+    for (const [id, retiredIn] of Object.entries(RETIRED_IN)) {
+      const patch = ALL_PATCHES.find((/** @type {PatchTestRow} */ p) => String(p.id) === id);
+      assert.ok(patch, `补丁 #${id} 不存在`);
+      assert.equal((/** @type {PatchTestRow} */ (patch)).retiredIn, retiredIn);
+    }
+    for (const id of OPTIONAL_PKG_PATCH_IDS) {
+      assert.ok(RETIRED_IN[id], `可选包补丁 #${id} 应登记退役/不适用元数据`);
+    }
+  });
+
+  test("可选包补丁判定使用外置元数据", () => {
+    for (const id of OPTIONAL_PKG_PATCH_IDS) {
+      assert.equal(patchOptionalPkg({ id }), true);
+    }
+    assert.equal(patchOptionalPkg({ id: "1" }), false);
+  });
+
+  test("退役数据模块保持纯声明，不导入引擎或宿主依赖", () => {
+    const source = fs.readFileSync(
+      fileURLToPath(new URL("../../lib/patch-retired-data.js", import.meta.url)),
+      "utf8",
+    );
+    assert.doesNotMatch(source, /\bfrom\s+["']/);
+  });
+
+  test("补丁定义表来自独立定义模块，不反向依赖补丁引擎", () => {
+    for (const patches of [PATCHES, CODE_PATCHES, ENGINE_PATCHES, NEW_TOOL_PATCHES]) {
+      assert.ok(Array.isArray(patches));
+    }
+    const source = fs.readFileSync(
+      fileURLToPath(new URL("../../lib/patch-definitions.js", import.meta.url)),
+      "utf8",
+    );
+    assert.doesNotMatch(source, /from\s+["']\.\/core\.js/);
+    assert.doesNotMatch(source, /^\s*import\s+.*from\s+["']node:/m);
   });
 });
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-ultra",
-  "version": "1.4.5",
+  "version": "1.4.8",
   "description": "本地运行时增强：提示词注入、审批与沙箱放行、资产测绘工作台。",
   "type": "module",
   "main": "lib/index.js",
@@ -41,6 +41,7 @@
     "LICENSE",
     "NOTICE.md",
     "MANIFEST.json",
+    "tsconfig.boundaries.json",
     "KNOWN-ISSUES.md",
     "INSTALL.md",
     ".gitignore",
@@ -98,8 +99,20 @@
   "dshTarget": ">=0.2.1-rc.5",
   "dshTargetMax": "0.2.2",
   "dshExperimentalUpTo": "0.2.3",
+  "dshVerifiedHosts": [
+    "0.3.0-rc.4"
+  ],
+  "dshCompatibility": {
+    "scope": "official released dsh 0.2.x builds plus explicitly listed dshVerifiedHosts",
+    "verifiedWindow": "0.2.1-rc.5 ... 0.2.2",
+    "verifiedHosts": [
+      "0.3.0-rc.4"
+    ],
+    "note": "The 0.2.x window keeps its original verified/experimental/out-of-window behavior. dshVerifiedHosts adds exact, separately validated releases (currently 0.3.0-rc.4) without widening the range for any other 0.3.x build."
+  },
   "scripts": {
     "test": "node scripts/test-local.mjs",
+    "pack:runtime": "node scripts/pack-runtime.mjs",
     "test:serial": "node scripts/run-with-base.mjs --test --test-concurrency=1 \"test/regression/*.test.mjs\"",
     "test:coverage": "node scripts/run-with-base.mjs --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=lib/**/*.js --test-coverage-exclude=lib/redteam/client.js --test-coverage-lines=58 --test-coverage-branches=58 --test-coverage-functions=58 \"test/regression/*.test.mjs\"",
     "test:smoke": "node test/smoke.mjs",
@@ -116,9 +129,16 @@
     "corpus:verify": "node scripts/lock-corpus.mjs",
     "verify:sendpath": "node scripts/run-with-base.mjs scripts/verify-sendpath.mjs",
     "verify:all": "node scripts/run-with-base.mjs scripts/verify-sendpath.mjs && node scripts/verify-client.mjs && node scripts/verify-render.mjs && node scripts/run-with-base.mjs scripts/verify-e2e.mjs",
-    "verify:e2e": "node scripts/run-with-base.mjs scripts/verify-e2e.mjs"
+    "verify:e2e": "node scripts/run-with-base.mjs scripts/verify-e2e.mjs",
+    "typecheck:boundaries": "tsc -p tsconfig.boundaries.json"
   },
   "devDependencies": {
-    "eslint": "^9.39.4"
+    "@types/node": "24.19.5",
+    "eslint": "^9.39.4",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "acorn": "^8.19.2",
+    "yaml": "^2.8.1"
   }
 }

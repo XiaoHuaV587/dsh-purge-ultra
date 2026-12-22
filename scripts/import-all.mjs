@@ -36,7 +36,7 @@ for (const d of dirs) {
         continue;
       }
       failed += 1;
-      console.error(`✗ ${d}/${f}: ${e && e.message}`);
+      console.error(`✗ ${d}/${f}: ${e && /** @type {Error} */ (e).message}`);
     }
   }
 }

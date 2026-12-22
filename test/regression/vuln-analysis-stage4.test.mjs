@@ -65,7 +65,7 @@ describe('第四阶段漏洞分析与证据规范化', () => {
       assert.equal(item.evidence, 'response marker A')
       assert.equal(item.source, 'scanner-a')
       assert.equal(item.observations.length, 2)
-      assert.deepEqual(new Set(item.observations.map(x => x.source)), new Set(['scanner-a', 'scanner-b']))
+      assert.deepEqual(new Set(item.observations.map((/** @type {{source:string}} */ x) => x.source)), new Set(['scanner-a', 'scanner-b']))
     } finally { st.close() }
   })
   test('漏洞状态变化记录旧状态、新状态、原因和操作者', () => {

@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+/** @param {string} rel */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 // 关键安全/接线锚点：重构时一旦被悄悄删掉，对应测试立即变红

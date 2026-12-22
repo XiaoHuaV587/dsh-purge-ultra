@@ -11,8 +11,11 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/** @param {string} rel */
 const imp = async (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
+/** @param {string} rel */
 const srcOf = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+/** @param {string} tag */
 const mkTmp = (tag) => fs.mkdtempSync(path.join(os.tmpdir(), `a4-${tag}-`));
 
 const core = await imp("lib/core.js");
@@ -27,11 +30,11 @@ const schema = await imp("lib/redteam/schema.js");
    这里惰性加载，拿不到就显式跳过那一组，而不是让整份测试文件挂掉。 */
 let toolsMod = null;
 let toolsErr = null;
-try { toolsMod = await imp("lib/redteam/tools.js"); } catch (e) { toolsErr = String(e && e.message ? e.message : e); }
+try { toolsMod = await imp("lib/redteam/tools.js"); } catch (e) { toolsErr = String(e && /** @type {{message?:string}} */ (e).message ? /** @type {{message?:string}} */ (e).message : e); }
 
 describe("P0-1 doctor 回滚正则不能提前收尾", () => {
   test("收尾锚点按行首对齐，不会停在 `\\t\\t\\t} catch {}`", () => {
-    const src = srcOf("lib/core.js");
+    const src = srcOf("lib/core/flash-silence.js");
     const line = src.split("\n").find((ln) => ln.includes(".bat") && ln.includes("[\\s\\S]*?"));
     assert.ok(line, "找不到 revertCmdFlash 的 spec 正则");
     assert.ok(line.includes("\\n\\t\\t\\}"), "收尾必须是 \\n\\t\\t} （行首对齐），否则会截在 catch {} 的缩进里");
@@ -62,14 +65,14 @@ describe("P0-2 shim 剥离必须连 begin 占位一起删", () => {
 
 describe("P0-3 补丁态只认真的改过", () => {
   test("软补丁：干净官方文本 patchApplied=false（filePatchSettled 才可能 true）", () => {
-    const soft = core.ALL_PATCHES.find((p) => [4, 25, 26, 5, 11, 12].includes(Number(p.id)));
+    const soft = core.ALL_PATCHES.find((/** @type {{id?:string|number}} */ p) => [4, 25, 26, 5, 11, 12].includes(Number(p.id)));
     assert.ok(soft, "找不到软补丁");
     const cleanText = "（一段与任何锚点都不匹配的官方文本）\n";
     assert.equal(core.patchApplied(cleanText, soft), false);
   });
 
   test("computePatchedFiles 只用 patchApplied，不用 filePatchOutcome", () => {
-    const src = srcOf("lib/core.js");
+    const src = srcOf("lib/core/patch-state.js");
     const at = src.indexOf("export function computePatchedFiles");
     const body = src.slice(at, at + 2000);
     assert.ok(body.includes("patchApplied(text, patch)"));
@@ -119,6 +122,7 @@ describe("P0-5 inboxBusy 认宿主 getter", () => {
 describe("P0-6 倍率只许乘一次", () => {
   const meta = new Map([["G6", { rule: null, cap: 0, dedup_scope: "service", points: 100 }]]);
   const opts = { meta, names: new Map() };
+  /** @param {Record<string,unknown>} extra */
   const mkRow = (extra) => Object.assign({ id: 7, code: "G6", asset_id: null, port: null, target: "1.2.3.4:80", self_created: 0 }, extra);
 
   test("points_final=true 时不再乘 multiplier", () => {
@@ -132,9 +136,10 @@ describe("P0-6 倍率只许乘一次", () => {
   });
 
   test("两处调用方都带了 points_final", () => {
-    const src = srcOf("lib/redteam/store-core.js");
-    assert.ok(src.includes("points: effPointsOf(h), points_final: true"));
-    assert.ok(src.includes("points: chainPointsOf(it), points_final: true"));
+    const boardSrc = srcOf("lib/redteam/store-score-board-query.js");
+    const chainSrc = srcOf("lib/redteam/store-score-chain.js");
+    assert.ok(boardSrc.includes("points: effPointsOf(h), points_final: true"));
+    assert.ok(chainSrc.includes("points: chainPointsOf(it), points_final: true"));
   });
 });
 
@@ -221,7 +226,9 @@ describe("P0-10 命令行首 token 要认引号", () => {
 
 describe("P0-11 并发闸门要能数到人", () => {
   const now = Date.now();
+  /** @param {unknown} svc */
   const ctxWith = (svc) => ({ get: () => svc });
+  /** @param {import('node:test').TestContext} t */
   const needTools = (t) => {
     if (toolsMod) return true;
     t.skip(`tools.js 在当前环境解析不了宿主工具（${toolsErr}）`);

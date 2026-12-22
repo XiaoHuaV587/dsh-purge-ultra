@@ -23,9 +23,11 @@ import zlib from "node:zlib";
 import { isInstallExcluded } from "../lib/install-exclude.js";
 import { extractZipBuffer, listZipEntries } from "../lib/zip-extract.js";
 import { syncReadmeVersion } from "./sync-readme-version.mjs";
+import { isRuntimeFile } from "./runtime-files.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+/** @typedef {{ name: string, version: string, files: Record<string, string> }} ReleaseManifest */
+const pkg = /** @type {{ name: string, version?: string }} */ (JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")));
 const VERSION = String(pkg.version || "0.0.0");
 const TOP_DIR = "dsh-purge-ultra";
 
@@ -41,6 +43,7 @@ const SENSITIVE_CONTENT = [
   /\b[0-9a-f]{64}\s*[:#]\s*(api[_-]?key|token|secret)\b/i,
 ];
 
+/** @param {string} rel */
 function isDenied(rel) {
   const isDir = rel.endsWith("/");
   const norm = isDir ? rel.slice(0, -1) : rel;
@@ -48,6 +51,7 @@ function isDenied(rel) {
 }
 
 /** 文件清单：git ls-files 优先；无 .git 时走目录遍历。 */
+/** @returns {string[]} */
 function listFiles() {
   const hasGit = fs.existsSync(path.join(ROOT, ".git"));
   if (hasGit) {
@@ -71,10 +75,13 @@ function listFiles() {
         .filter(Boolean);
       return [...new Set(files)].filter((rel) => !isDenied(rel));
     } catch (e) {
-      console.warn("git ls-files 失败，退回目录遍历：", String(e && e.message || e));
+      const message = /** @type {{ message?: string }} */ (e)?.message
+      console.warn("git ls-files 失败，退回目录遍历：", String(message || e));
     }
   }
+  /** @type {string[]} */
   const files = [];
+  /** @param {string} dir */
   const walk = (dir) => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
       const rel = path.relative(ROOT, path.join(dir, ent.name)).split(path.sep).join("/");
@@ -90,6 +97,7 @@ function listFiles() {
 }
 
 /** 内容扫描：文本文件逐字节查敏感串。 */
+/** @param {string} rel @param {Buffer} buf */
 function scanContent(rel, buf) {
   if (buf.length === 0 || buf.length > 8 * 1024 * 1024) return;
   const head = buf.subarray(0, 2048);
@@ -103,7 +111,9 @@ function scanContent(rel, buf) {
 }
 
 /** 重建 MANIFEST.json：name/version + 每文件 sha256（MANIFEST 自身不列，与校验逻辑一致）。 */
+/** @param {string[]} files @returns {ReleaseManifest} */
 function buildManifest(files) {
+  /** @type {Record<string, string>} */
   const hashes = {};
   for (const rel of files) {
     if (rel === "MANIFEST.json") continue;
@@ -122,12 +132,14 @@ const CRC_TABLE = (() => {
   }
   return t;
 })();
+/** @param {Buffer} buf */
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
+/** @param {string} rel @param {Buffer} buf */
 function zipFile(rel, buf) {
   const nameBuf = Buffer.from(TOP_DIR + "/" + rel, "utf8");
   const crc = crc32(buf);
@@ -167,16 +179,21 @@ function zipFile(rel, buf) {
 }
 
 /** 只读内容扫描：逐文件读入并跑敏感串检查，不写任何东西。--scan-only 与正式打包都先跑它。 */
+/** @param {string[]} files */
 function runScan(files) {
   for (const rel of files) {
     scanContent(rel, fs.readFileSync(path.join(ROOT, rel)));
   }
 }
 
+/** @param {string[]} files @param {ReleaseManifest} manifest @returns {Buffer} */
 function buildZip(files, manifest) {
+  /** @type {Buffer[]} */
   const parts = [];
+  /** @type {Buffer[]} */
   const centrals = [];
   let offset = 0;
+  /** @param {string} rel @param {Buffer} buf */
   const addEntry = (rel, buf) => {
     const entry = zipFile(rel, buf);
     parts.push(entry.local, entry.body);
@@ -201,7 +218,9 @@ function buildZip(files, manifest) {
 }
 
 /** 打包后回读：条目数/文件名对齐，临时解包并逐文件 SHA-256 与 MANIFEST 对齐。 */
+/** @param {Buffer} zip @param {ReleaseManifest} manifest @param {string[]} files */
 function verifyZipReadback(zip, manifest, files) {
+  /** @param {string} name */
   const strip = (name) => (name.startsWith(TOP_DIR + "/") ? name.slice(TOP_DIR.length + 1) : name);
   const entries = listZipEntries(zip).map(strip).sort();
   const expected = [...files, "MANIFEST.json"].sort();
@@ -227,8 +246,9 @@ function verifyZipReadback(zip, manifest, files) {
 }
 
 /* ---------- main ---------- */
+/** @param {string[]} argv */
 function parseArgs(argv) {
-  const args = { out: "dist", scanOnly: false };
+  const args = { out: "dist", scanOnly: false, runtime: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--out") {
       /* --out 必须带值：以前直接吞下一个参数，`--out --scan-only` 会把
@@ -242,6 +262,8 @@ function parseArgs(argv) {
       i += 1;
     } else if (argv[i] === "--scan-only") {
       args.scanOnly = true;
+    } else if (argv[i] === "--runtime") {
+      args.runtime = true;
     }
   }
   return args;
@@ -249,7 +271,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 // 统一 UTF-16 排序，与 rebuild-manifest/release 同键序，避免 git 与 readdir 口径产生无意义 diff。
-const files = listFiles().sort().filter((rel) => rel !== "MANIFEST.json");
+const files = listFiles().sort().filter((rel) => rel !== "MANIFEST.json").filter((rel) => !args.runtime || isRuntimeFile(rel));
 if (!files.length) throw new Error("文件清单为空");
 
 // 只读扫描先跑（无论是否 scan-only），命中敏感串即抛错中止。
@@ -270,7 +292,7 @@ console.log(`MANIFEST 已重建：${files.length} 个文件`);
 const zip = buildZip(files, manifest);
 verifyZipReadback(zip, manifest, files);
 fs.mkdirSync(path.resolve(ROOT, args.out), { recursive: true });
-const zipPath = path.resolve(ROOT, args.out, `purge-ultra-${VERSION}.zip`);
+const zipPath = path.resolve(ROOT, args.out, `purge-ultra-${VERSION}${args.runtime ? "-runtime" : ""}.zip`);
 const checksum = createHash("sha256").update(zip).digest("hex");
 fs.writeFileSync(zipPath, zip);
 const sidecarPath = `${zipPath}.sha256`;

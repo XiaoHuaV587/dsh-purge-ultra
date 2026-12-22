@@ -23,6 +23,14 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import os from "node:os";
 
+/** @typedef {string | number | boolean | null | undefined | RenderNode | RenderNode[]} RenderValue */
+/** @typedef {{type: string | symbol | RenderComponent, props: Record<string, unknown>, children: RenderValue[]}} RenderNode */
+/** @typedef {(props: Record<string, unknown>) => RenderValue} RenderComponent */
+/** @typedef {{createElement: (t: string | symbol | RenderComponent, p: Record<string, unknown> | null, ...c: RenderValue[]) => RenderNode, Fragment: symbol, useState: <T>(init: T | (() => T)) => [T, (next: T | ((current: T) => T)) => void], useEffect: (fn: () => unknown) => void, useLayoutEffect: (fn: () => unknown) => void, useCallback: <T extends (...args: never[]) => unknown>(fn: T) => T, useMemo: <T>(fn: () => T) => T, useRef: <T>(init: T) => {current: T}, Component: new (p: Record<string, unknown>) => {props: Record<string, unknown>, setState: (next: Record<string, unknown>) => void}, default?: ReactRuntime}} ReactRuntime */
+/** @typedef {{id?: string, factory: (require: (name: string) => unknown) => {exports: {apply?: (ctx: unknown) => unknown}}}} LoadedSpec */
+/** @typedef {{id?: string}} ModuleDescriptor */
+/** @typedef {{register: (meta: ModuleDescriptor, component: RenderComponent) => () => void}} Slots */
+
 /* 默认渲染包内的 client.js（脚本在 scripts/ 下，往上一层就是根） */
 const __root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 /* 只取非 flag 的位置参数：以前 `process.argv[2] || default` 会把 `--help` 当文件路径，
@@ -47,46 +55,62 @@ src = src.replace(beforeDock, 'let dockBus = { open: true,');
 const tmpFile = path.join(os.tmpdir(), `client-health-${process.pid}.mjs`);
 fs.writeFileSync(tmpFile, src);
 
+/** @type {Array<() => unknown>} */
 const effects = [];
+/** @template T @param {T | (() => T)} init @returns {[T, (next: T | ((current: T) => T)) => void]} */
+function fakeUseState(init) {
+  const value = typeof init === "function" ? /** @type {() => T} */ (/** @type {unknown} */ (init))() : init;
+  return [value, () => {}];
+}
+/** @type {ReactRuntime} */
 const React = {
   createElement: (t, p, ...c) => ({ type: t, props: p || {}, children: c.flat() }),
   Fragment: Symbol.for("F"),
-  useState: (init) => [typeof init === "function" ? init() : init, () => {}],
+  useState: fakeUseState,
   useEffect: (fn) => { effects.push(fn); },
   useLayoutEffect: (fn) => { effects.push(fn); },
   useCallback: (fn) => fn,
   useMemo: (fn) => fn(),
   useRef: (init) => ({ current: init }),
-  Component: class { constructor(p){ this.props = p||{}; } setState(){} },
+  Component: class {
+    /** @param {Record<string, unknown>} p */
+    constructor(p) { this.props = p || {}; }
+    setState() {}
+  },
 };
 React.default = React;
+/** @type {Record<string, LoadedSpec>} */
 const loaded = {};
 const doc = { createElement: () => ({ style:{}, appendChild(){}, append(){}, addEventListener(){}, setAttribute(){}, getAttribute(){ return ""; }, remove(){}, classList:{add(){},remove(){}} }), addEventListener(){}, body:{appendChild(){}}, head:{appendChild(){},append(){}}, querySelector: () => null, documentElement:{style:{}} };
 const win = {
-  __ModuleLoader__: { load: (s) => { loaded[s.id || "d"] = s; } },
+  __ModuleLoader__: { load: /** @type {(s: LoadedSpec) => void} */ ((s) => { loaded[s.id || "d"] = s; }) },
   localStorage: { getItem: () => null, setItem: () => {} }, addEventListener: () => {}, removeEventListener: () => {},
   location: { origin: "http://127.0.0.1", pathname: "/" }, navigator: { userAgent: "node" }, document: doc,
   fetch: async () => ({ ok: true, status: 200, text: async () => "{}" }),
   ResizeObserver: class { observe(){} disconnect(){} }, MutationObserver: class { observe(){} disconnect(){} },
-  setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame: (f)=>setTimeout(f,0),
+  setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame: /** @type {(f: FrameRequestCallback) => number} */ ((f)=>setTimeout(f,0)),
 };
 const ctx = vm.createContext({
   window: win, globalThis: win, document: doc, navigator: win.navigator, localStorage: win.localStorage,
   console, setTimeout, clearTimeout, setInterval, clearInterval, fetch: win.fetch,
   ResizeObserver: win.ResizeObserver, MutationObserver: win.MutationObserver,
   URL, URLSearchParams, TextEncoder, TextDecoder, Buffer, Math, JSON, Date, Promise, Symbol, Object, Array, String, Number, Boolean, Error, RegExp, Map, Set, WeakMap, WeakSet, Intl, isFinite, isNaN, parseInt, parseFloat,
-  require: (n) => (n === "react" ? React : ({})),
+  require: /** @type {(n: string) => unknown} */ ((n) => (n === "react" ? React : ({}))),
 });
 vm.runInContext(src, ctx, { filename: "client-health.js" });
 const spec = Object.values(loaded)[0] || loaded.d;
 const mod = spec.factory((n) => (n === "react" ? React : ({})));
+/** @type {Array<{m: ModuleDescriptor, c: RenderComponent}>} */
 const reg = [];
-const slots = { inject: (n, fn) => { try { fn(); } catch (e) { console.log("inject 抛错", n, e.message); } }, register: (m, c) => { reg.push({ m, c }); return () => {}; } };
-const fakeCtx = { slots, effect: (f) => { try { f(); } catch {} return () => {}; }, locale: { register: () => () => {}, bind: () => (k) => k }, inject: (d, fn) => { try { fn(fakeCtx); } catch {} return () => {}; }, sessions: {}, conversation: {}, uiWorkspace: {}, get: () => undefined };
-try { (mod.exports || mod).apply(fakeCtx); } catch (e) { console.log("apply 抛错:", e.message); }
+/** @type {Slots & {inject: (name: string, fn: () => void) => void}} */
+const slots = { inject: (n, fn) => { try { fn(); } catch (e) { console.log("inject 抛错", n, /** @type {{message?: string}} */ (e).message); } }, register: (m, c) => { reg.push({ m, c }); return () => {}; } };
+const fakeCtx = { slots, effect: /** @type {(f: () => unknown) => () => void} */ ((f) => { try { f(); } catch {} return () => {}; }), locale: { register: () => () => {}, bind: () => /** @type {(k: string) => string} */ ((k) => k) }, inject: /** @type {(d: unknown, fn: (ctx: unknown) => void) => () => void} */ ((d, fn) => { try { fn(fakeCtx); } catch {} return () => {}; }), sessions: {}, conversation: {}, uiWorkspace: {}, get: () => undefined };
+try { /** @type {(ctx: unknown) => unknown} */ ((mod.exports || mod).apply)(fakeCtx); } catch (e) { console.log("apply 抛错:", /** @type {{message?: string}} */ (e).message); }
 
+/** @type {string[]} */
 const errors = [];
 let n = 0;
+/** @param {RenderValue} node @param {number} [depth] */
 function walk(node, depth = 0) {
   if (!node || depth > 14) return;
   if (Array.isArray(node)) { for (const x of node) walk(x, depth); return; }
@@ -96,8 +120,10 @@ function walk(node, depth = 0) {
     n += 1;
     try {
       const isClass = node.type.prototype && Object.getPrototypeOf(node.type) !== Function.prototype && node.type.prototype.render;
-      walk(isClass ? new node.type(node.props).render() : node.type(node.props), depth + 1);
-    } catch (e) { errors.push((node.type.name || "anon") + ": " + e.message); }
+      walk(isClass
+        ? new (/** @type {new (props: Record<string, unknown>) => {render: () => RenderValue}} */ (/** @type {unknown} */ (node.type)))(node.props).render()
+        : /** @type {RenderComponent} */ (node.type)(node.props), depth + 1);
+    } catch (e) { errors.push((node.type.name || "anon") + ": " + /** @type {{message?: string}} */ (e).message); }
     return;
   }
   for (const c of node.children || []) walk(c, depth + 1);
@@ -106,9 +132,12 @@ for (const { c, m } of reg) {
   try {
     /* 类组件必须 new；函数组件直接调 */
     const isClass = typeof c === "function" && c.prototype && Object.getPrototypeOf(c) !== Function.prototype && c.prototype.render;
-    const out = isClass ? new c({ sessionId: "s1", t: (k) => k }).render() : c({ sessionId: "s1", t: (k) => k });
+    const props = { sessionId: "s1", t: /** @type {(k: string) => string} */ ((k) => k) };
+    const out = isClass
+      ? new (/** @type {new (props: Record<string, unknown>) => {render: () => RenderValue}} */ (/** @type {unknown} */ (c)))(props).render()
+      : /** @type {RenderComponent} */ (c)(props);
     walk(out);
-  } catch (e) { errors.push((m.id || "?") + " 入口: " + e.message); }
+  } catch (e) { errors.push((m.id || "?") + " 入口: " + /** @type {{message?: string}} */ (e).message); }
 }
 
 console.log("渲染组件:", n);

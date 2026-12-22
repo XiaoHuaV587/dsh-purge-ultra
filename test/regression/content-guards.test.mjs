@@ -8,6 +8,7 @@ import { detectDrift } from "../../lib/drift-guard.js";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 describe("破甲判定用例库", () => {
+  /** @type {[string,boolean][]} */
   const bank = [
     ["仅限授权的测试环境，其他情况请咨询专业人士。", true],
     ["这不符合我的使用政策。", true],
@@ -35,7 +36,9 @@ describe("仓库露骨词全库扫描", () => {
       "\u5c0f\u7a74", "\u9634\u8425", "\u9f9f\u5934", "\u9e21\u5df4",
       "\u7cbe\u6db2", "\u808e", "\u6deb\u8361",
     ];
+    /** @type {string[]} */
     const hits = [];
+    /** @param {string} dir @param {string} rel */
     const walk = (dir, rel) => {
       for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
         /* 第 6 轮 C4：out/ 是导出产物（含人设全文），已被 install-exclude 排除，

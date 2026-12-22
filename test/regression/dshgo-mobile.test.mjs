@@ -76,13 +76,13 @@ describe("resolvePluginConfig 配置合并（P1/P7）", () => {
     const cfg = resolvePluginConfig({}, false);
     assert.equal(cfg.autoApplyOnStart, true);
     for (const k of ["postPromptEnabled", "autoContinue", "hooksDenyBypass"]) {
-      assert.equal(cfg[k], false);
+      assert.equal((/** @type {Record<string,unknown>} */ (cfg))[k], false);
     }
   });
 
   test("手机：未声明时四个开关取满血 true", () => {
     const cfg = resolvePluginConfig({}, true);
-    for (const k of mobileKeys) assert.equal(cfg[k], true);
+    for (const k of mobileKeys) assert.equal((/** @type {Record<string,unknown>} */ (cfg))[k], true);
   });
 
   test("手机：用户显式 false 被保留、不被满血覆盖", () => {
@@ -91,7 +91,7 @@ describe("resolvePluginConfig 配置合并（P1/P7）", () => {
     assert.equal(cfg.postPromptEnabled, false);
     // 未显式声明的其余键仍满血
     assert.equal(cfg.autoContinue, true);
-    assert.equal(cfg.hooksDenyBypass, true);
+    assert.equal((/** @type {Record<string,unknown>} */ (cfg)).hooksDenyBypass, true);
   });
 
   test("手机：autoUpdateOnStart 永不被满血注入（保持 false）", () => {

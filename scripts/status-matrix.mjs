@@ -25,6 +25,7 @@ requireMain(import.meta.url, "status-matrix.mjs");
 
 const ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const argv = process.argv.slice(2);
+/** @param {string} n */
 const opt = (n) => {
   const i = argv.indexOf(n);
   return i >= 0 ? argv[i + 1] : "";
@@ -32,7 +33,9 @@ const opt = (n) => {
 const aiBase = opt("--ai-base") || process.env.DSH_BASE || "";
 const home = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
 
+/** @param {unknown} s @param {number} n */
 const pad = (s, n) => String(s).padEnd(n);
+/** @param {string} k @param {unknown} v */
 const line = (k, v) => console.log(`  ${pad(k, 14)} ${v}`);
 
 console.log("\nDSH 状态矩阵 / status matrix\n");
@@ -55,16 +58,17 @@ const backends = Object.entries(BACKENDS)
 line("已知后端", backends);
 
 // 2 · 补丁
+/** @type {{id:number,status:string}[]} */
 let entries = [];
 let hostNote = "";
 if (aiBase && fs.existsSync(aiBase)) {
   try {
     const core = await import("../lib/core.js");
     const st = await core.patchStatus(aiBase);
-    const statusMap = st?.status || st || {};
+    const statusMap = /** @type {Record<string,unknown>} */ (st?.status || st || {});
     entries = Object.entries(statusMap).map(([id, status]) => ({ id: Number(id), status: String(status) }));
   } catch (e) {
-    hostNote = `读取补丁状态失败：${String(e?.message || e).slice(0, 60)}`;
+    hostNote = `读取补丁状态失败：${String(e && /** @type {{message?:string}} */ (e).message || e).slice(0, 60)}`;
   }
 } else {
   hostNote = "未找到宿主（--ai-base 未给或路径不存在）";
@@ -104,7 +108,7 @@ try {
   const r = verifyTree(ROOT, manifest);
   line("源码校验", sumIntegrity(r));
 } catch (e) {
-  line("源码校验", `失败：${String(e?.message || e).slice(0, 60)}`);
+  line("源码校验", `失败：${String(e && /** @type {{message?:string}} */ (e).message || e).slice(0, 60)}`);
 }
 
 console.log("\n说明：本命令只读。原生 App 内无面板（client.platform = web）。\n");

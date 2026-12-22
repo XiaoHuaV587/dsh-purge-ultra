@@ -15,6 +15,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+/** @typedef {{id: string, name: string, applies: boolean, retiredIn: string | null, matchedIndex: number, status: string | null, applied: boolean}} AuditRow */
+
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const argv = process.argv.slice(2);
 const json = argv.includes("--json");
@@ -33,7 +35,7 @@ const aiArg = (() => {
     console.error("  例：node scripts/audit.mjs --ai-base \"D:\\DSH\\resources\\app\\dsh\\node_modules\\@deepseek-ai\"");
     process.exit(2);
   }
-  return next;
+  return /** @type {string} */ (next);
 })();
 if (aiEqArg && !aiArg) {
   console.error("[ERROR] --ai-base= 后面是空的");
@@ -44,7 +46,7 @@ const core = await import(pathToFileURL(path.join(HERE, "lib", "core.js")).href)
 
 /** 插件常跑在纯 node 宿主里（findAiBase 会判 web 拿不到），这里自己扫安装目录兜底。 */
 function findDesktopAiBase() {
-  const roots = [process.env.DSH_AI_BASE, process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs"), "C:\\", "D:\\", "E:\\"].filter(Boolean);
+  const roots = /** @type {string[]} */ ([process.env.DSH_AI_BASE, process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs"), "C:\\", "D:\\", "E:\\"].filter(Boolean));
   for (const r of roots) {
     for (const name of ["DSH", "dsh", "DeepSeek Harness"]) {
       for (const rel of [["resources", "app", "dsh", "node_modules", "@deepseek-ai"], ["resources", "app.asar.unpacked", "dsh", "node_modules", "@deepseek-ai"]]) {
@@ -63,7 +65,7 @@ if (!aiBase) {
 }
 
 const host = typeof core.hostInfo === "function" ? core.hostInfo(aiBase) : null;
-const rows = await core.auditPatches(aiBase);
+const rows = /** @type {AuditRow[]} */ (await core.auditPatches(aiBase));
 
 if (json) {
   console.log(JSON.stringify({ host, rows }, null, 2));
@@ -71,8 +73,9 @@ if (json) {
   console.log("宿主      " + (host ? `${host.version || "?"}  build=${String(host.buildCommit || "?").slice(0, 12)}` : "?"));
   console.log("包目录    " + aiBase);
   if (host) console.log("asar      " + (host.asarSealed ? "密封（补丁不会生效！）" : "已让开（解包树生效）"));
+  /** @type {Record<string, number>} */
   const tally = {};
-  for (const r of rows) tally[r.status] = (tally[r.status] || 0) + 1;
+  for (const r of rows) tally[/** @type {string} */ (r.status)] = (tally[/** @type {string} */ (r.status)] || 0) + 1;
   console.log("状态分布  " + JSON.stringify(tally));
   console.log("");
   console.log("id    状态       命中  retired  名称");

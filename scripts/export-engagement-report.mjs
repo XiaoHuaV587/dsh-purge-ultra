@@ -19,6 +19,7 @@ import { join, resolve, sep } from "node:path";
 import { RedteamStore } from "../lib/redteam/store-core.js";
 
 const argv = process.argv.slice(2);
+/** @template {string | undefined} T @param {string} name @param {T} fallback @returns {string | T} */
 const argOf = (name, fallback) => {
   const i = argv.indexOf("--" + name);
   return i === -1 || argv[i + 1] === undefined ? fallback : argv[i + 1];

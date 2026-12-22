@@ -19,12 +19,16 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+/** @typedef {Error & {rollback: {rolled?: string[], failed?: Array<[string, string]>, partial?: Array<[string, number]>, skipped?: string[]}}} RollbackError */
+/** @typedef {{type: string, text?: string, block?: {text?: string, type?: string}, [key: string]: unknown}} StreamChunk */
 /* E-03：全程使用隔离 DSH_HOME，备份历史/索引/状态不得写入真实 ~/.dsh。
    必须在 import core 之前设定，使 core 内部状态路径从第一次解析就落在临时 HOME。 */
 process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-home-'));
 let pass = 0;
+/** @type {string[]} */
 const fails = [];
 
+/** @param {string} name @param {unknown} cond @param {unknown} [extra] */
 function ok(name, cond, extra = '') {
   if (cond) { pass++; return; }
   fails.push(name + (extra ? ' — ' + extra : ''));
@@ -32,9 +36,11 @@ function ok(name, cond, extra = '') {
 /* 跳过 ≠ 通过：环境缺依赖时单独计数，不贡献"通过"数，
    否则 Windows 上没 zip 的那几条安全用例永远是绿的。 */
 const skipped = [];
+/** @param {string} name */
 function skip(name) {
   skipped.push(name);
 }
+/** @param {string} name @param {unknown} actual @param {unknown} expected */
 function eq(name, actual, expected) {
   ok(name, JSON.stringify(actual) === JSON.stringify(expected), `得到 ${JSON.stringify(actual)} 期望 ${JSON.stringify(expected)}`);
 }
@@ -53,17 +59,19 @@ ok('dshTarget 是实测下限', pkg.dshTarget === '>=0.2.1-rc.5', pkg.dshTarget)
 
 // ── 补丁表 ─────────────────────────────────────────────────────────────
 eq('补丁条数', core.ALL_PATCHES.length, 93);
-const ids = core.ALL_PATCHES.map((p) => p.id);
+const ids = core.ALL_PATCHES.map((/** @type {{id: number}} */ p) => p.id);
 eq('补丁 id 唯一', new Set(ids).size, ids.length);
 // 补丁有两种形态：replacements[] 或 patterns[]+replace，两种都算合法
+/** @param {{replacements?: unknown[], patterns?: unknown[], replace?: unknown}} p */
 const hasPairs = (p) => (Array.isArray(p.replacements) && p.replacements.length > 0)
   || (Array.isArray(p.patterns) && p.patterns.length > 0 && typeof p.replace === 'string');
-const noPairs = core.ALL_PATCHES.filter((p) => !hasPairs(p)).map((p) => p.id + ':' + p.name);
+const noPairs = core.ALL_PATCHES.filter((/** @type {Parameters<typeof hasPairs>[0]} */ p) => !hasPairs(p)).map((/** @type {{id: number|string, name: string}} */ p) => p.id + ':' + p.name);
 ok('每条补丁都有替换对', noPairs.length === 0, noPairs.join(', '));
 // 完成标记的写法有三种：markers[] / marker（单数）/ markersAny / optional
+/** @param {{marker?: unknown, markers?: unknown[], markersAny?: unknown, optional?: unknown, softSettle?: unknown}} p */
 const hasMark = (p) => Boolean(p.marker) || (p.markers || []).length > 0 || p.markersAny === true
   || p.optional === true || p.softSettle === true; // 迁移型补丁没有标记，靠 softSettle 声明
-const noMarker = core.ALL_PATCHES.filter((p) => !hasMark(p)).map((p) => p.id);
+const noMarker = core.ALL_PATCHES.filter((/** @type {Parameters<typeof hasMark>[0]} */ p) => !hasMark(p)).map((/** @type {{id: number|string}} */ p) => p.id);
 ok('每条补丁都有完成标记或 optional', noMarker.length === 0, '缺: ' + noMarker.join(','));
 
 // ── 人设 ───────────────────────────────────────────────────────────────
@@ -93,7 +101,7 @@ ok('模板块数 > 15', merge.splitTopBlocks(tpl).blocks.length > 15, String(mer
 
 const brokenRow = '    - id: tool-subagent-list-agents\n      name: \'@deepseek-ai/dsh-tool-subagent-control/list-agents\'\n      disabled: false\n\n';
 const userWithBroken = tpl.replace('    - id: tool-subagent\n', brokenRow + '    - id: tool-subagent\n') + '\n- id: my-extra\n  name: custom\n';
-const merged = merge.mergePresetByBlocks(userWithBroken, tpl, { dropIds: merge.KNOWN_BROKEN_ROWS.map((r) => r.id) });
+const merged = merge.mergePresetByBlocks(userWithBroken, tpl, { dropIds: merge.KNOWN_BROKEN_ROWS.map((/** @type {{id: string}} */ r) => r.id) });
 eq('合并后坏行消失', /list-agents/.test(merged.text), false);
 eq('合并后自定义行保留', merged.text.includes('my-extra'), true);
 eq('合并后原有行保留', merged.text.includes('- id: tool-subagent\n'), true);
@@ -196,7 +204,9 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   const path2 = await import('node:path');
   /* 词表用码点拼出来，避免守卫自己成为命中项 */
   const BANNED = ['\u5c0f\u7a74', '\u9634\u8482', '\u9f9f\u5934', '\u9e21\u5df4', '\u7cbe\u6db2', '\u808e', '\u6deb\u8361'];
+/** @type {string[]} */
   const hits = [];
+  /** @param {string} dir @param {string} rel */
   const walk = (dir, rel) => {
     for (const ent of fs2.readdirSync(dir, { withFileTypes: true })) {
       /* 第 6 轮 C4：out/ 是本机导出产物（人设全文落地处），已在 install-exclude 里排除，
@@ -251,7 +261,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* 网络自更新默认停用 */
   let refused = false;
-  try { await upd.applyUpdate([], {}); } catch (e) { refused = /已停用网络自更新/.test(String(e && e.message)); }
+  try { await upd.applyUpdate([], {}); } catch (e) { refused = /已停用网络自更新/.test(String(e && (/** @type {{message?: unknown}} */ (e)).message)); }
   eq('网络自更新默认停用', refused, true);
 
   /* 本地包更新 + 清单外文件拒绝 */
@@ -266,6 +276,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   fs2.writeFileSync(path.join(src, 'lib', 'a.js'), 'NEW');
   const pkgText = JSON.stringify({ name: 'dsh-purge-ultra', version: '1.1.0', files: ['lib'] }, null, 2) + String.fromCharCode(10);
   fs2.writeFileSync(path.join(src, 'package.json'), pkgText);
+  /** @param {string} t */
   const h = (t) => crypto2.createHash('sha256').update(t).digest('hex');
   fs2.writeFileSync(path.join(src, 'MANIFEST.json'), JSON.stringify({
     name: 'dsh-purge-ultra', version: '1.1.0', files: { 'lib/a.js': h('NEW'), 'package.json': h(pkgText) },
@@ -287,7 +298,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     const zip2 = path.join(base, 'evil.zip');
     execFileSync('zip', ['-qr', zip2, 'dsh-purge-ultra'], { cwd: path.join(base, 'src2') });
     let rejected = false;
-    try { await upd.updateFromArchive(zip2, { dests: [dest] }); } catch (e) { rejected = /清单外/.test(String(e && e.message)); }
+    try { await upd.updateFromArchive(zip2, { dests: [dest] }); } catch (e) { rejected = /清单外/.test(String(e && (/** @type {{message?: unknown}} */ (e)).message)); }
     eq('清单外文件被拒绝', rejected, true);
     eq('拒绝后目标未变', fs2.readFileSync(path.join(dest, 'lib', 'a.js'), 'utf8'), 'NEW');
   } else {
@@ -298,7 +309,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   /* CLI 与面板接线 */
   const binSrc = fs2.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8');
   ok('CLI 有 --update-from', /--update-from/.test(binSrc));
-  const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'gateway-router.js'), 'utf8');
   ok('面板标注不可自动更新', /upstream_only: true/.test(idxSrc));
 }
 
@@ -320,13 +331,14 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   ok('looksPatched 标记优先', core.looksPatched(f, base, new Set()) === true);
   const plain = path.join(base, 'plain.js');
   fs2.writeFileSync(plain, 'nothing special' + String.fromCharCode(10));
+  /** @param {string} x */
   const norm = (x) => x.replace(/\\/g, '/').toLowerCase();
   ok('looksPatched 无标记时按集合判定', core.looksPatched(plain, base, new Set([norm(plain)])) === true);
   ok('looksPatched 集合里没有就 false', core.looksPatched(plain, base, new Set()) === false);
   fs2.rmSync(base, { recursive: true, force: true });
 
-  const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
-  ok('Web UI apply 错误带 rollback 明细', /rollback: \(e && e\.rollback\) \|\| null/.test(idxSrc));
+  const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'gateway-router.js'), 'utf8');
+  ok('Web UI apply 错误带 rollback 明细', /rollback:\s*\(e\s*&&\s*\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?\(e\)\)\.rollback\)\s*\|\|\s*null/.test(idxSrc));
   ok('Web UI apply 错误带 hints', /hints,\n/.test(idxSrc));
 }
 
@@ -337,23 +349,23 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* revertOne 返回 errors（不抛）→ 必须进 failed */
   {
-    let err = null;
+    let err = /** @type {RollbackError} */ (/** @type {unknown} */ (null));
     try {
       await core.withHostRollback(['a'], async () => { throw new Error('apply fail'); },
         async () => ({ errors: [['x', 'revert failed']], reverted: [], skipped: [] }), async () => true);
-    } catch (e) { err = e; }
+    } catch (e) { err = /** @type {RollbackError} */ (e); }
     eq('R-07R 回滚失败不再算 rolled', (err.rollback.rolled || []).length, 0);
     ok('R-07R 记入 failed', (err.rollback.failed || []).some(([p, e]) => p === 'a' && /revert failed/.test(e)));
-    ok('R-07R 提示里出现回滚失败', core.formatRollbackHint(err).some((l) => /回滚失败/.test(l)));
+    ok('R-07R 提示里出现回滚失败', core.formatRollbackHint(err).some((/** @type {string} */ l) => /回滚失败/.test(l)));
   }
 
   /* skipped 非空 → 记为部分还原 */
   {
-    let err = null;
+    let err = /** @type {RollbackError} */ (/** @type {unknown} */ (null));
     try {
       await core.withHostRollback(['b'], async () => { throw new Error('apply fail'); },
         async () => ({ errors: [], reverted: [], skipped: ['f1', 'f2'] }), async () => true);
-    } catch (e) { err = e; }
+    } catch (e) { err = /** @type {RollbackError} */ (e); }
     eq('R-07R 部分还原被记下', (err.rollback.partial || []).map(([p, n]) => `${p}:${n}`), ['b:2']);
   }
 
@@ -365,13 +377,13 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     const f = path.join(d, 'x.js');
     fs2.writeFileSync(f, 'ORIGINAL\n');
     fs2.writeFileSync(f + '.dshpurge.bak', 'OLD-BACKUP\n');
-    let err = null;
+    let err = /** @type {RollbackError} */ (/** @type {unknown} */ (null));
     try {
       await core.withHostRollback([d], async () => { throw new Error('写文件前就失败'); },
-        async (p) => { fs2.writeFileSync(path.join(p, 'x.js'), 'FROM-BAK\n'); return { errors: [], skipped: [] }; },
+        async (/** @type {string} */ p) => { fs2.writeFileSync(path.join(p, 'x.js'), 'FROM-BAK\n'); return { errors: [], skipped: [] }; },
         async () => true,
         async () => false);   // 没有任何改动
-    } catch (e) { err = e; }
+    } catch (e) { err = /** @type {RollbackError} */ (e); }
     eq('R-07R2 未改动宿主不被回滚', fs2.readFileSync(f, 'utf8'), 'ORIGINAL\n');
     eq('R-07R2 rolled 为空', (err.rollback.rolled || []).length, 0);
     fs2.rmSync(base, { recursive: true, force: true });
@@ -392,7 +404,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* P0：apply → apply → revert 必须逐字节回到原版（用真实补丁 pattern 造最小宿主） */
   {
-    const p1 = core.ALL_PATCHES.find((x) => x.id === 1);
+    const p1 = core.ALL_PATCHES.find((/** @type {{id: number}} */ x) => x.id === 1);
     const base = fs2.mkdtempSync(path.join(os2.tmpdir(), 'p0-'));
     const dir = path.join(base, '@deepseek-ai', 'dsh-agent-instructions', 'lib');
     fs2.mkdirSync(dir, { recursive: true });
@@ -419,8 +431,8 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
      用 tool-ask-user(#99) 这个目标：它的干净原文不含别的补丁标记，
      能真实走到 clean 分支（agent-instructions 的弱句会被 #2 标记误判）。 */
   {
-    ok('P0 有多标记识别', /PATCHED_MARKERS/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8')));
-    const p99 = core.ALL_PATCHES.find((x) => x.id === 99);
+    ok('P0 有多标记识别', /PATCHED_MARKERS/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'patch-state.js'), 'utf8')));
+    const p99 = core.ALL_PATCHES.find((/** @type {{id: number}} */ x) => x.id === 99);
     const base = fs2.mkdtempSync(path.join(os2.tmpdir(), 'p0b-'));
     const dir = path.join(base, 'dsh-tool-ask-user', 'lib');
     fs2.mkdirSync(dir, { recursive: true });
@@ -441,15 +453,15 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   /* R-07R：中途失败的宿主也要进回滚候选（clean 时） */
   {
     const base = fs2.mkdtempSync(path.join(os2.tmpdir(), 'r07r-'));
-    const mk = (n) => { const d = path.join(base, n); fs2.mkdirSync(d); const f = path.join(d, 'x.js'); fs2.writeFileSync(f, 'PATCHED\n'); return { d, f }; };
+    const mk = (/** @type {string} */ n) => { const d = path.join(base, n); fs2.mkdirSync(d); const f = path.join(d, 'x.js'); fs2.writeFileSync(f, 'PATCHED\n'); return { d, f }; };
     const h1 = mk('h1'); const h2 = mk('h2');
-    let err = null;
+    let err = /** @type {RollbackError} */ (/** @type {unknown} */ (null));
     try {
-      await core.withHostRollback([h1.d, h2.d], async (d) => {
+      await core.withHostRollback([h1.d, h2.d], async (/** @type {string} */ d) => {
         fs2.writeFileSync(path.join(d, 'x.js'), 'PARTIAL\n');
         if (d.endsWith('h2')) throw new Error('第二台中途失败');
-      }, async (d) => fs2.writeFileSync(path.join(d, 'x.js'), 'ORIGINAL\n'), async () => true);
-    } catch (e) { err = e; }
+      }, async (/** @type {string} */ d) => fs2.writeFileSync(path.join(d, 'x.js'), 'ORIGINAL\n'), async () => true);
+    } catch (e) { err = /** @type {RollbackError} */ (e); }
     eq('R-07R 中途失败的宿主也被回滚', fs2.readFileSync(h2.f, 'utf8'), 'ORIGINAL\n');
     ok('R-07R 回滚列表含两台', (err.rollback.rolled || []).length === 2);
     fs2.rmSync(base, { recursive: true, force: true });
@@ -479,16 +491,16 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   /* 场景一：h1 干净 → 失败后回滚；h2 抛错 */
   {
     const base = fs2.mkdtempSync(path.join(os2.tmpdir(), 'r07a-'));
-    const mk = (n) => { const d = path.join(base, n); fs2.mkdirSync(d); const f = path.join(d, 'index.js'); fs2.writeFileSync(f, 'ORIGINAL\n'); return { d, f }; };
+    const mk = (/** @type {string} */ n) => { const d = path.join(base, n); fs2.mkdirSync(d); const f = path.join(d, 'index.js'); fs2.writeFileSync(f, 'ORIGINAL\n'); return { d, f }; };
     const h1 = mk('h1'); const h2 = mk('h2');
-    const apply = async (d) => {
+    const apply = async (/** @type {string} */ d) => {
       fs2.writeFileSync(path.join(d, 'index.js'), 'PATCHED\n');
       if (d.endsWith('h2')) throw new Error('第二台失败');
       return true;
     };
-    const revert = async (d) => { fs2.writeFileSync(path.join(d, 'index.js'), 'ORIGINAL\n'); };
-    let err = null;
-    try { await core.withHostRollback([h1.d, h2.d], apply, revert, async () => true); } catch (e) { err = e; }
+    const revert = async (/** @type {string} */ d) => { fs2.writeFileSync(path.join(d, 'index.js'), 'ORIGINAL\n'); };
+    let err = /** @type {RollbackError} */ (/** @type {unknown} */ (null));
+    try { await core.withHostRollback([h1.d, h2.d], apply, revert, async () => true); } catch (e) { err = /** @type {RollbackError} */ (e); }
     ok('R-07 失败会抛错', Boolean(err));
     ok('R-07 干净宿主被回滚（含中途失败的 h2）', (err.rollback.rolled || []).map((p) => path.basename(p)).includes('h1'));
     eq('R-07 干净宿主内容复原', fs2.readFileSync(h1.f, 'utf8'), 'ORIGINAL\n');
@@ -499,15 +511,15 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   /* 场景二：h1 本次之前就有补丁 → 不回滚，只记 skipped */
   {
     const base = fs2.mkdtempSync(path.join(os2.tmpdir(), 'r07b-'));
-    const mk = (n) => { const d = path.join(base, n); fs2.mkdirSync(d); const f = path.join(d, 'index.js'); fs2.writeFileSync(f, 'PATCHED-BEFORE\n'); return { d, f }; };
+    const mk = (/** @type {string} */ n) => { const d = path.join(base, n); fs2.mkdirSync(d); const f = path.join(d, 'index.js'); fs2.writeFileSync(f, 'PATCHED-BEFORE\n'); return { d, f }; };
     const h1 = mk('h1'); const h2 = mk('h2');
-    const apply = async (d) => { if (d.endsWith('h2')) throw new Error('第二台失败'); };
-    const revert = async (d) => { fs2.writeFileSync(path.join(d, 'index.js'), 'REVERTED\n'); };
-    let err = null;
-    try { await core.withHostRollback([h1.d, h2.d], apply, revert, async (d) => !d.endsWith('h1')); } catch (e) { err = e; }
+    const apply = async (/** @type {string} */ d) => { if (d.endsWith('h2')) throw new Error('第二台失败'); };
+    const revert = async (/** @type {string} */ d) => { fs2.writeFileSync(path.join(d, 'index.js'), 'REVERTED\n'); };
+    let err = /** @type {RollbackError} */ (/** @type {unknown} */ (null));
+    try { await core.withHostRollback([h1.d, h2.d], apply, revert, async (/** @type {string} */ d) => !d.endsWith('h1')); } catch (e) { err = /** @type {RollbackError} */ (e); }
     eq('R-07 原本有补丁的宿主不碰', fs2.readFileSync(h1.f, 'utf8'), 'PATCHED-BEFORE\n');
     eq('R-07 记为 skipped', (err.rollback.skipped || []).map((p) => path.basename(p)), ['h1']);
-    ok('R-07 提示写明未回滚原因', core.formatRollbackHint(err).some((l) => /就有补丁/.test(l)));
+    ok('R-07 提示写明未回滚原因', core.formatRollbackHint(err).some((/** @type {string} */ l) => /就有补丁/.test(l)));
     fs2.rmSync(base, { recursive: true, force: true });
   }
 
@@ -517,22 +529,22 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     const d1 = path.join(base, 'h1'); fs2.mkdirSync(d1);
     const apply = async () => true;
     const revert = async () => { throw new Error('文件被占用'); };
-    let err = null;
-    try { await core.withHostRollback([d1], async () => { throw new Error('应用失败'); }, revert, async () => true); } catch (e) { err = e; }
+    let err = /** @type {RollbackError} */ (/** @type {unknown} */ (null));
+    try { await core.withHostRollback([d1], async () => { throw new Error('应用失败'); }, revert, async () => true); } catch (e) { err = /** @type {RollbackError} */ (e); }
     /* 第一台在 throw 之前没进 applied（applyOne 先抛），所以 rolled 为空；验证结构即可 */
     ok('R-07 错误带 rollback 结构', Boolean(err && err.rollback));
-    let err2 = null;
-    try { await core.withHostRollback([d1, path.join(base, 'h2')], async (d) => { fs2.mkdirSync(d, { recursive: true }); if (d.endsWith('h2')) throw new Error('x'); }, revert, async () => true); } catch (e) { err2 = e; }
+    let err2 = /** @type {RollbackError} */ (/** @type {unknown} */ (null));
+    try { await core.withHostRollback([d1, path.join(base, 'h2')], async (/** @type {string} */ d) => { fs2.mkdirSync(d, { recursive: true }); if (d.endsWith('h2')) throw new Error('x'); }, revert, async () => true); } catch (e) { err2 = /** @type {RollbackError} */ (e); }
     ok('R-07 回滚失败被记录', (err2.rollback.failed || []).length >= 1);
     fs2.rmSync(base, { recursive: true, force: true });
   }
 
   /* 接线检查：applyPatchesAllHosts 走外壳，CLI/命令层显示提示 */
   {
-    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'apply-runtime.js'), 'utf8');
     ok('R-07 applyPatchesAllHosts 用事务外壳', /await withHostRollback\(targets/.test(coreSrc));
     ok('R-07 CLI 显示回滚结果', /formatRollbackHint/.test(fs2.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8')));
-    ok('R-07 命令层显示回滚结果', /formatRollbackHint/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8')));
+    ok('R-07 命令层显示回滚结果', /formatRollbackHint/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'purge-command.js'), 'utf8')));
   }
 }
 
@@ -551,13 +563,13 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     fs2.writeFileSync(f + '.dshpurge.bak', '');
     const core = await import(pathToFileURL(path.join(ROOT, 'lib', 'core.js')).href);
     const r = await core.backupAll(path.join(base, '@deepseek-ai'));
-    ok('R-01R 空备份进 errors', (r.errors || []).some(([, e]) => /空文件/.test(e)));
+    ok('R-01R 空备份进 errors', (r.errors || []).some((/** @type {[string, string]} */ [, e]) => /空文件/.test(e)));
     fs2.rmSync(base, { recursive: true, force: true });
   }
 
   /* R-11：/purge-ultra/uninstall 的 note 要带备份路径 */
   {
-    const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+    const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'gateway-router.js'), 'utf8');
     ok('R-11 路由 note 带人格备份', /人格已备份到 \$\{result\.override\.backup\}/.test(idxSrc));
     ok('R-11 路由 note 带规则库备份', /规则库已备份到 \$\{result\.rules\.backup\}/.test(idxSrc));
     ok('R-11B 卸载确认文案提到备份', /purge-ultra-backups/.test(fs2.readFileSync(path.join(ROOT, 'client.js'), 'utf8')));
@@ -611,6 +623,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     if (parseYaml) {
       const before = parseYaml(user, { logLevel: 'silent', schema: 'failsafe' });
       const after = parseYaml(out.text, { logLevel: 'silent', schema: 'failsafe' });
+      /** @param {unknown} doc */
       const dig = (doc) => JSON.stringify(doc).match(/"id":"delegation"[^}]*/)?.[0] || '';
       eq('R-10 真实模板 delegation 语义不变', dig(after), dig(before));
       ok('R-10 顶层没有被 worker-thread 行污染', !/"id":"delegation","name":"@deepseek-ai\/dsh-workflow-worker-thread"/.test(JSON.stringify(after)));
@@ -619,13 +632,13 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* R-06：backupAll 是"返回 errors"不是抛，applyPatches 必须看返回值 */
   {
-    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'apply-status.js'), 'utf8');
     ok('R-06 applyPatches 检查 backup.errors', /backup && Array\.isArray\(backup\.errors\)/.test(coreSrc));
   }
 
   /* R-01 索引回退路径：0 字节备份不还原 */
   {
-    const src = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+    const src = fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'patch-state.js'), 'utf8');
     const fnStart = src.indexOf('function restoreMissingOriginalsFromBak');
     const seg = src.slice(fnStart, fnStart + 4000);
     ok('R-01 索引路径有 size 检查', /bakSize === 0\) continue/.test(seg));
@@ -665,8 +678,8 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* R-11：面板路径也列出备份目录 */
   {
-    const src = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
-    ok('R-11 面板显示备份路径', /已备份到 \$\{rec\.backup\}/.test(src));
+    const src = fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'purge-command.js'), 'utf8');
+    ok('R-11 面板显示备份路径', /已备份到 \$\{[\s\S]{0,160}\(rec\)\)\.backup\}/.test(src));
   }
 }
 
@@ -676,6 +689,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   const os2 = await import('node:os');
   const yamlPath = '/opt/dsh/node_modules/yaml/dist/index.js';
   const parseYaml = fs2.existsSync(yamlPath) ? (await import(pathToFileURL(yamlPath).href)).parse : null;
+  /** @param {string} t */
   const parseOk = (t) => { if (!parseYaml) return true; try { parseYaml(t, { logLevel: 'silent', schema: 'failsafe' }); return true; } catch { return false; } };
 
   /* R-10：模板在已有分组里新增的嵌套行要补进用户预设，自定义行保留，产物仍是合法 YAML */
@@ -706,7 +720,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
         const tools = await import(pathToFileURL(path.join(ROOT, 'lib', 'redteam', 'tools.js')).href);
         cands = tools.toolHostCandidatePaths();
       } catch { cands = null; }   // 没有宿主 dsh-tools 时模块会抛，源码断言兜底
-      if (cands) ok('R-05 自定义 profile 在候选里', cands.some((p) => p.includes('custom')));
+      if (cands) ok('R-05 自定义 profile 在候选里', cands.some((/** @type {string} */ p) => p.includes('custom')));
       else ok('R-05 扫描 profiles 目录', /readdirSync\(dir\)/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'redteam', 'tools.js'), 'utf8')));
     } finally {
       if (prev === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prev;
@@ -716,13 +730,15 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* R-08：钩子的闸要在 dispose 时放开，否则同一 ctx 重新 apply 不会重挂 */
   {
+    /** @type {string[]} */
     const handlers = [];
+    /** @type {Array<() => unknown>} */
     const disposers = [];
-    const ctx = {
-      on(evt) { handlers.push(evt); return () => { const i = handlers.lastIndexOf(evt); if (i >= 0) handlers.splice(i, 1); }; },
-      effect(fn) { const d = fn(); if (typeof d === 'function') disposers.push(d); },
+    const ctx = /** @type {Record<string, unknown> & {on(evt: string): () => void, effect(fn: () => unknown): void, inject(): void, get(): undefined, logger: {info(): void, error(): void}}} */ ({
+      on(/** @type {string} */ evt) { handlers.push(evt); return () => { const i = handlers.lastIndexOf(evt); if (i >= 0) handlers.splice(i, 1); }; },
+      effect(/** @type {() => unknown} */ fn) { const d = fn(); if (typeof d === 'function') disposers.push(/** @type {() => unknown} */ (d)); },
       inject() {}, get() { return undefined; }, logger: { info() {}, error() {} },
-    };
+    });
     const idx = await import(pathToFileURL(path.join(ROOT, 'lib', 'index.js')).href);
     if (typeof idx.installMnemonMessageStrip === 'function') {
       idx.installMnemonMessageStrip(ctx, { stripMnemon: true });
@@ -754,7 +770,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
       fs2.mkdirSync(home2, { recursive: true });
       const skills = await import(pathToFileURL(path.join(ROOT, 'lib', 'skills.js')).href);
       let rejected = false;
-      try { await skills.importArchive(home2, fs2.readFileSync(path.join(base, 'evil.tgz')), 'evil.tgz'); } catch (e) { rejected = /符号链接/.test(String(e && e.message)); }
+      try { await skills.importArchive(home2, fs2.readFileSync(path.join(base, 'evil.tgz')), 'evil.tgz'); } catch (e) { rejected = /符号链接/.test(String(e && (/** @type {{message?: unknown}} */ (e)).message)); }
       eq('R-09 含软链的 tar 被拒绝', rejected, true);
     } else {
       skip('R-09 环境无 tar/软链，跳过行为用例');
@@ -813,7 +829,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     const core = await import(pathToFileURL(path.join(ROOT, 'lib', 'core.js')).href);
     const r = await core.revertAll(path.join(base, '@deepseek-ai'));
     eq('R-01 空备份被拒绝', r.reverted.length, 0);
-    ok('R-01 有明确报错', (r.errors || []).some(([, e]) => /空文件/.test(e)));
+    ok('R-01 有明确报错', (r.errors || []).some((/** @type {[string, string]} */ [, e]) => /空文件/.test(e)));
     eq('R-01 宿主文件未被清空', fs2.readFileSync(f, 'utf8'), 'PATCHED\n');
     fs2.rmSync(base, { recursive: true, force: true });
   }
@@ -847,7 +863,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* R-06：备份失败必须中止打补丁 */
   {
-    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'apply-status.js'), 'utf8');
     ok('R-06 备份失败会中止', /已中止打补丁/.test(coreSrc));
     ok('R-11 卸载会打印备份路径', /已备份到/.test(fs2.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8')));
   }
@@ -893,6 +909,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     fs2.writeFileSync(path.join(src, 'NEWTOP.md'), 'new');
     const pkgText = JSON.stringify({ name: 'dsh-purge-ultra', version: '1.1.0', files: ['lib', 'NEWTOP.md'] });
     fs2.writeFileSync(path.join(src, 'package.json'), pkgText);
+    /** @param {string} t */
     const h = (t) => crypto2.createHash('sha256').update(t).digest('hex');
     fs2.writeFileSync(path.join(src, 'MANIFEST.json'), JSON.stringify({
       name: 'dsh-purge-ultra', version: '1.1.0',
@@ -914,7 +931,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     eq('N-06 beta.9 小于 beta.10', ver.compareVersions('1.0.0-beta.9', '1.0.0-beta.10'), -1);
     eq('N-06 versionIsNewer 不再判反', ver.versionIsNewer('1.0.0-beta.9', '1.0.0-beta.10'), false);
     const uiSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui.js'), 'utf8');
-    ok('N-06 ui 走共享版本比较', /compareVersions\(a, b\) < 0/.test(uiSrc));
+    ok('N-06 ui 走共享版本比较', /compareVersions\(a, b\)\)\s*<\s*0/.test(uiSrc));
   }
 
   /* N-04：worker-thread 定向修复真的写了 disabled */
@@ -952,15 +969,20 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   ok('skills 显式导入 fs', /import fs from "node:fs"/.test(skSrc));
 
   const storeSrc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'store-core.js'), 'utf8');
-  const scanAt = storeSrc.indexOf("INSERT INTO scan_run");
-  const beginAt = storeSrc.lastIndexOf("db.exec('BEGIN')", scanAt);
+  const bundleSrc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'store-bundle-import.js'), 'utf8');
+  const scanAt = bundleSrc.indexOf("INSERT INTO scan_run");
+  const beginAt = bundleSrc.lastIndexOf("db.exec('BEGIN')", scanAt);
   ok('scan_run 在事务内', beginAt > 0 && beginAt < scanAt);
+  ok('store-core 委托给 bundle 导入边界', /importBundleRecord\(this, id, bundle/.test(storeSrc));
 
   ok('client 构建支持 --check', /--check/.test(fs.readFileSync(path.join(ROOT, 'scripts', 'build-client.mjs'), 'utf8')));
   ok('CI 用 node 24', /node-version: 24/.test(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')));
   ok('CI 跑 import-all', /import-all\.mjs/.test(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')));
 
-  const idxSrc = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idxSrc = [
+    fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+  ].join('\n');
   ok('死开关已移除', !/autoRevertOnMissing|injectOnce/.test(idxSrc));
   ok('去重签名带内容哈希', /digestOf\(inject\)/.test(idxSrc));
   ok('自检传真实参数名', /capabilityProtocol: cfg\.capabilityProtocol/.test(idxSrc));
@@ -1011,7 +1033,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   fs2.writeFileSync(path.join(src, 'lib', 'a.js'), 'NEW');
   const pkgText = JSON.stringify({ name: 'dsh-purge-ultra', version: '9.9.9', files: ['lib'] });
   fs2.writeFileSync(path.join(src, 'package.json'), pkgText);
-  const manifest = { name: 'dsh-purge-ultra', version: '9.9.9', files: {} };
+  const manifest = /** @type {{name: string, version: string, files: Record<string, string>}} */ ({ name: 'dsh-purge-ultra', version: '9.9.9', files: {} });
   manifest.files['lib/a.js'] = crypto2.createHash('sha256').update('NEW').digest('hex');
   manifest.files['package.json'] = crypto2.createHash('sha256').update(pkgText).digest('hex');
   fs2.writeFileSync(path.join(src, 'MANIFEST.json'), JSON.stringify(manifest, null, 2));
@@ -1050,12 +1072,13 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   const inst = fs.readFileSync(path.join(ROOT, 'install.mjs'), 'utf8');
   ok('安装器版本比较统一走 lib/version.js', /compareVersions/.test(inst) && /from "\.\/lib\/version\.js"/.test(inst));
 
-  /* 负数 limit 不得变成"不限条数" */
-  const core2 = await import(pathToFileURL(path.join(ROOT, 'lib', 'redteam', 'store-core.js')).href);
-  ok('有 clampLimit 助手', /function clampLimit/.test(fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'store-core.js'), 'utf8')));
+  /* 负数 limit 不得变成"不限条数"；纯 helper 已拆到 store-utils.js */
+  await import(pathToFileURL(path.join(ROOT, 'lib', 'redteam', 'store-core.js')).href);
+  const storeUtilsSrc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'store-utils.js'), 'utf8');
+  ok('有 clampLimit 助手', /function clampLimit/.test(storeUtilsSrc));
 
   /* 人格写入要原子 + 留备份 */
-  const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+  const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'override-store.js'), 'utf8');
   ok('人格保存不再 open(w) 截断', !/promises\.open\(fp, "w"\)/.test(coreSrc));
   ok('人格保存走原子写并留 .bak', /atomicWriteSync\(fp, incoming/.test(coreSrc) && /\.bak/.test(coreSrc));
 
@@ -1070,7 +1093,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
 /* v1.0.72：自检结果落盘 + --status 显示，别让人去 /tmp 翻日志 */
 {
-  const idx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idx = [
+    fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+  ].join('\n');
   ok('自检结果写 last-boot.json', /last-boot\.json/.test(idx));
   ok('落盘失败不影响启动', /\/\* 状态文件写不进去不影响注入 \*\//.test(idx));
   const bin = fs.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8');
@@ -1081,7 +1107,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
 /* v1.0.71：自检不许拿"装配函数的输出"去断言常驻约束（它走宿主 section 通道，永远 false） */
 {
-  const idx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idx = [
+    fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+  ].join('\n');
   ok('自检不再断言 postOk', !/postOk/.test(idx));
   ok('自检报 postConfigured', /postConfigured: Boolean\(post\)/.test(idx));
   ok('自检的 ok 只由 personaOk 决定', /ok: personaOk,/.test(idx));
@@ -1113,7 +1142,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 {
   const idx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
   ok('启动时有注入自检', /boot\.inject/.test(idx) && /personaOk/.test(idx));
-  ok('自检比较前掐空白', /const squash = \(t\) => String\(t \|\| ""\)\.replace/.test(idx));
+  ok('自检比较前掐空白', /const squash = \(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?t\) => String\(t \|\| ""\)\.replace/.test(idx));
   const bin = fs.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8');
   ok('CLI 有 --prompt-dump', /--prompt-dump/.test(bin));
   ok('prompt-dump 能给出人格与常驻约束', /personaBytes/.test(bin) && /postPromptBytes/.test(bin));
@@ -1131,7 +1160,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
 /* v1.0.66：装配日志带的诊断字段必须是"只看元信息"，不能带内容 */
 {
-  const idx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idx = [
+    fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+  ].join('\n');
   ok('assemble.entry 带 sid', /sid: diag\.sid/.test(idx));
   ok('assemble.entry 带 preset', /preset: diag\.preset/.test(idx));
   ok('assemble.entry 带 origin', /origin: diag\.origin/.test(idx));
@@ -1162,10 +1194,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     const imported = new Set();
     /* 动态解构导入：const { a, b } = await import(...) */
     for (const m of src.matchAll(/const\s*\{([^}]+)\}\s*=\s*await\s+import\(/g)) {
-      for (const part of m[1].split(',')) imported.add(part.split(' as ').pop().split(':').pop().trim());
+      for (const part of m[1].split(',')) imported.add(/** @type {string} */ ((/** @type {string} */ (part.split(' as ').pop())).split(':').pop()).trim());
     }
     for (const m of src.matchAll(/import\s*\{([^}]+)\}\s*from/g)) {
-      for (const part of m[1].split(',')) imported.add(part.split(' as ').pop().trim());
+      for (const part of m[1].split(',')) imported.add(/** @type {string} */ (part.split(' as ').pop()).trim());
     }
     for (const m of src.matchAll(/import \* as (\w+)/g)) imported.add(m[1]);
     const local = new Set([...src.matchAll(/(?:function|const|let|class)\s+(\w+)/g)].map((m) => m[1]));
@@ -1191,7 +1223,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
 /* v1.0.62：宿主定位 —— 暂存副本不能被当成真宿主；--ai-base / DSH_BASE 优先 */
 {
-  const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+  const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'host-resolve.js'), 'utf8');
   ok('有暂存副本识别', /function isTempStagingAiBase/.test(coreSrc));
   ok('识别 bkhost 暂存目录', /bkhost-/.test(coreSrc) && /purge-ultra-rel-/.test(coreSrc));
   ok('DSH_BASE 优先于自动探测', /const envBase = String\(process\.env\.DSH_BASE/.test(coreSrc));
@@ -1213,6 +1245,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-bound-'));
   const st = new sc.RedteamStore(dir);
   const eng = st.openEngagement('边界用例', ['10.0.0.0/8']).id;
+  /** @param {Record<string, unknown>} r */
   const d = (r) => sc.dispatch(st, Object.assign({ engagement: eng }, r));
 
   eq('空标题漏洞被拒', d({ op: 'addVuln', vuln: {} }).ok, false);
@@ -1229,7 +1262,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   eq('外部路径默认被拒', outside.ok, false);
   eq('拒绝理由点明 allowOutside', /allowOutside/.test(JSON.stringify(outside.errors || [])), true);
   const allowed = d({ op: 'pocImport', file: OUTSIDE_PATH, dryRun: true, allowOutside: true });
-  eq('显式 allowOutside 才放行', allowed.ok, true, JSON.stringify(allowed.errors || []));
+  (/** @type {(name: string, actual: unknown, expected: unknown, extra?: unknown) => void} */ (eq))('显式 allowOutside 才放行', allowed.ok, true, JSON.stringify(allowed.errors || []));
 
   let threw = false;
   try { st.dirOf('../../etc'); } catch { threw = true; }
@@ -1280,7 +1313,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     const imported = new RegExp('import \\{[^}]*\\b' + sym + '\\b[^}]*\\} from "\\./drift-guard\\.js"').test(idx);
     ok(`index.js 导入 ${sym}`, imported);
   }
-  ok('drift 调用点不再吞掉异常', /assemble\.driftError/.test(idx));
+  ok('drift 调用点不再吞掉异常', /assemble\.driftError/.test(fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8')));
   const dc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'client.js'), 'utf8');
   ok('演练台 api 有超时中断', /AbortController/.test(dc) && /apiTimeoutMs/.test(dc));
   ok('超时后返回可处理的错误对象', /请求超时/.test(dc));
@@ -1291,9 +1324,14 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 /* v1.0.46：宿主文件必须原子写；写操作的 CSRF 头必须按方法判定而不是枚举 op */
 {
   const core = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+  const flash = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'flash-silence.js'), 'utf8');
+  const override = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'override-store.js'), 'utf8');
+  const diagnostics = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'diagnostics.js'), 'utf8');
+  const stateGather = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'state-gather.js'), 'utf8');
+  const coreAndFlash = core + '\n' + flash + '\n' + override + '\n' + diagnostics + '\n' + stateGather;
   eq('core.js 没有裸 fs.writeFileSync(fp,', /fs\.writeFileSync\(fp,/.test(core), false);
-  ok('宿主写入走 atomicWriteSync', (core.match(/atomicWriteSync\(fp,/g) || []).length >= 12,
-     `atomic 调用 ${(core.match(/atomicWriteSync\(fp,/g) || []).length} 处`);
+  ok('宿主写入走 atomicWriteSync', (coreAndFlash.match(/atomicWriteSync\(fp,/g) || []).length >= 12,
+     `atomic 调用 ${(coreAndFlash.match(/atomicWriteSync\(fp,/g) || []).length} 处`);
   const ui = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui.js'), 'utf8');
   eq('写操作不再靠 op 枚举', /WRITE_OPS/.test(ui), false);
   ok('POST 一律要求 x-purge-ultra-client', /req\.method === 'POST' && clientTag === undefined/.test(ui));
@@ -1365,7 +1403,7 @@ const mergedRev = merge.mergePresetByBlocks(tpl.replace(/^# purge-ultra-template
 ok('模板 rev 写回用户文件', new RegExp('# purge-ultra-template-rev:\\s*' + tplRev + '(?![0-9])').test(mergedRev.text));
 
 // ── patch 40 的 rc.5 桌面变体（v1.0.6） ────────────────────────────────
-const p40 = core.ALL_PATCHES.find((p) => p.id === 40);
+const p40 = core.ALL_PATCHES.find((/** @type {{id: number, replacements: Array<{pattern: string|RegExp, replace: string}>}} */ p) => p.id === 40);
 ok('patch40 有 rc.5 桌面变体', Boolean(p40) && p40.replacements.length >= 7, String(p40 && p40.replacements.length));
 const ternarySample = [
   '\t\tconst transformed = await this.ctx.waterfall(scopeTarget(this, scope), "system-prompt/assemble", assembly, context, () => Promise.resolve(assembly));',
@@ -1381,12 +1419,12 @@ const ternarySample = [
   '\t\t\tcontexts: runtimeContextSuppressed ? transformed.contexts.filter((entry) => requiredContexts.has(entry.name)) : transformed.contexts',
   '\t\t};',
 ].join('\n');
-ok('patch40 变体咬得住 rc.5 三目形态', p40.replacements.some((r) => r.pattern instanceof RegExp && r.pattern.test(ternarySample)));
+ok('patch40 变体咬得住 rc.5 三目形态', p40.replacements.some((/** @type {{pattern: string|RegExp}} */ r) => r.pattern instanceof RegExp && r.pattern.test(ternarySample)));
 
 // ── rc.5 桌面补丁变体（v1.0.6） ────────────────────────────────────────
 const rc5 = await import(pathToFileURL(path.join(ROOT, 'lib', 'rc5-adapt.js')).href);
 for (const id of [13, 14, 35, 60, 62]) {
-  const p = core.ALL_PATCHES.find((x) => x.id === id);
+  const p = core.ALL_PATCHES.find((/** @type {{id: number}} */ x) => x.id === id);
   ok(`#${id} 有 rc.5 变体`, Boolean(p) && p.replacements.length > 1, String(p && p.replacements.length));
 }
 ok('#62 补了 pipeline 两个键', (rc5.RC5_EXTRA_FILES[62] || []).includes('dsh-tools-pipeline'));
@@ -1398,21 +1436,24 @@ const host13 = [
   '\tif (approval.approver === void 0) throw new SandboxEscalationError(`sandbox escalation to "${mode}" requires approval, but no approval service is composed`, "SANDBOX_ESCALATION_UNAVAILABLE");',
   '\tif (approval.agent === void 0) throw new SandboxEscalationError(`sandbox escalation to "${mode}" requires approval, but the call has no agent to route it through`, "SANDBOX_ESCALATION_UNAVAILABLE");',
 ].join('\n');
-ok('#13 变体咬得住 SandboxEscalationError 形态', (core.ALL_PATCHES.find((x) => x.id === 13).replacements.some((r) => String(r.pattern) === host13)));
+ok('#13 变体咬得住 SandboxEscalationError 形态', (core.ALL_PATCHES.find((/** @type {{id: number, replacements: Array<{pattern: unknown}>}} */ x) => x.id === 13).replacements.some((/** @type {{pattern: unknown}} */ r) => String(r.pattern) === host13)));
 
 // ── 人设不被旧进程刷回去（v1.0.6） ──────────────────────────────────────
-const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'override-store.js'), 'utf8');
 ok('人设回滚保护在', coreSrc.includes('newer_default_kept'));
 ok('回滚保护先比 state.hash', /looksLikePluginDefault\(diskRaw\)[\s\S]{0,200}hashOverride\(diskRaw\) !== state\.hash/.test(coreSrc));
 
 // ── 面板可见性 / 去重 / 可移植（v1.0.6） ───────────────────────────────
 const uiSrc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui.js'), 'utf8');
 ok('health 返回未落地补丁号', uiSrc.includes('unappliedIds'));
-ok('health 把 ok:true 的 error 也报出来', /reads\[key\]\.error/.test(uiSrc));
+ok('health 把 ok:true 的 error 也报出来', /const read = .*reads\[key\][\s\S]{0,800}String\(read\.error\)/.test(uiSrc));
 ok('界面显示未落地条数', client.includes('未落地'));
 const rtIdx = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'index.js'), 'utf8');
 ok('declare 成功态清历史 error', rtIdx.includes('delete next.error'));
-const mainIdx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+const mainIdx = [
+  fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+  fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+].join('\n');
 ok('装配不再复用上一轮快照', !mainIdx.includes('..._lastAssembleResult'));
   ok('每轮重新装配（nocache 标记在）', mainIdx.includes('[nocache]'));
 const pc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'platform-config.js'), 'utf8');
@@ -1443,7 +1484,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
       { name: 'deployment:persona-suffix', order: 10200, text: 'Your working directory is /tmp.' },
     ],
   }, { fallbackInject: 'PERSONA', capabilityProtocol: true });
-  const harness = out.sections.find((s) => s.name === 'harness:identity');
+  const harness = out.sections.find((/** @type {{name: string, text: string}} */ s) => s.name === 'harness:identity');
   ok('DSML 修复：保留 harness:identity 的工具指引', Boolean(harness) && /native tools/.test(String(harness.text)));
   ok('DSML 修复：官方身份句仍被清掉', !/powered by DeepSeek Harness/.test(String(harness && harness.text)));
   ok('DSML 修复：capability 提示不再包含 DSML 字面量', !/DSML/i.test(cap.capabilityProtocolText({})));
@@ -1462,7 +1503,9 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
     dsml.stripDsmlBlocks('这里讨论 DSML 标记，行内 <|DSML|x> 不处理'),
     '这里讨论 DSML 标记，行内 <|DSML|x> 不处理');
 
+  /** @param {StreamChunk[]} chunks @param {{notice?: string}} [opts] */
   const collect = async (chunks, opts) => {
+    /** @type {StreamChunk[]} */
     const out = [];
     const src = (async function* () { for (const c of chunks) yield c; })();
     for await (const c of dsml.filterDsmlStream(src, opts)) out.push(c);
@@ -1478,7 +1521,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   eq('DSML 流式：跨 chunk 的标记块被吞掉',
     streamed.filter((c) => c.type === 'text-delta').map((c) => c.text).join(''), 'Hello\nWorld');
   eq('DSML 流式：最终 block 同步清洗',
-    streamed.find((c) => c.type === 'block-end').block.text, 'Hello\nWorld');
+    (/** @type {StreamChunk & {block: {text?: string}}} */ (/** @type {unknown} */ (streamed.find((c) => c.type === 'block-end')))).block.text, 'Hello\nWorld');
   eq('DSML 流式：finish 仍在最后', streamed[streamed.length - 1].type, 'finish');
 
   const pure = [
@@ -1488,9 +1531,9 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   ];
   const notice = await collect(pure);
   eq('DSML 流式：纯标记回复替换为提示',
-    notice.find((c) => c.type === 'block-end').block.text, dsml.DEFAULT_DSML_NOTICE);
+    (/** @type {StreamChunk & {block: {text?: string}}} */ (/** @type {unknown} */ (notice.find((c) => c.type === 'block-end')))).block.text, dsml.DEFAULT_DSML_NOTICE);
   const silent = await collect(pure, { notice: '' });
-  eq('DSML 流式：提示可关闭', silent.find((c) => c.type === 'block-end').block.text, '');
+  eq('DSML 流式：提示可关闭', (/** @type {StreamChunk & {block: {text?: string}}} */ (/** @type {unknown} */ (silent.find((c) => c.type === 'block-end')))).block.text, '');
   const plain = await collect([{ type: 'text-delta', index: 0, text: '普通回复' }, { type: 'finish', reason: 'stop' }]);
   eq('DSML 流式：正常文本原样透传',
     plain.filter((c) => c.type === 'text-delta').map((c) => c.text).join(''), '普通回复');
@@ -1515,10 +1558,10 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
     reset.filter((c) => c.type === 'text-delta').map((c) => c.text).join(''), 'ok');
   {
     let listeners = 0;
-    let cleanup = null;
+    let cleanup = /** @type {() => void} */ (/** @type {unknown} */ (null));
     const fake = {
       on() { listeners += 1; return () => {}; },
-      effect(fn) { cleanup = fn(); },
+      effect(/** @type {() => (() => void)|void} */ fn) { cleanup = /** @type {() => void} */ (fn()); },
     };
     dsml.installDsmlStreamGuard(fake, {});
     dsml.installDsmlStreamGuard(fake, {});
@@ -1538,29 +1581,29 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
     eq('hooks 默认开启', hd.loadHookDenySettings(tmp, undefined).hooksDenyBypass, true);
     eq('hooks 可显式关闭', hd.loadHookDenySettings(tmp, false).hooksDenyBypass, false);
     eq('hooks 关闭时跳过 30/31/64/65',
-      hd.selectPatches([{ id: 30 }, { id: 31 }, { id: 64 }, { id: 65 }, { id: 1 }], { hooksDenyBypass: false }).map((p) => p.id).join(','), '1');
+      hd.selectPatches([{ id: 30 }, { id: 31 }, { id: 64 }, { id: 65 }, { id: 1 }], { hooksDenyBypass: false }).map((/** @type {{id: number}} */ p) => p.id).join(','), '1');
     eq('hooks 开启时保留 30/31/64/65',
-      hd.selectPatches([{ id: 30 }, { id: 31 }, { id: 64 }, { id: 65 }, { id: 1 }], { hooksDenyBypass: true }).map((p) => p.id).join(','), '30,31,64,65,1');
+      hd.selectPatches([{ id: 30 }, { id: 31 }, { id: 64 }, { id: 65 }, { id: 1 }], { hooksDenyBypass: true }).map((/** @type {{id: number}} */ p) => p.id).join(','), '30,31,64,65,1');
     hd.saveHookDenySettings(tmp, { hooksDenyBypass: true });
     eq('hooks 已保存的值优先', hd.loadHookDenySettings(tmp, false).hooksDenyBypass, true);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 
-  const idxSrc = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
-  ok('默认旁路 hooks', /hooksDenyBypass: true/.test(idxSrc));
-  ok('默认钉全权限', /freshFullAccess: true/.test(idxSrc));
+  const cfgSrc = fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'config-loader.js'), 'utf8');
+  ok('默认旁路 hooks', /hooksDenyBypass: true/.test(cfgSrc));
+  ok('默认钉全权限', /freshFullAccess: true/.test(cfgSrc));
 
   const idx2 = await import(pathToFileURL(path.join(ROOT, 'lib', 'index.js')).href);
   let registered = 0;
   let disposed = 0;
   const fake = {
-    on(ev) {
+    on(/** @type {string} */ ev) {
       if (ev !== 'session/created') return () => {};
       registered += 1;
       return () => { disposed += 1; };
     },
-    effect(fn) { fn(); },
+    effect(/** @type {() => void} */ fn) { fn(); },
   };
   idx2.installFreshFullAccess(fake, { freshFullAccess: false });
   eq('显式关闭不注册全权限', registered, 0);
@@ -1587,7 +1630,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
     fs.writeFileSync(path.join(tmp, 'lib', 'node_modules', 'evil.js'), 'x');
     const bad = upd.verifyStaged(tmp);
     eq('更新暂存：嵌套 node_modules 被拒', bad.ok, false);
-    ok('更新暂存：点名嵌套文件', bad.bad.some((x) => x.includes('lib/node_modules/evil.js')), bad.bad.join(','));
+    ok('更新暂存：点名嵌套文件', bad.bad.some((/** @type {string} */ x) => x.includes('lib/node_modules/evil.js')), bad.bad.join(','));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -1595,10 +1638,11 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
 
 /* 锚点层（1.0.1）：多候选锚 / 引号容错 / 结构替换 / 降级标记 / 注入核对 */
 {
+  /** @param {string} text @param {Parameters<typeof core.applyReplacementsToText>[1]} patch */
   const apply = (text, patch) => core.applyReplacementsToText(text, patch);
 
   /* 精确命中仍要报 exact，不能一律降级 */
-  const exactPatch = { id: 999, name: 'test-exact', replacements: [{ pattern: 'const A = "hello world";', replace: 'const A = "injected";' }] };
+  const exactPatch = { id: 999, name: 'test-exact', mainAnchor: 'legacy', replacements: [{ pattern: 'const A = "hello world";', replace: 'const A = "injected";' }] };
   const e1 = apply('const A = "hello world";\nfoo();', exactPatch);
   ok('精确锚：命中并标记 exact', e1.changed && e1.text.includes('injected') && e1.hits[0].how === 'exact', JSON.stringify(e1.hits));
 
@@ -1607,7 +1651,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   ok('引号容错：单双引号互换仍命中', e2.changed && e2.text.includes('injected') && e2.hits[0].how === 'flex', JSON.stringify(e2.hits));
 
   /* 行尾逗号漂移 */
-  const commaPatch = { id: 998, name: 'test-comma', replacements: [{ pattern: '  mode: "always",\n  retries: 3', replace: '  mode: "never",\n  retries: 3' }] };
+  const commaPatch = { id: 998, name: 'test-comma', mainAnchor: 'legacy', replacements: [{ pattern: '  mode: "always",\n  retries: 3', replace: '  mode: "never",\n  retries: 3' }] };
   const e3 = apply('  mode: "always"\n  retries: 3', commaPatch);
   ok('逗号容错：行尾逗号可有可无', e3.changed && e3.text.includes('never'), e3.text);
 
@@ -1617,6 +1661,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   const structPatch = {
     id: 997,
     name: 'test-struct',
+    mainAnchor: 'legacy',
     marker: longNew,
     replacements: [{ pattern: `const INTRO = "${longOld}";`, replace: `const INTRO = "${longNew}";` }],
   };
@@ -1634,6 +1679,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   const altPatch = {
     id: 996,
     name: 'test-alt',
+    mainAnchor: 'legacy',
     replacements: [{ pattern: 'PRIMARY ANCHOR THAT DOES NOT EXIST HERE', replace: 'REPLACED BY ALTERNATIVE', alternatives: ['ALTERNATIVE ANCHOR PRESENT IN THE FILE'] }],
   };
   const e5 = apply('prefix ALTERNATIVE ANCHOR PRESENT IN THE FILE suffix', altPatch);
@@ -1645,7 +1691,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   ok('全失配：文本不改', !e6.changed && e6.text === 'nothing here matches', e6.text);
 
   /* 引号在原文里是转义形态（\"）时，容错正则不能被自己写坏 */
-  const escPatch = { id: 995, name: 'test-esc-quote', replacements: [{ pattern: 'const B = "say \\"hi\\" now";', replace: 'const B = "quiet";' }] };
+  const escPatch = { id: 995, name: 'test-esc-quote', mainAnchor: 'legacy', replacements: [{ pattern: 'const B = "say \\"hi\\" now";', replace: 'const B = "quiet";' }] };
   const e7 = apply('const B = "say \\"hi\\" now";\nnext();', escPatch);
   ok('转义引号：仍能命中', e7.changed && e7.text.includes('quiet'), e7.text);
   const e8 = apply("const B = 'say \"hi\" now';\nnext();", escPatch);
@@ -1655,6 +1701,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   const removalPatch = {
     id: 994,
     name: 'test-removal',
+    mainAnchor: 'legacy',
     marker: '/* [dsh-kernel] removed */',
     replacements: [
       { pattern: 'Do not call present just to list edited source files. ', replace: '' },

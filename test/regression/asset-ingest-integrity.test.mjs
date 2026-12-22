@@ -55,10 +55,10 @@ describe('资产导入数据完整性', () => {
       st.importBundle(id, { assets: [{ ip: 'fe80:0:0:0:0:0:0:1%eth0' }] })
       st.importBundle(id, { assets: [{ ip: 'fe80::1%eth1' }] })
       const db = st.db(id)
-      const rows = db.prepare('SELECT ip FROM asset ORDER BY ip').all().map((r) => r.ip)
-      assert.equal(rows.filter((ip) => ip === '2001:db8::1').length, 1)
-      assert.equal(rows.filter((ip) => ip === 'fe80::1%eth0').length, 1)
-      assert.equal(rows.filter((ip) => ip === 'fe80::1%eth1').length, 1)
+      const rows = db.prepare('SELECT ip FROM asset ORDER BY ip').all().map((/** @type {{ip:string}} */ r) => r.ip)
+      assert.equal(rows.filter((/** @type {string} */ ip) => ip === '2001:db8::1').length, 1)
+      assert.equal(rows.filter((/** @type {string} */ ip) => ip === 'fe80::1%eth0').length, 1)
+      assert.equal(rows.filter((/** @type {string} */ ip) => ip === 'fe80::1%eth1').length, 1)
       assert.equal(rows.length, 3)
       assert.throws(() => st.importBundle(id, { assets: [{ ip: 'fe80::1%' }] }), /资产 ip 不合法/)
     } finally { st.close() }
@@ -74,7 +74,7 @@ describe('资产导入数据完整性', () => {
       const names = db.prepare('SELECT name FROM asset_name').all()
       assert.equal(names.length, 1)
       const observations = db.prepare("SELECT value, provenance, tool FROM observation WHERE attr = 'name' ORDER BY id").all()
-      assert.deepEqual(observations.map((o) => [o.value, o.provenance, o.tool]), [
+      assert.deepEqual(observations.map((/** @type {{value:string,provenance:string,tool:string}} */ o) => [o.value, o.provenance, o.tool]), [
         ['Example.COM.', 'passive', 'source-a'],
         ['example.com', 'active', 'source-b'],
       ])

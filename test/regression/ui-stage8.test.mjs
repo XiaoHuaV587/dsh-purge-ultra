@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { RedteamStore, dispatch } = await import(pathToFileURL(path.join(ROOT, 'lib/redteam/store-core.js')).href)
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pu-ui-stage8-'))
+/** @param {string} name */
 function setup(name) { const store = new RedteamStore(path.join(temp, name)); const engagement = store.openEngagement(name, []).id; return { store, engagement } }
 
 describe('第八阶段控制台数据接口', () => {
