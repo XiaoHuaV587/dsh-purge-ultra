@@ -75,7 +75,7 @@ describe("H5 版本比不出来时不能当同版本放行", () => {
 
 describe("M1 原子写残留清理正则要认四段临时名", () => {
   test("源码里的清理正则包含可选的 hex 段", () => {
-    assert.match(srcOf("lib/core.js"), /\[0-9a-f\]\{8\}/);
+    assert.match(srcOf("lib/core/fs-atomic.js"), /\[0-9a-f\]\{8\}/);
   });
 
   test("真实临时名能匹配，旧三段名也照旧认", () => {
@@ -187,7 +187,7 @@ describe("H2 / M10 源码级断言（不能在测试里跑前端与宿主）", (
   });
 
   test("M10 retired 判定包含 skipped（退役不再报成锚点漂移）", () => {
-    assert.match(srcOf("lib/core.js"), /status === "skipped"\);/);
+    assert.match(srcOf("lib/core/apply-status.js"), /status === "skipped"\);/);
   });
 });
 
@@ -225,13 +225,13 @@ describe("M5 #43 不再和 #26 抢 preset-minimal", () => {
 
 describe("M2 靠预清理落地的补丁要留下痕迹", () => {
   test("源码：preChanged 且零命中时补一条 pre 命中", () => {
-    assert.match(srcOf("lib/core.js"), /if \(preChanged && hits\.length === 0\) hits\.push\(\{ how: "pre" \}\)/);
-    assert.match(srcOf("lib/core.js"), /hits: preChanged \? \[\{ how: "pre" \}\] : \[\]/);
+    assert.match(srcOf("lib/core/patch-match.js"), /if \(preChanged && hits\.length === 0\) hits\.push\(\{ how: "pre" \}\)/);
+    assert.match(srcOf("lib/core/patch-match.js"), /hits: preChanged \? \[\{ how: "pre" \}\] : \[\]/);
   });
 
   test("报告口径：ways 认识 pre，anchor 里会显示 pre:N", () => {
-    assert.match(srcOf("lib/core.js"), /alternative: 0, pre: 0 \}/);
-    assert.match(srcOf("lib/core.js"), /if \(ways\.pre\) anchorParts\.push\(`pre:/);
+    assert.match(srcOf("lib/core/apply-status.js"), /alternative: 0, pre: 0 \}/);
+    assert.match(srcOf("lib/core/apply-status.js"), /if \(ways\.pre\) anchorParts\.push\(`pre:/);
   });
 });
 
@@ -270,8 +270,8 @@ describe("L1–L5、M6–M8、S2–S4 的源码级断言", () => {
   });
 
   test("L4 设置文件改原子写", () => {
-    assert.match(srcOf("lib/index.js"), /core\.atomicWriteSync\(fp, JSON\.stringify\(\{/);
-    assert.doesNotMatch(srcOf("lib/index.js"), /fs\.writeFileSync\(fp, JSON\.stringify\(\{\n {16}autoRetry/);
+    assert.match(srcOf("lib/bootstrap/gateway-router.js"), /core\.atomicWriteSync\(fp, JSON\.stringify\(\{/);
+    assert.doesNotMatch(srcOf("lib/bootstrap/gateway-router.js"), /fs\.writeFileSync\(fp, JSON\.stringify\(\{\n {16}autoRetry/);
   });
 
   test("S2 自检写操作共用一道闸门，reapply 与 revertAll 不能并行", () => {
@@ -332,4 +332,3 @@ describe("S5 / L6 核实结论：现行为正确，用测试固化", () => {
     }
   });
 });
-

@@ -34,7 +34,7 @@ try { toolsMod = await imp("lib/redteam/tools.js"); } catch (e) { toolsErr = Str
 
 describe("P0-1 doctor 回滚正则不能提前收尾", () => {
   test("收尾锚点按行首对齐，不会停在 `\\t\\t\\t} catch {}`", () => {
-    const src = srcOf("lib/core.js");
+    const src = srcOf("lib/core/flash-silence.js");
     const line = src.split("\n").find((ln) => ln.includes(".bat") && ln.includes("[\\s\\S]*?"));
     assert.ok(line, "找不到 revertCmdFlash 的 spec 正则");
     assert.ok(line.includes("\\n\\t\\t\\}"), "收尾必须是 \\n\\t\\t} （行首对齐），否则会截在 catch {} 的缩进里");
@@ -72,7 +72,7 @@ describe("P0-3 补丁态只认真的改过", () => {
   });
 
   test("computePatchedFiles 只用 patchApplied，不用 filePatchOutcome", () => {
-    const src = srcOf("lib/core.js");
+    const src = srcOf("lib/core/patch-state.js");
     const at = src.indexOf("export function computePatchedFiles");
     const body = src.slice(at, at + 2000);
     assert.ok(body.includes("patchApplied(text, patch)"));

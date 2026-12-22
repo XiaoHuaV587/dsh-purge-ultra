@@ -60,6 +60,8 @@ test("C3 scripts 入口守卫：CLI 被 import 必须立刻抛错，纯库模块
     "scripts/eval-judge.mjs",
     "scripts/sync-readme-version.mjs",
     "scripts/check-anchors.mjs",
+    "scripts/client-parts.mjs",
+    "scripts/runtime-files.mjs",
     "scripts/_entry.mjs",
   ]);
   const missing = [];

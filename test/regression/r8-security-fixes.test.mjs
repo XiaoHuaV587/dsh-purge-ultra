@@ -222,7 +222,11 @@ describe("E：apply / revert 共用一把跨进程锁", () => {
   });
 
   test("revertAll / revertAllHosts 源码必须取锁", () => {
-    const src = fs.readFileSync(path.join(import.meta.dirname, "../../lib/core.js"), "utf8");
+    const src = [
+      fs.readFileSync(path.join(import.meta.dirname, "../../lib/core.js"), "utf8"),
+      fs.readFileSync(path.join(import.meta.dirname, "../../lib/core/apply-runtime.js"), "utf8"),
+      fs.readFileSync(path.join(import.meta.dirname, "../../lib/core/revert-runtime.js"), "utf8"),
+    ].join("\n");
     assert.match(src, /export async function revertAllHosts\(options = \{\}\) \{[\s\S]{0,400}acquireApplyLock\(\)/);
     assert.match(src, /export async function revertAll\(aiBase, options = \{\}\) \{[\s\S]{0,400}acquireApplyLock\(\)/);
   });

@@ -31,6 +31,8 @@ jobs:
         run: node scripts/import-all.mjs
       - name: Client bundle in sync
         run: node scripts/build-client.mjs --check
+      - name: Client source fragments in sync
+        run: node scripts/build-client-source.mjs --check
       - name: Smoke test
         run: node test/smoke.mjs
       - name: Regression tests and coverage gate
@@ -72,6 +74,9 @@ jobs:
       - name: Client bundle in sync
         shell: pwsh
         run: node scripts/build-client.mjs --check
+      - name: Client source fragments in sync
+        shell: pwsh
+        run: node scripts/build-client-source.mjs --check
       - name: Smoke test
         shell: pwsh
         run: node test/smoke.mjs
@@ -109,6 +114,8 @@ jobs:
         run: node scripts/import-all.mjs
       - name: Client bundle in sync
         run: node scripts/build-client.mjs --check
+      - name: Client source fragments in sync
+        run: node scripts/build-client-source.mjs --check
       - name: Smoke test
         run: node test/smoke.mjs
       - name: Native ps output probe

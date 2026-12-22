@@ -6,6 +6,8 @@ import * as startupGuard from "../lib/startup-guard.js";
 import * as update from "../lib/update.js";
 import * as runtimeCheck from "../lib/runtime-check.js";
 import * as auditLog from "../lib/audit-log.js";
+import { stagingHintLines as renderStagingHintLines } from "../lib/cli/status-format.js";
+import { classifyShimRevertStatus } from "../lib/cli/shim-revert.js";
 import fs from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
@@ -47,16 +49,8 @@ const args = [];
 
 /** @param {string[]} out */
 function stagingHintLines(out) {
-  const kind = /** @type {typeof globalThis & {__purgeUltraAiBaseIsStaging?: unknown}} */ (globalThis).__purgeUltraAiBaseIsStaging;
-  const where = /** @type {typeof globalThis & {__purgeUltraAiBaseStagingPath?: string}} */ (globalThis).__purgeUltraAiBaseStagingPath || "";
-  if (!kind) return;
-  const label = kind === "matrix" ? "scripts/matrix.mjs 的多版本预检缓存（%TEMP%/purge-ultra-matrix-cache）"
-    : kind === "bkhost" ? "安装器打补丁时的宿主暂存（%TEMP%/bkhost-*）"
-    : kind === "release" ? "release.mjs 的打包暂存（%TEMP%/purge-ultra-rel-*）"
-    : "临时目录里的宿主副本";
-  out.push("  ! 没有定位到真宿主，只找到 " + label);
-  if (where) out.push("    找到的副本：" + where);
-  out.push("    fix: 用 --ai-base <真宿主 @deepseek-ai 目录> 或设 DSH_BASE 指过去（--status 也认这个参数）");
+  const g = /** @type {typeof globalThis & {__purgeUltraAiBaseIsStaging?: unknown, __purgeUltraAiBaseStagingPath?: string}} */ (globalThis);
+  out.push(...renderStagingHintLines(g.__purgeUltraAiBaseIsStaging, g.__purgeUltraAiBaseStagingPath || ""));
 }
 
 /** @param {Awaited<ReturnType<typeof core.gatherState>>} state */
@@ -225,21 +219,13 @@ function printStatus(state) {
   return out.join("\n");
 }
 
-/* shim 回滚状态分类（与 lib/uninstall.js 同一口径）：
-   只有白名单里的状态算成功；no_backup 仅在文件不带补丁标记时算成功；
-   error:... / *_skipped_symlink / 不认识的串一律算失败，交调用方计入退出码。 */
-const SHIM_REVERT_OK = new Set([
-  "reverted",
-  "reverted_legacy_in_bin",
-  "reverted_symlink",
-  "stripped_inject",
-  "missing",
-]);
+/* shim 回滚状态分类见 lib/cli/shim-revert.js（与 lib/uninstall.js 同一口径）。
+   no_backup 仅在文件不带补丁标记时算成功，所以这里补查源文件。 */
 /** @param {unknown} status @param {string} fp @returns {boolean} */
 function shimRevertFailed(status, fp) {
-  const st = String(status == null ? "" : status);
-  if (SHIM_REVERT_OK.has(st)) return false;
-  if (st === "no_backup") return core.shimIsPatched(fp);
+  const kind = classifyShimRevertStatus(status);
+  if (kind === "ok") return false;
+  if (kind === "check-patched") return core.shimIsPatched(fp);
   return true;
 }
 
@@ -875,6 +861,10 @@ async function main() {
       const degraded = report.filter((r) => r.degraded).length;
       if (degraded > 0) {
         console.log(`  · 锚点降级命中 ${degraded} 条：${report.filter((r) => r.degraded).map((r) => `#${r.patch_id}(${r.anchor})`).join(" ")}`);
+      }
+      const nonAst = report.filter((r) => r.fallback).length;
+      if (nonAst > 0) {
+        console.log(`  · 非 AST 回退命中 ${nonAst} 条（含正常兼容路径，详见 anchor）：${report.filter((r) => r.fallback).map((r) => `#${r.patch_id}(${r.anchor})`).join(" ")}`);
       }
       if (injection.ok) {
         injectionOk = true;

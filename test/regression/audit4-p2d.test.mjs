@@ -11,6 +11,9 @@ import { createTracker, continueUsedOf } from "../../lib/continue-retry.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const idx = fs.readFileSync(path.join(ROOT, "lib", "index.js"), "utf8");
+const gw = fs.readFileSync(path.join(ROOT, "lib", "bootstrap", "gateway-router.js"), "utf8");
+const pc = fs.readFileSync(path.join(ROOT, "lib", "bootstrap", "purge-command.js"), "utf8");
+const support = fs.readFileSync(path.join(ROOT, "lib", "bootstrap", "index-support.js"), "utf8");
 const cr = fs.readFileSync(path.join(ROOT, "lib", "continue-retry.js"), "utf8");
 /** @param {string} s @param {string} n */
 const has = (s, n) => s.includes(n);
@@ -24,31 +27,31 @@ const between = (s, a, b) => {
 };
 
 test("#21 内部日志：0600 + 不跟随软链 + 失败不影响主流程", () => {
-  assert.ok(has(idx, "function openPurgeLogFd()"));
-  assert.ok(has(idx, "c.O_NOFOLLOW"));
-  assert.ok(has(idx, "0o600"));
-  assert.ok(has(idx, "fs.writeSync(fd, line"));
-  assert.ok(!has(idx, "fs.appendFileSync(PURGE_INTERNAL_LOG"), "旧 appendFileSync 必须删");
+  assert.ok(has(support, "function openPurgeLogFd()"));
+  assert.ok(has(support, "c.O_NOFOLLOW"));
+  assert.ok(has(support, "0o600"));
+  assert.ok(has(support, "fs.writeSync(fd, line"));
+  assert.ok(!has(support, "fs.appendFileSync(PURGE_INTERNAL_LOG"), "旧 appendFileSync 必须删");
 });
 
 test("#22 scoped 回滚不再全局撤 shim", () => {
-  const block = between(idx, "if (!out.scoped) {", "} else {");
+  const block = between(pc, "if (!out.scoped) {", "} else {");
   assert.ok(block.includes("revertAllShims"), "shim 回滚必须在非 scoped 分支内");
-  assert.ok(has(idx, "out.shim = {};"), "scoped 分支必须给空 shim");
+  assert.ok(has(pc, "out.shim = {};"), "scoped 分支必须给空 shim");
 });
 
 test("#23 /uninstall 先排程再发响应，排程失败写进响应", () => {
-  const block = between(idx, "const result = await uninstaller.uninstallPurge();", "sendJson(response, result.ok ? 200 : 500,");
+  const block = between(gw, "const result = await uninstaller.uninstallPurge();", "sendJson(response, result.ok ? 200 : 500,");
   assert.ok(block.includes("scheduleCleanupRestart"), "排程必须在 sendJson 之前");
   assert.ok(block.includes("cleanupRestart = { ok: false, error:"), "排程失败必须落字段");
-  assert.ok(has(idx, "cleanup_restart: cleanupRestart,"));
+  assert.ok(has(gw, "cleanup_restart: cleanupRestart,"));
 });
 
 test("#24 GET 如实回 continueUsed，POST 达上限回 409", () => {
   assert.ok(has(cr, "export function continueUsedOf(sessionId)"));
   assert.ok(has(cr, "usedContinueOf(sessionId)"));
-  assert.ok(has(idx, "continueUsed: continueRetry.continueUsedOf(sessionId),"));
-  assert.ok(has(idx, 'sendJson(response, 409, { ok: false, error: "已达继续上限" })'));
+  assert.ok(has(gw, "continueUsed: continueRetry.continueUsedOf(sessionId),"));
+  assert.ok(has(gw, 'sendJson(response, 409, { ok: false, error: "已达继续上限" })'));
 });
 
 test("#24 tracker.usedContinueOf 行为正确", () => {
@@ -62,7 +65,7 @@ test("#24 tracker.usedContinueOf 行为正确", () => {
 });
 
 test("#25 /drill-grant POST 有 try/catch 兜底 500", () => {
-  const block = between(idx, 'if (request.method === "POST") {\n            /* 第 4 轮 P2', "return;\n          }");
+  const block = between(gw, 'if (request.method === "POST") {\n            /* 第 4 轮 P2', "return;\n          }");
   assert.ok(block.includes("try {"), "必须包 try");
   assert.ok(block.includes("sendJson(response, 500, { ok: false, error:"), "必须有 500 兜底");
 });

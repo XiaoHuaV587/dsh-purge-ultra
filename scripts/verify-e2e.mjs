@@ -87,11 +87,11 @@ let src = fs.readFileSync(path.join(ROOT, "client.js"), "utf8");
 const real = JSON.stringify(insight);
 /* 替换必须校验：匹配不上就静默不生效，脚本拿 null 数据渲染一遍照样全绿 ——
    而它要验证的正是"真实路由数据喂进去会不会崩"。 */
-const needA = 'const [data, setData] = react.useState(null)';
+const dataStateA = /const \[data, setData\] = react\.useState\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?(?:\(\s*)?null\s*(?:\))?\s*\)/;
 const needB = 'let dockBus = { open: false, tab: "clean"';
-if (!src.includes(needA)) { console.log("找不到 data 初始化（替换会静默失效）"); process.exit(2); }
+if (!dataStateA.test(src)) { console.log("找不到 data 初始化（替换会静默失效）"); process.exit(2); }
 if (!src.includes(needB)) { console.log("找不到 dockBus 初始化（替换会静默失效）"); process.exit(2); }
-src = src.replace(needA, `const [data, setData] = react.useState(${real})`);
+src = src.replace(dataStateA, () => `const [data, setData] = react.useState(${real})`);
 src = src.replace(needB, 'let dockBus = { open: true, tab: "insight"');
 
 /** @type {Array<() => unknown>} */

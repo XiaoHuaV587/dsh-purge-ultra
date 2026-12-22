@@ -5,6 +5,12 @@
  */
 export default [
   {
+    /* 这些文件是构建期前端片段：由 scripts/build-client.mjs 拼进同一装配作用域，
+       共享 React/h/api 等装配期标识符，不是可独立导入的 ESM 模块。独立语义由
+       build-client-source.mjs --check、build-client.mjs --check 和回归测试承担。 */
+    ignores: ["lib/redteam/client/**/*.js"],
+  },
+  {
     files: ["lib/**/*.{js,mjs}", "install.mjs", "bin/**/*.js", "scripts/**/*.mjs", "test/**/*.mjs"],
     languageOptions: {
       ecmaVersion: 2024,

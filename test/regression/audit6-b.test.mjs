@@ -260,7 +260,7 @@ test("B8 Node 解压路径也必须卡条目数（不能只看字节）", async 
 });
 
 test("B9 targetFiles 字面量里 pi-ai 三个键不能重复定义（后者会静默覆盖前者）", async () => {
-  const src = fs.readFileSync(path.join(ROOT, "lib", "core.js"), "utf8");
+  const src = fs.readFileSync(path.join(ROOT, "lib", "core", "target-files.js"), "utf8");
   /* 只在这个对象字面量的缩进层级上数：`    "xxx": ` 形式。 */
   for (const key of ["pi-ai-completions", "pi-ai-anthropic-messages", "pi-ai-responses-shared"]) {
     const re = new RegExp(`^    "${key}":`, "gm");

@@ -179,7 +179,7 @@ test("P1-640 revertCmdFlash：mnemon 的 resolveGitBranch 能被真正撤销", {
 });
 
 test("P1-640 revertCmdFlash：三类撤销已挂进 revertCmdFlash 返回值", () => {
-  const body = src("lib/core.js");
+  const body = src("lib/core/flash-silence.js");
   const fn = body.slice(body.indexOf("export function revertCmdFlash"));
   const head = fn.slice(0, fn.indexOf("\n}\n"));
   assert.ok(head.includes("revertOfficialPhase1Strip"), "缺少官方 phase-1 撤销");
@@ -210,7 +210,7 @@ test("P1-1009 worseLiangshenHit：成功态必须压过种子值 missing", { ski
 });
 
 test("P1-1542 validateDoctorTaskXml：wscript 白名单锁到系统目录", () => {
-  const body = src("lib/core.js");
+  const body = src("lib/core/doctor-supervisor.js");
   assert.ok(
     !/isWscript\s*=\s*\/\\\/(system32\|syswow64)/.test(body),
     "不能再只匹配路径尾部 /system32/（任意目录都能伪造）",
@@ -227,7 +227,7 @@ test("P1-2699 isCleanHost：partial / unmatched / pending 也算已改过", () =
 });
 
 test("P1-10401 patchShim：备份失败必须中止，不能继续注入后报 patched", () => {
-  const body = src("lib/core.js");
+  const body = src("lib/core/shim-patch.js");
   const at = body.indexOf("const bak = shimBackupPath(fp);");
   assert.ok(at > 0);
   const seg = body.slice(at, at + 420);
@@ -332,7 +332,7 @@ test("P1-1515 overlayOne：git 检出的 .git 必须保留", () => {
 });
 
 test("P1-7472 备份索引：bak 先 path.resolve 再比宿主树", () => {
-  const body = src("lib/core.js");
+  const body = src("lib/core/patch-state.js");
   assert.ok(body.includes("bakResolved"), "备份索引里的 bak 要先 resolve 再校验");
   const at = body.indexOf("bakResolved = path.resolve(bak)");
   assert.ok(at > 0, "找不到 resolve(bak) 的落点");

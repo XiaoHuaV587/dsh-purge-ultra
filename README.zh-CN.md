@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（purge-ultra）</h1>
 
-<p align="center"><strong>Version 1.4.6</strong></p>
+<p align="center"><strong>Version 1.4.8</strong></p>
 
 > **衍生项目**：本仓库衍生自 **dsh-purge**（原作者：小杨，MIT，基线版本 1.1.71），以 purge-ultra 之名继续演进。
 > 沿用其名称、思路、代码与提示词，来源与许可见 [`NOTICE.md`](NOTICE.md) 与 [`LICENSE`](LICENSE)。
@@ -17,7 +17,7 @@
 <p align="center">
   <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/stargazers"><img src="https://img.shields.io/github/stars/XiaoHuaV587/dsh-purge-ultra?logo=github&label=Stars" alt="GitHub stars"></a>
   <a href="https://github.com/XiaoHuaV587/dsh-purge-ultra/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.x-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.x_%7C_0.3.0--rc.4-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D24.9-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
@@ -27,9 +27,9 @@
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
-> **官方 Web 和官方桌面端都支持。** 官方 `dsh web` 用 profile `web`；官方桌面 EXE（DeepSeek Harness **0.2.x**）用 profile `desktop`。两边分开安装、分开点「应用」。已完整验证的适配窗口是 dsh **0.2.1-rc.5 … 0.2.2**；其他已发布的 0.2.x 宿主可能可安装，但锚点或装配门可能需要自行深度适配，安装器仍会保留验证窗口告警和强制确认。更早的 dsh 0.1.x 用对应的老版本插件。社区桌面端不维护。
+> **官方 Web 和官方桌面端都支持。** 官方 `dsh web` 用 profile `web`；官方桌面 EXE 用 profile `desktop`。两边分开安装。已验证的 0.2.x 窗口仍是 **0.2.1-rc.5 … 0.2.2**（其他已发布 0.2.x 的实验/强制确认策略不变）；从 1.4.7 起另把 **0.3.0-rc.4** 单独列入 `dshVerifiedHosts` 并由 1.4.8 实装复核，只对这个精确预发布版本放行，其他 0.3.x 仍需按未验证处理。更早的 dsh 0.1.x 用对应的老版本插件。社区桌面端不维护。
 >
-> 写进 profile 还不会改宿主。点会话标题旁的 **purge-ultra** → **清洗** → **应用**。成功会自动重启；补丁没打完不重启。重启后新开一轮对话，注入才进当前会话。
+> **桌面版默认会自动应用补丁。** `autoApplyOnStart` 在桌面出厂配置里是 `true`：装好并重启后，插件会延迟自动补齐宿主补丁；密封 `app.asar` 还会排队换包，之后可能需要再重启一次。想改成手动才应用，请在插件配置里显式写 `autoApplyOnStart: false`，重启后点会话标题旁的 **purge-ultra** → **清洗** → **应用**。无论哪种入口，补丁进入运行进程都需要重启；重启后新开一轮对话，注入才进当前会话。
 >
 > Node.js **≥24.9**（代码用了 `node:sqlite`，安装器按 `engines` 拦）。插件市场一键安装和下面的命令都走 npm 包 `dsh-purge-ultra`。
 
@@ -116,7 +116,8 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 最新版只支持 **dsh 0.2**，不要拿它去打 0.1.x。
 
-- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.4.6**（本版）。已验证窗口是 0.2.1-rc.5 到 0.2.2；其他已发布 0.2.x 构建未完成完整适配，部分补丁可能需要自行深度适配后才能落地。
+- **dsh 0.2**（官方桌面 **0.2.x** / 官方 `dsh web`）：用 **1.4.8**（本版）。已验证窗口是 0.2.1-rc.5 到 0.2.2；其他已发布 0.2.x 构建未完成完整适配，安装器保留原来的实验告警/强制确认策略。
+- **DSH Desktop 0.3.0-rc.4**：从 1.4.7 起支持，1.4.8 完成实装复核。保留全部 0.2.x 锚点，另为 0.3.0-rc.4 的沙箱升级、重复工具提醒、run_code / tools 审批等路径补了锚点；只对 `0.3.0-rc.4` 这个精确版本在安装器中按已验证处理。
 - **dsh 0.1.7 及更早**（含 rc.1 / rc.2）：不支持 —— 本项目自 1.0.0 起只面向 dsh 0.2.x
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
@@ -139,18 +140,16 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 桌面客户端也可以点按钮（`dsh://` 唤起）：
 
 <p align="center">
-  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.4.6&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
+  <a href="dsh://plugin/install?id=purge-ultra&name=purge-ultra&version=1.4.8&repo=XiaoHuaV587%2Fdsh-purge-ultra&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2FXiaoHuaV587%2Fdsh-purge-ultra%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
 </p>
 
-### 装完都要做这三步
-
-只把插件写进 profile **还不会**改 `@deepseek-ai`。
+### 装完后
 
 1. **退出并重新打开**刚装的那个宿主：Web 关掉 `dsh web` 再开；桌面端退出托盘再打开对应 exe。
-2. 在**这个宿主**点会话标题旁的 **purge-ultra**，在 **清洗** 页点 **「应用」**。宿主的设置页里没有这个条目。
-3. 「应用」成功后会自动重启一次，让补丁进入当前进程。没做完不会重启。
+2. 桌面版默认 `autoApplyOnStart: true`，重启后会自行应用，不需要手点；若显式关了它，再在**这个宿主**点会话标题旁的 **purge-ultra**，在 **清洗** 页点 **「应用」**。宿主的设置页里没有这个条目。
+3. 手动「应用」成功后会自动重启一次；自动应用在启动后延迟执行，密封包由 idle helper 排队，退出后再打开才读到新包。
 
-Web 的控件只动 Web，桌面端的只动桌面应用。不要在一个宿主里点另一个宿主的应用。
+Web 的控件只动 Web，桌面端的只动桌面应用。不要把一边的配置或应用按钮当成另一边。
 
 ### 怎样算装上了
 

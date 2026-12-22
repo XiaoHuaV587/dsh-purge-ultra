@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/** @typedef {{[key:string]:unknown, name?:unknown, version?:unknown, dshTarget?:unknown, dshTargetMax?:unknown, dshExperimentalUpTo?:unknown, dshBuildCommit?:unknown, dependencies?:Record<string,string>, devDependencies?:Record<string,string>, dsh?:{profile?:{bundles?:unknown[]}}}} PackageJson */
+/** @typedef {{[key:string]:unknown, name?:unknown, version?:unknown, dshTarget?:unknown, dshTargetMax?:unknown, dshExperimentalUpTo?:unknown, dshVerifiedHosts?:unknown, dshBuildCommit?:unknown, dependencies?:Record<string,string>, devDependencies?:Record<string,string>, dsh?:{profile?:{bundles?:unknown[]}}}} PackageJson */
 /** @typedef {{files?:Record<string,string>}} InstallManifest */
 /** @typedef {{ok:boolean,bundles:unknown[],hasPurge:boolean,mtime:number}} ProfileScore */
 /** @typedef {ProfileScore & {name:string,dir:string}} ProfileCandidate */
 /** @typedef {(progress:{done:number,total:number})=>void} ProgressFn */
-/** @typedef {{status:string,patch_id:string|number}} PatchResultRow */
+/** @typedef {{status:string,patch_id:string|number,applied?:number,already?:number,missing?:number,notFound?:number,anchor?:string}} PatchResultRow */
 /**
  * purge-ultra 安装器
  *
@@ -24,9 +24,10 @@ import { installVersion, switchVersion, pruneVersions, renderVersionStatus } fro
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import cp from "node:child_process";
+import { execFileSync, spawnSync as hiddenSpawnSync } from "./lib/child-process-hide.mjs";
 import { isInstallExcluded } from "./lib/install-exclude.js";
 import { compareVersions } from "./lib/version.js";
+import { isAboveVersionLimit, satisfiesTarget } from "./lib/install/version-gates.js";
 
 /* profile 相关的校验错误是「用户该自己修的文件」，不该打成裸栈 ——
    以前 `{"dependencies":"oops"}` 会抛 TypeError: Cannot create property ...
@@ -280,22 +281,6 @@ const STRICT = argv.includes("--strict");
 
 /* 版本比较统一走 lib/version.js（唯一实现）。这里不再自留 parseVer/cmpVer：
    两套比较器曾各修各的（预发布段拆分口径不同、坏版本 fail-open vs fail-closed 不一致）。 */
-
-/** 只支持运行时实际会用到的 >= / > / = / 精确版本。 */
-/** @param {string} version @param {string} target @returns {boolean} */
-function satisfiesTarget(version, target) {
-  const t = String(target || '').trim();
-  if (!t) return true;
-  const m = t.match(/^(>=|>|=)?\s*(.+)$/);
-  if (!m) return true;
-  const op = m[1] || '>=';
-  const c = compareVersions(version, m[2]);
-  if (c === null) return false;   // 版本号比不出来（dev/空/畸形）→ fail-closed，不放行
-  if (op === '>=') return c >= 0;
-  if (op === '>') return c > 0;
-  if (op === '=') return c === 0;
-  return true;
-}
 
 /** 这个 aiBase 所属的安装是否真的像 DSH（有 dsh/package.json 或 resources/app/lib/main.js）。 */
 /** @param {string|null|undefined} aiBase @returns {boolean} */
@@ -694,7 +679,7 @@ function link(src, dst) {
     if (process.platform !== "win32") {
       throw new Error(`无法创建符号链接（${(/** @type {{code?:string,message?:string}} */ (e)).code || (/** @type {{message?:string}} */ (e)).message}）：${dst} → ${src}`);
     }
-    cp.execFileSync("cmd", ["/c", "mklink", "/J", dst, src], { stdio: "ignore" });
+    execFileSync("cmd", ["/c", "mklink", "/J", dst, src], { stdio: "ignore", windowsHide: true });
   }
 }
 
@@ -1010,17 +995,19 @@ if (hostApp) {
   /* 上界只认 package.json：安装器常量与清单各写一份，迟早会漂。 */
   const DSH_TARGET_MAX = String(selfPkg.dshTargetMax || "0.2.2");
   const DSH_EXPERIMENTAL_UP_TO = String(selfPkg.dshExperimentalUpTo || DSH_TARGET_MAX);
-  /** @param {string} limit @returns {boolean} */
-  const above = (limit) => {
-    if (!hostVer) return false;
-    const v = String(hostVer).replace(/^v/, "");
-    const c = compareVersions(v, limit);
-    /* 比不出来（坏版本号）不当作超窗：fail-closed，宁可少拦一次也不误伤 */
-    return c !== null && c > 0 && !v.startsWith(limit + ".");
-  };
-  const hostAboveWindow = above(DSH_TARGET_MAX);
-  const hostAboveExperimental = above(DSH_EXPERIMENTAL_UP_TO);
-  if (hostAboveWindow && !hostAboveExperimental) {
+  /* 补充验证列表：保留 0.2.x 的“已验证 / 实验 / 窗口外”三档原语义，同时允许后续新版本
+     单独列入白名单（例如 0.3.0-rc.4）。只做精确版本匹配，不把 0.3.x 整体放行。 */
+  const DSH_VERIFIED_HOSTS = Array.isArray(selfPkg.dshVerifiedHosts)
+    ? selfPkg.dshVerifiedHosts.map((v) => String(v || "").trim()).filter(Boolean)
+    : [];
+  const hostNorm = String(hostVer).replace(/^v/, "");
+  const explicitlyVerified = Boolean(hostNorm) && DSH_VERIFIED_HOSTS.some((v) => compareVersions(hostNorm, v) === 0);
+  const hostAboveWindow = isAboveVersionLimit(hostVer, DSH_TARGET_MAX);
+  const hostAboveExperimental = isAboveVersionLimit(hostVer, DSH_EXPERIMENTAL_UP_TO);
+  if (explicitlyVerified) {
+    log(`宿主 ${hostVer} 在补充验证列表（dshVerifiedHosts）中：按已验证版本处理，保留 0.2.x 既有窗口不变。`);
+  }
+  if (!explicitlyVerified && hostAboveWindow && !hostAboveExperimental) {
     warn(`宿主 ${hostVer} 高于已验证窗口（<= ${DSH_TARGET_MAX}.x），落在实验窗口（<= ${DSH_EXPERIMENTAL_UP_TO}）。`);
     warn("补丁可能部分落地：装完先跑 purge-ultra --status 看命中率，不满意直接 purge-ultra --revert。");
     if (STRICT) {
@@ -1028,7 +1015,7 @@ if (hostApp) {
       process.exit(2);
     }
   }
-  if (hostAboveExperimental && !FORCE) {
+  if (!explicitlyVerified && hostAboveExperimental && !FORCE) {
     warn(`宿主 ${hostVer} 超出实验窗口（<= ${DSH_EXPERIMENTAL_UP_TO}）：默认拒绝。`);
     warn("确认要试请加 --force。已中止。");
     process.exit(2);
@@ -1338,7 +1325,10 @@ if (DRY) {
       warn("        插件已装好，但清洗不完整；修好权限后在界面里点一次「应用」。");
       process.exit(1);
     }
-    const partialRows = rows.filter((r) => r.status === "partial");
+    /* 只对“这次确实写进去了部分文件、还有同补丁的其他文件没落地”告警。
+       多目标补丁里有些只是旧版本/其它布局的候选文件（applied=0，already>0，另有 missing）：
+       它们本次零写入、主目标已经落地，不能把宿主说成“清洗不完整”。 */
+    const partialRows = rows.filter((r) => r.status === "partial" && Number(r.applied) > 0);
     if (partialRows.length) {
       warn(`有 ${partialRows.length} 条补丁只落地了一部分：${partialRows.map((r) => `#${r.patch_id}`).join(",")}`);
       warn("        宿主能正常启动，但清洗不完整；之后可在界面里再点一次「应用」补齐。");
@@ -1360,7 +1350,6 @@ if (argBootstrap && DRY) {
   warn("bootstrap：dry-run 跳过所有下载与导入");
 } else if (argBootstrap) {
   log("\n── bootstrap：补齐开箱即用的最后几步 ──");
-  const { spawnSync } = await import("node:child_process");
   const pluginDir = path.dirname(fileURLToPath(import.meta.url));
 
   /* a) 工具链 */
@@ -1374,8 +1363,8 @@ if (argBootstrap && DRY) {
     } else {
       log("  工具链：跑 " + path.basename(script) + "（会下载，几分钟）…");
       const r = isWin
-        ? spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Yes"], { stdio: "inherit", timeout: 30 * 60 * 1000 })
-        : spawnSync("bash", [script, "--yes"], { stdio: "inherit", timeout: 30 * 60 * 1000 });
+        ? hiddenSpawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Yes"], { stdio: "inherit", timeout: 30 * 60 * 1000, windowsHide: true })
+        : hiddenSpawnSync("bash", [script, "--yes"], { stdio: "inherit", timeout: 30 * 60 * 1000, windowsHide: true });
       if (r.status === 0) done("工具链：完成");
       else warn("工具链：安装脚本返回 " + (r.status ?? r.error?.message) + "，可在演练台 → 环境适配 里重试");
     }

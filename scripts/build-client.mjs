@@ -9,17 +9,17 @@ requireMain(import.meta.url, "scripts/build-client.mjs");
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readClientSource } from "./client-parts.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /* --check：只比对不写盘，给 CI 用。生成物没跟着源码更新时，发布出去的界面就是旧的。 */
 const CHECK = process.argv.includes("--check");
-const drillSrc = join(root, "lib", "redteam", "client.js");
 const clientPath = join(root, "client.js");
 
 const BEGIN = "/* __DSH_KERNEL_DRILL_BEGIN__ */";
 const END = "/* __DSH_KERNEL_DRILL_END__ */";
 
-let raw = readFileSync(drillSrc, "utf8").replace(/\r\n/g, "\n");
+let raw = readClientSource(root).replace(/\r\n/g, "\n");
 const startMark = "factory: (require) => {";
 const start = raw.indexOf(startMark);
 if (start < 0) throw new Error("cannot find ModuleLoader factory in drill client");

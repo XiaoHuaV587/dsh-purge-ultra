@@ -139,7 +139,7 @@ test("H3 新一轮真人发言后重试计数归零，下一次 nudge 用回第 
 });
 
 test("H4 合法 wscript Doctor 任务通过校验（Windows 路径，缺斜杠会误判）", { skip: process.platform !== "win32" }, () => {
-  const src = fs.readFileSync(path.join(ROOT, "lib", "core.js"), "utf8");
+  const src = fs.readFileSync(path.join(ROOT, "lib", "core", "doctor-supervisor.js"), "utf8");
   // 括号配平提取内部函数，避免硬编码行号
   const startMark = "function validateDoctorTaskXml(xml) {";
   const start = src.indexOf(startMark);

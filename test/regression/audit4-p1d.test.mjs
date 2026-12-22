@@ -70,7 +70,7 @@ test("zip：外部工具解出的体积超限 → 抛错并清空目录", async 
 
 /* ---------- P1-77 index：多宿主核对吞异常 ---------- */
 test("index：verifyAllHosts 源码必须收集宿主异常并置 ok=false", () => {
-  const src = fs.readFileSync(path.join(HERE, "lib/index.js"), "utf8");
+  const src = fs.readFileSync(path.join(HERE, "lib/bootstrap/index-support.js"), "utf8");
   assert.match(src, /failures\.push\(\{ base, error:/, "异常仍然被空 catch 吞掉");
   assert.match(src, /ok: failures\.length === 0 &&/);
   assert.match(src, /hostErrors: failures/);
@@ -83,14 +83,14 @@ test("skills：skillsStatus 必须带出 userInvocable / modelInvocable", async 
   const statusBlock = src.slice(src.indexOf("export async function skillsStatus"));
   assert.match(statusBlock, /userInvocable: item\.userInvocable/);
   assert.match(statusBlock, /modelInvocable: item\.modelInvocable/);
-  const idx = fs.readFileSync(path.join(HERE, "lib/index.js"), "utf8");
+  const idx = fs.readFileSync(path.join(HERE, "lib/bootstrap/rule-commands.js"), "utf8");
   // undefined 不能被当成 false（否则"没解析出来"也显示成"不可调"）
   assert.match(idx, /item\.userInvocable === false \? "不可 \/名称"/);
 });
 
 /* ---------- P1-2232 index：设置页改了当前进程不生效 ---------- */
 test("index：continue-retry 的磁盘设置在 getConfig 里现读，不是闭包快照", () => {
-  const src = fs.readFileSync(path.join(HERE, "lib/index.js"), "utf8");
+  const src = fs.readFileSync(path.join(HERE, "lib/bootstrap/registry.js"), "utf8");
   assert.ok(!/const savedContinueSettings = continueRetry\.loadSettings/.test(src),
     "还在 apply 时读一次存闭包");
   assert.match(src, /getConfig: \(\) => continueRetry\.mergeConfig\(continuePluginCfg, continueRetry\.loadSettings\(core\.findDshHome\(\)\)\)/);
@@ -98,7 +98,7 @@ test("index：continue-retry 的磁盘设置在 getConfig 里现读，不是闭�
 
 /* ---------- P1-2363 index：purge_apply 不看失败行 ---------- */
 test("index：purge_apply 有失败行时不能回「清洗完成」", () => {
-  const src = fs.readFileSync(path.join(HERE, "lib/index.js"), "utf8");
+  const src = fs.readFileSync(path.join(HERE, "lib/bootstrap/registry.js"), "utf8");
   const block = src.slice(src.indexOf("const flash = core.silenceCmdFlash(toolMulti.hosts[0]"));
   const head = block.slice(0, block.indexOf("ctx.tools.register"));
   /* 与 /purge apply 和面板同口径：badRows 取 summarizeApplyReport 的 failed
@@ -114,7 +114,7 @@ test("index：purge_apply 有失败行时不能回「清洗完成」", () => {
 
 /* ---------- P1-2903 index：HTTP /apply 吞提示词写盘失败 ---------- */
 test("index：commitOverrideOnApply 失败必须 500 并中止", () => {
-  const src = fs.readFileSync(path.join(HERE, "lib/index.js"), "utf8");
+  const src = fs.readFileSync(path.join(HERE, "lib/bootstrap/gateway-router.js"), "utf8");
   const block = src.slice(src.indexOf("await core.commitOverrideOnApply(state.dsh_home,"));
   const tail = block.slice(0, 700);
   assert.match(tail, /sendJson\(response, 500,/);

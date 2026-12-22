@@ -23,6 +23,7 @@ import zlib from "node:zlib";
 import { isInstallExcluded } from "../lib/install-exclude.js";
 import { extractZipBuffer, listZipEntries } from "../lib/zip-extract.js";
 import { syncReadmeVersion } from "./sync-readme-version.mjs";
+import { isRuntimeFile } from "./runtime-files.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** @typedef {{ name: string, version: string, files: Record<string, string> }} ReleaseManifest */
@@ -247,7 +248,7 @@ function verifyZipReadback(zip, manifest, files) {
 /* ---------- main ---------- */
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  const args = { out: "dist", scanOnly: false };
+  const args = { out: "dist", scanOnly: false, runtime: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--out") {
       /* --out 必须带值：以前直接吞下一个参数，`--out --scan-only` 会把
@@ -261,6 +262,8 @@ function parseArgs(argv) {
       i += 1;
     } else if (argv[i] === "--scan-only") {
       args.scanOnly = true;
+    } else if (argv[i] === "--runtime") {
+      args.runtime = true;
     }
   }
   return args;
@@ -268,7 +271,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 // 统一 UTF-16 排序，与 rebuild-manifest/release 同键序，避免 git 与 readdir 口径产生无意义 diff。
-const files = listFiles().sort().filter((rel) => rel !== "MANIFEST.json");
+const files = listFiles().sort().filter((rel) => rel !== "MANIFEST.json").filter((rel) => !args.runtime || isRuntimeFile(rel));
 if (!files.length) throw new Error("文件清单为空");
 
 // 只读扫描先跑（无论是否 scan-only），命中敏感串即抛错中止。
@@ -289,7 +292,7 @@ console.log(`MANIFEST 已重建：${files.length} 个文件`);
 const zip = buildZip(files, manifest);
 verifyZipReadback(zip, manifest, files);
 fs.mkdirSync(path.resolve(ROOT, args.out), { recursive: true });
-const zipPath = path.resolve(ROOT, args.out, `purge-ultra-${VERSION}.zip`);
+const zipPath = path.resolve(ROOT, args.out, `purge-ultra-${VERSION}${args.runtime ? "-runtime" : ""}.zip`);
 const checksum = createHash("sha256").update(zip).digest("hex");
 fs.writeFileSync(zipPath, zip);
 const sidecarPath = `${zipPath}.sha256`;

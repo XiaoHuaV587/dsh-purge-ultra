@@ -1,4 +1,45 @@
-## Unreleased
+## 1.4.8（2026-12-22）
+
+- 大文件第二批批量拆分（仍为 1.4.8，API/行为不变）：新增 25 个内聚模块。`lib/update.js` 拆出通道/版本与源锁定纯函数；`lib/redteam/tools.js` 拆出 `tools/{host-candidates,session-state,running-children,results,asset-views,roles}.js` 并复用 `store-utils.clampLimit`；`lib/desktop.js` 拆出 `desktop/{paths,install-layout,runtime-paths,platform,official-restart-plan,official-restart-script,cli-shim}.js`；`lib/redteam/ui.js` 拆出 `ui-http.js`、`ui-update-helpers.js`；`lib/redteam/store-core.js` 拆出同步/异步分派 `store-dispatch-{access,assessment,probes}.js`（原 60 个同步 op 返回表达式逐字不变）；`lib/bootstrap/gateway-router.js` 拆出 `gateway-{http,response,body,routes}.js`，鉴权令牌/反代 fail-closed 留在原处；`install.mjs` 拆出版本门纯函数到 `lib/install/version-gates.js`；`bin/purge-ultra.js` 拆出 `lib/cli/{status-format,shim-revert}.js`。原模块全部保留同名导出/原入口；I/O、回滚、权限与安全关键编排仍留在原模块。剩余为编排/高风险单体，本轮完成“可安全独立拆出的内聚逻辑”，不声称为零大文件。
+- `lib/update.js` 具体迁出：`lib/update/version-channel.js`（`normalizeChannel`、`isBetaName`、`withdrawnVersion`、`splitVersion`、`versionIsNewer`、`latestStableVersion`、`hideListedVersion`）与 `lib/update/source-ref.js`（`COMMIT_SHA_RE`、`resolvedSourceRef`、`requireResolvedSourceRef`、`archiveZipUrl`、`archiveTarballUrl`），原模块保留同名再导出。
+- 严格扫描收口（仍为 1.4.8）：补齐 `PatchShape.migrations` 与安装器 `PatchResultRow.applied/already/missing/notFound/anchor` 的 JSDoc，给 `tsconfig.boundaries.json` 纳入 `audit-v147-dsh030.test.mjs`、`runtime-package.test.mjs`、全部新增拆分模块并修正测试动态锚点类型。用临时隔离工具链实际运行 TypeScript **5.9.3 strict+checkJs（437 个文件，0 诊断）** 和 **ESLint no-undef（0 error）**，工具链不进发布包。仍有 10 个 `lib/redteam/client/*.js` 构建期片段不单独做严格类型检查：它们共享装配作用域、不是独立模块，覆盖责任在已检查的聚合产物和两个 build `--check`；不再宣称“全部跟踪 JS 都逐一严格检查”。
+- AST 回退可观测性：应用报告 `anchor` 现在计入 `ast:N`；`ApplyReportRow`/`summarizeApplyReport` 新增 `fallback`、`fallbackList`、`ast`、`regex`，单独统计字符串主锚实际靠 exact/flex/struct 回退的补丁。`degraded` 继续只标最危险的 flex/struct/备用。CLI `--apply` 会明确列出非 AST 回退项，不再把“默认路由 AST”误读成“全部只靠 AST”。此改动不改变替换顺序或结果。
+- 实装复核修复：`pluginRootOf()` 位于 `lib/bootstrap/index-support.js`，原先只上溯两层返回 `<root>/lib`，导致真实启动自检去读 `<root>/lib/MANIFEST.json`、把 `lib/index.js` 等误报缺失（action=warn，strikes 累积），面板 buildinfo 也取错根。改为上溯三层到包根。
+- 实装状态口径修复：#97 新增多条干净终态 marker 后必须 `markersAny: true`，否则要求三条同时存在导致 `--status` 误报 `pattern-miss`；#61 增补 #97 干净终态 marker；#53 增补 0.3.0-rc.4 的干净 Web 文案 marker。三处均保留旧 marker 识别旧宿主。
+- `runtime-check` 在官方桌面未注入 `DSH_BASE` 时先用核心 `findAiBase()` 定位真实宿主包目录，再退到 `DSH_INSTALL_DIR` 反推，读取 `dsh-base/package.json`；运行快照不再恒为 `hostVersion: ""`。
+- 安装器复跑误报修复：已清洗宿主二次安装时，多目标补丁因旧布局候选文件缺失返回 `partial`（applied=0、already>0、另有 missing），不再被说成“只落地一部分/清洗不完整”；仅在本次确有部分文件写入但同补丁另一目标未落地时告警。
+- `last-audit.json` 实装复核修复：`lib/bootstrap/status-report.js` 的 `pluginVersion()` 同样少上溯一层恒返回空串，导致升级判断误以为插件版本没变；修正为包根读取。`noteUpgradeAudit` 改为每次插件激活都后台重算并原子刷新（保留 `fromCommit` 追溯），不再只在版本/commit 变化时更新；关闭自动应用时也刷新。版本号不升，仍为 1.4.8 实装修正构建。
+- `KNOWN-ISSUES.md` 状态校正：P3-④ 已由 `publishKeyAtomic()` 临时文件 + `fsync` + `linkSync` 原子独占发布实现；P4-⑤ 已由 `reviewCachedKeyPermissions()`/`hardenKeyPermissions()` 在 POSIX 上复查并收紧到 0600。文档不再把它们列为未修。
+- 真机隔离之外完成本机 DSH 0.3.0-rc.4 实装：插件从 `app.asar` 解包并应用补丁后重启，仍保留 0.2.x 全部旧声明与锚点。
+
+## 1.4.7（2026-12-22）
+
+- 当前版本适配：新增 `dshVerifiedHosts: ["0.3.0-rc.4"]` 精确白名单。`install.mjs` 对它按已验证宿主放行；`dshTargetMax: 0.2.2` / `dshExperimentalUpTo: 0.2.3` 与 0.2.x 的三档判定保持原样，不把其他 0.3.x 或 0.2.4+ 一并放行。
+- 0.3.0-rc.4 补丁路径：`dsh-tools` 执行管线已打进 `lib/shared-<hash>.js`，`target-files` 新增运行时枚举键 `dsh-tools-shared`；`dsh-tool-registry-ptc` 的 `lib/index.js` 与 `lib/types/ptc.js` 登记为 `run_code` 文案新目标，旧 `tool-executor-ptc` 键保留。
+- 为 0.3.0-rc.4 追加而不替换旧锚点：#13/#14 新版 `SandboxEscalationError` 提权前置与 `host/displayReason` 请求形态；#18 去掉 `block` 分支后的重复工具提醒处理器；#60 实际迁到 `dsh-tool-registry-ptc` 的 run_code 提示；#62 `shared-<hash>.js` 里 `approval === void 0` / 无 agent / unavailable 的 fail-open。隔离顺序仿真由 69 条/54 文件提升到 74 条/58 文件，全部 93 条二次应用零改动。
+- 修复 #42 旧 settings API 兼容层：`node:fs/promises` 导入补上 `copyFile`，`persistLegacy()` 备份不再因未绑定标识符必抛 `ReferenceError` 而被空 catch 吞掉；新增补丁级 `migrations`，1.4.6 已落盘的旧产物可原地修好导入。
+- 修复 #37 多行字符串拼接替换只命中首段的残句：按 0.3.0-rc.4 `lib/types/child-agent.js` 的完整拼接常量匹配并整段替换，同时为 1.4.6 写坏的“新句 + 旧尾句”产物提供幂等迁移；旧单行/老格式仍走原自然句锚点。
+- 修复 #92 重复应用膨胀：替换仍保留原名 `if`，AST 会再次命中并叠 `return void 0`；新增 `skipIfMarked` 后二次应用不再增长。
+- 清理运行时文案污染：#32、#51、#60、#97 的 marker 不再写进返回给模型或界面显示的字符串；保留旧 marker 识别以兼容已打补丁老宿主，并补充干净终态的 marker。
+- 文档校正：README 中英文说明桌面 `autoApplyOnStart` 默认已是 `true`，修正“装进 profile 不会改宿主、必须手点应用”的过期说明；明确 0.2.x 仍有原验证窗口，0.3.0-rc.4 是单独列名验证的补充版本。
+- 修复自认遗留 P3-③：`decryptSecret()` 不再仅凭 `v1:` + 三段冒号猜密文，只有通过严格旧信封形状校验的值才尝试解密；`decryptRow()` 对数据库 `secret_enc` 列传入 `assumeCiphertext`，损坏密文仍显示解密失败而不是乱码。新写入继续使用 `pucred1:` 结构化信封。
+
+- 新增 token 级结构化主锚点匹配器，首批迁移 7 条 CODE_PATCHES（89、90、91、92、93、94、99）；命中报告增加 `structured` 计数，剩余 86 条补丁继续使用旧链路。
+- 第二批将 12 条源码补丁（ENGINE_PATCHES 10；NEW_TOOL_PATCHES 19、22、30、31、38、45、51、52、58、59、74）迁到 `structured` 主锚；剩余 74 条补丁继续使用旧链路。
+- 第三批将 14 条补丁（ENGINE_PATCHES 9、14、15、16；NEW_TOOL_PATCHES 17、18、23、25、28、55、66、68、72、78）迁到 `structured` 主锚，累计 33 条；13、35 因主模式由模板字面量占主体未迁移，剩余 60 条补丁继续使用旧链路。
+- 第四批将 8 条补丁（PATCHES 4、43、70、71、76；CODE_PATCHES 7、8、95）迁到 `structured` 主锚，累计 41 条；剩余 52 条补丁继续使用旧链路。
+- 第五批将 4 条补丁（PATCHES 24、26、80；CODE_PATCHES 39）迁到 `structured` 主锚，累计 45 条；剩余 48 条补丁继续使用旧链路。
+- 第六批将 1 条补丁（NEW_TOOL_PATCHES 57）迁到 `structured` 主锚，累计 46 条；剩余 47 条补丁继续使用旧链路。
+- 结构化主锚点当前迁移范围结束：剩余 47 条经资格核验保留旧链路，原因包括边缘换行、纯散文、模板或注释占主体、缺少字符串主模式及运行时候选冲突。
+- 全部 93 条补丁的主锚路由切换为 AST：46 条显式 `mainAnchor: "ast"`，47 条按默认 `ast` 处理；JS 代码片段用 acorn、YAML 预设用 YAML AST、提示词字符串用 AST 字面量匹配，无法解析时回退旧链路。
+- 代码组织优化：补丁数据拆到 `lib/patches/`；`core` 拆出 `fs-atomic`、`host-discovery`、`rollback-snapshot`、`asar-handoff`、`platform-process`；`bootstrap` 拆出 `config-loader`、`prompt-assemble`、`status-report`。当前 370 个 JS/MJS/CJS 源码文件、370 个严格检查入口。
+- 新增运行包构建：`npm run pack:runtime` 生成独立 MANIFEST 的 runtime zip，排除测试、文档、构建脚本和前端源码，只保留运行必需文件、安装器、红队 setup 脚本与拒答探针集；现有开发发布包保持不变。
+- 前端面板源拆为 `lib/redteam/client/` 下的有序片段（样式、API、状态、UI helper、组件分块和入口），聚合文件 `lib/redteam/client.js` 与根 `client.js` 保持兼容；`build-client.mjs` 改为读取片段，新增 `build-client-source.mjs --check` 校验聚合文件同步。
+- 继续拆分后端大文件：`core.js` 新增 `doctor-supervisor`、`flash-silence`、`host-resolve`、`patch-display`、`sealed-desktop`、`apply-runtime` 模块，`index.js` 新增 `rule-commands`、`purge-command`、`hook-installers`、`startup` 模块；兼容导出保持不变。
+- 继续收口核心与门面：`core.js` 新增 `backup-history`、`patch-state`、`revert-runtime`、`yaml-cleanup`，剩余宿主发现函数并入 `host-resolve`；`index.js` 缩到入口与少量运行状态辅助。当前 403 个源码文件、392 个严格检查入口。
+- 核心继续拆分：新增 `patch-match`、`shim-patch`、`apply-status`、`override-store`、`applied-hashes`、`target-paths`、`target-files`、`target-state`、`override-prompt`、`io-hooks`、`diagnostics` 模块；`core.js` 已缩到约 680 行，当前 414 个源码文件、403 个严格检查入口。
+- `core.js` 收尾为兼容门面：状态目录、补丁表、状态聚合和审计/备份模块全部迁出，当前 418 个源码文件、407 个严格检查入口。
+- `index.js` 收尾为入口门面：状态校验、日志、提示词快照、hung-operator 刷新和启动支持迁到 `bootstrap/index-support.js`；当前 419 个源码文件、408 个严格检查入口。
 
 ## 1.4.6（2026-12-19）
 

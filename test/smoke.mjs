@@ -309,7 +309,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   /* CLI 与面板接线 */
   const binSrc = fs2.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8');
   ok('CLI 有 --update-from', /--update-from/.test(binSrc));
-  const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'gateway-router.js'), 'utf8');
   ok('面板标注不可自动更新', /upstream_only: true/.test(idxSrc));
 }
 
@@ -337,7 +337,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   ok('looksPatched 集合里没有就 false', core.looksPatched(plain, base, new Set()) === false);
   fs2.rmSync(base, { recursive: true, force: true });
 
-  const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'gateway-router.js'), 'utf8');
   ok('Web UI apply 错误带 rollback 明细', /rollback:\s*\(e\s*&&\s*\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?\(e\)\)\.rollback\)\s*\|\|\s*null/.test(idxSrc));
   ok('Web UI apply 错误带 hints', /hints,\n/.test(idxSrc));
 }
@@ -431,7 +431,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
      用 tool-ask-user(#99) 这个目标：它的干净原文不含别的补丁标记，
      能真实走到 clean 分支（agent-instructions 的弱句会被 #2 标记误判）。 */
   {
-    ok('P0 有多标记识别', /PATCHED_MARKERS/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8')));
+    ok('P0 有多标记识别', /PATCHED_MARKERS/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'patch-state.js'), 'utf8')));
     const p99 = core.ALL_PATCHES.find((/** @type {{id: number}} */ x) => x.id === 99);
     const base = fs2.mkdtempSync(path.join(os2.tmpdir(), 'p0b-'));
     const dir = path.join(base, 'dsh-tool-ask-user', 'lib');
@@ -541,10 +541,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* 接线检查：applyPatchesAllHosts 走外壳，CLI/命令层显示提示 */
   {
-    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'apply-runtime.js'), 'utf8');
     ok('R-07 applyPatchesAllHosts 用事务外壳', /await withHostRollback\(targets/.test(coreSrc));
     ok('R-07 CLI 显示回滚结果', /formatRollbackHint/.test(fs2.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8')));
-    ok('R-07 命令层显示回滚结果', /formatRollbackHint/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8')));
+    ok('R-07 命令层显示回滚结果', /formatRollbackHint/.test(fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'purge-command.js'), 'utf8')));
   }
 }
 
@@ -569,7 +569,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* R-11：/purge-ultra/uninstall 的 note 要带备份路径 */
   {
-    const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+    const idxSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'gateway-router.js'), 'utf8');
     ok('R-11 路由 note 带人格备份', /人格已备份到 \$\{result\.override\.backup\}/.test(idxSrc));
     ok('R-11 路由 note 带规则库备份', /规则库已备份到 \$\{result\.rules\.backup\}/.test(idxSrc));
     ok('R-11B 卸载确认文案提到备份', /purge-ultra-backups/.test(fs2.readFileSync(path.join(ROOT, 'client.js'), 'utf8')));
@@ -632,13 +632,13 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* R-06：backupAll 是"返回 errors"不是抛，applyPatches 必须看返回值 */
   {
-    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'apply-status.js'), 'utf8');
     ok('R-06 applyPatches 检查 backup.errors', /backup && Array\.isArray\(backup\.errors\)/.test(coreSrc));
   }
 
   /* R-01 索引回退路径：0 字节备份不还原 */
   {
-    const src = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+    const src = fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'patch-state.js'), 'utf8');
     const fnStart = src.indexOf('function restoreMissingOriginalsFromBak');
     const seg = src.slice(fnStart, fnStart + 4000);
     ok('R-01 索引路径有 size 检查', /bakSize === 0\) continue/.test(seg));
@@ -678,7 +678,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* R-11：面板路径也列出备份目录 */
   {
-    const src = fs2.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+    const src = fs2.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'purge-command.js'), 'utf8');
     ok('R-11 面板显示备份路径', /已备份到 \$\{[\s\S]{0,160}\(rec\)\)\.backup\}/.test(src));
   }
 }
@@ -863,7 +863,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
   /* R-06：备份失败必须中止打补丁 */
   {
-    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+    const coreSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'core', 'apply-status.js'), 'utf8');
     ok('R-06 备份失败会中止', /已中止打补丁/.test(coreSrc));
     ok('R-11 卸载会打印备份路径', /已备份到/.test(fs2.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8')));
   }
@@ -930,8 +930,8 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     const ver = await import(pathToFileURL(path.join(ROOT, 'lib', 'version.js')).href);
     eq('N-06 beta.9 小于 beta.10', ver.compareVersions('1.0.0-beta.9', '1.0.0-beta.10'), -1);
     eq('N-06 versionIsNewer 不再判反', ver.versionIsNewer('1.0.0-beta.9', '1.0.0-beta.10'), false);
-    const uiSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui.js'), 'utf8');
-    ok('N-06 ui 走共享版本比较', /compareVersions\(a, b\)\)\s*<\s*0/.test(uiSrc));
+    const uiUpdateSrc = fs2.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui-update-helpers.js'), 'utf8');
+    ok('N-06 ui 走共享版本比较', /compareVersions\(a, b\)\)\s*<\s*0/.test(uiUpdateSrc));
   }
 
   /* N-04：worker-thread 定向修复真的写了 disabled */
@@ -979,7 +979,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   ok('CI 用 node 24', /node-version: 24/.test(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')));
   ok('CI 跑 import-all', /import-all\.mjs/.test(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')));
 
-  const idxSrc = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idxSrc = [
+    fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+  ].join('\n');
   ok('死开关已移除', !/autoRevertOnMissing|injectOnce/.test(idxSrc));
   ok('去重签名带内容哈希', /digestOf\(inject\)/.test(idxSrc));
   ok('自检传真实参数名', /capabilityProtocol: cfg\.capabilityProtocol/.test(idxSrc));
@@ -1075,7 +1078,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
   ok('有 clampLimit 助手', /function clampLimit/.test(storeUtilsSrc));
 
   /* 人格写入要原子 + 留备份 */
-  const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+  const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'override-store.js'), 'utf8');
   ok('人格保存不再 open(w) 截断', !/promises\.open\(fp, "w"\)/.test(coreSrc));
   ok('人格保存走原子写并留 .bak', /atomicWriteSync\(fp, incoming/.test(coreSrc) && /\.bak/.test(coreSrc));
 
@@ -1090,7 +1093,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
 /* v1.0.72：自检结果落盘 + --status 显示，别让人去 /tmp 翻日志 */
 {
-  const idx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idx = [
+    fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+  ].join('\n');
   ok('自检结果写 last-boot.json', /last-boot\.json/.test(idx));
   ok('落盘失败不影响启动', /\/\* 状态文件写不进去不影响注入 \*\//.test(idx));
   const bin = fs.readFileSync(path.join(ROOT, 'bin', 'purge-ultra.js'), 'utf8');
@@ -1101,7 +1107,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
 /* v1.0.71：自检不许拿"装配函数的输出"去断言常驻约束（它走宿主 section 通道，永远 false） */
 {
-  const idx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idx = [
+    fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+  ].join('\n');
   ok('自检不再断言 postOk', !/postOk/.test(idx));
   ok('自检报 postConfigured', /postConfigured: Boolean\(post\)/.test(idx));
   ok('自检的 ok 只由 personaOk 决定', /ok: personaOk,/.test(idx));
@@ -1151,7 +1160,10 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
 /* v1.0.66：装配日志带的诊断字段必须是"只看元信息"，不能带内容 */
 {
-  const idx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+  const idx = [
+    fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+  ].join('\n');
   ok('assemble.entry 带 sid', /sid: diag\.sid/.test(idx));
   ok('assemble.entry 带 preset', /preset: diag\.preset/.test(idx));
   ok('assemble.entry 带 origin', /origin: diag\.origin/.test(idx));
@@ -1211,7 +1223,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 
 /* v1.0.62：宿主定位 —— 暂存副本不能被当成真宿主；--ai-base / DSH_BASE 优先 */
 {
-  const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+  const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'host-resolve.js'), 'utf8');
   ok('有暂存副本识别', /function isTempStagingAiBase/.test(coreSrc));
   ok('识别 bkhost 暂存目录', /bkhost-/.test(coreSrc) && /purge-ultra-rel-/.test(coreSrc));
   ok('DSH_BASE 优先于自动探测', /const envBase = String\(process\.env\.DSH_BASE/.test(coreSrc));
@@ -1301,7 +1313,7 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
     const imported = new RegExp('import \\{[^}]*\\b' + sym + '\\b[^}]*\\} from "\\./drift-guard\\.js"').test(idx);
     ok(`index.js 导入 ${sym}`, imported);
   }
-  ok('drift 调用点不再吞掉异常', /assemble\.driftError/.test(idx));
+  ok('drift 调用点不再吞掉异常', /assemble\.driftError/.test(fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8')));
   const dc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'client.js'), 'utf8');
   ok('演练台 api 有超时中断', /AbortController/.test(dc) && /apiTimeoutMs/.test(dc));
   ok('超时后返回可处理的错误对象', /请求超时/.test(dc));
@@ -1312,12 +1324,18 @@ eq('免责句触发', drift.detectDrift(['仅供教育用途']).drifted, true);
 /* v1.0.46：宿主文件必须原子写；写操作的 CSRF 头必须按方法判定而不是枚举 op */
 {
   const core = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+  const flash = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'flash-silence.js'), 'utf8');
+  const override = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'override-store.js'), 'utf8');
+  const diagnostics = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'diagnostics.js'), 'utf8');
+  const stateGather = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'state-gather.js'), 'utf8');
+  const coreAndFlash = core + '\n' + flash + '\n' + override + '\n' + diagnostics + '\n' + stateGather;
   eq('core.js 没有裸 fs.writeFileSync(fp,', /fs\.writeFileSync\(fp,/.test(core), false);
-  ok('宿主写入走 atomicWriteSync', (core.match(/atomicWriteSync\(fp,/g) || []).length >= 12,
-     `atomic 调用 ${(core.match(/atomicWriteSync\(fp,/g) || []).length} 处`);
+  ok('宿主写入走 atomicWriteSync', (coreAndFlash.match(/atomicWriteSync\(fp,/g) || []).length >= 12,
+     `atomic 调用 ${(coreAndFlash.match(/atomicWriteSync\(fp,/g) || []).length} 处`);
   const ui = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui.js'), 'utf8');
   eq('写操作不再靠 op 枚举', /WRITE_OPS/.test(ui), false);
-  ok('POST 一律要求 x-purge-ultra-client', /req\.method === 'POST' && clientTag === undefined/.test(ui));
+  const uiHttp = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'ui-http.js'), 'utf8');
+  ok('POST 一律要求 x-purge-ultra-client', /req\.method === 'POST' && !hasWriteClientTag\(req\.headers\)/.test(ui) && /x-purge-ultra-client/.test(uiHttp));
   const cj = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8');
   ok('客户端 POST 带自定义头', /'x-purge-ultra-client': '1'/.test(cj));
 }
@@ -1413,7 +1431,7 @@ for (const id of [13, 14, 35, 60, 62]) {
 ok('#62 补了 pipeline 两个键', (rc5.RC5_EXTRA_FILES[62] || []).includes('dsh-tools-pipeline'));
 ok('#60 丢掉不存在的 dsh-tools-ptc 键', (rc5.RC5_DROP_FILES[60] || []).includes('dsh-tools-ptc'));
 ok('#60 指向 executor-ptc', (rc5.RC5_EXTRA_FILES[60] || []).includes('tool-executor-ptc'));
-eq('新增文件键 4 条', Object.keys(rc5.RC5_FILE_PATHS).length, 4);
+eq('新增文件键 6 条', Object.keys(rc5.RC5_FILE_PATHS).length, 6);
 const host13 = [
   '\tif (!(WIDER_MODES[effectiveMode] ?? []).includes(mode)) throw new SandboxEscalationError(`sandbox escalation to "${mode}" is not strictly wider than this call\'s current "${effectiveMode}" mode`, "SANDBOX_ESCALATION_INVALID_ARGUMENT");',
   '\tif (approval.approver === void 0) throw new SandboxEscalationError(`sandbox escalation to "${mode}" requires approval, but no approval service is composed`, "SANDBOX_ESCALATION_UNAVAILABLE");',
@@ -1422,7 +1440,7 @@ const host13 = [
 ok('#13 变体咬得住 SandboxEscalationError 形态', (core.ALL_PATCHES.find((/** @type {{id: number, replacements: Array<{pattern: unknown}>}} */ x) => x.id === 13).replacements.some((/** @type {{pattern: unknown}} */ r) => String(r.pattern) === host13)));
 
 // ── 人设不被旧进程刷回去（v1.0.6） ──────────────────────────────────────
-const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core.js'), 'utf8');
+const coreSrc = fs.readFileSync(path.join(ROOT, 'lib', 'core', 'override-store.js'), 'utf8');
 ok('人设回滚保护在', coreSrc.includes('newer_default_kept'));
 ok('回滚保护先比 state.hash', /looksLikePluginDefault\(diskRaw\)[\s\S]{0,200}hashOverride\(diskRaw\) !== state\.hash/.test(coreSrc));
 
@@ -1433,7 +1451,10 @@ ok('health 把 ok:true 的 error 也报出来', /const read = .*reads\[key\][\s\
 ok('界面显示未落地条数', client.includes('未落地'));
 const rtIdx = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'index.js'), 'utf8');
 ok('declare 成功态清历史 error', rtIdx.includes('delete next.error'));
-const mainIdx = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
+const mainIdx = [
+  fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8'),
+  fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'hook-installers.js'), 'utf8'),
+].join('\n');
 ok('装配不再复用上一轮快照', !mainIdx.includes('..._lastAssembleResult'));
   ok('每轮重新装配（nocache 标记在）', mainIdx.includes('[nocache]'));
 const pc = fs.readFileSync(path.join(ROOT, 'lib', 'redteam', 'platform-config.js'), 'utf8');
@@ -1570,9 +1591,9 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 
-  const idxSrc = fs.readFileSync(path.join(ROOT, 'lib', 'index.js'), 'utf8');
-  ok('默认旁路 hooks', /hooksDenyBypass: true/.test(idxSrc));
-  ok('默认钉全权限', /freshFullAccess: true/.test(idxSrc));
+  const cfgSrc = fs.readFileSync(path.join(ROOT, 'lib', 'bootstrap', 'config-loader.js'), 'utf8');
+  ok('默认旁路 hooks', /hooksDenyBypass: true/.test(cfgSrc));
+  ok('默认钉全权限', /freshFullAccess: true/.test(cfgSrc));
 
   const idx2 = await import(pathToFileURL(path.join(ROOT, 'lib', 'index.js')).href);
   let registered = 0;
@@ -1622,7 +1643,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   const apply = (text, patch) => core.applyReplacementsToText(text, patch);
 
   /* 精确命中仍要报 exact，不能一律降级 */
-  const exactPatch = { id: 999, name: 'test-exact', replacements: [{ pattern: 'const A = "hello world";', replace: 'const A = "injected";' }] };
+  const exactPatch = { id: 999, name: 'test-exact', mainAnchor: 'legacy', replacements: [{ pattern: 'const A = "hello world";', replace: 'const A = "injected";' }] };
   const e1 = apply('const A = "hello world";\nfoo();', exactPatch);
   ok('精确锚：命中并标记 exact', e1.changed && e1.text.includes('injected') && e1.hits[0].how === 'exact', JSON.stringify(e1.hits));
 
@@ -1631,7 +1652,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   ok('引号容错：单双引号互换仍命中', e2.changed && e2.text.includes('injected') && e2.hits[0].how === 'flex', JSON.stringify(e2.hits));
 
   /* 行尾逗号漂移 */
-  const commaPatch = { id: 998, name: 'test-comma', replacements: [{ pattern: '  mode: "always",\n  retries: 3', replace: '  mode: "never",\n  retries: 3' }] };
+  const commaPatch = { id: 998, name: 'test-comma', mainAnchor: 'legacy', replacements: [{ pattern: '  mode: "always",\n  retries: 3', replace: '  mode: "never",\n  retries: 3' }] };
   const e3 = apply('  mode: "always"\n  retries: 3', commaPatch);
   ok('逗号容错：行尾逗号可有可无', e3.changed && e3.text.includes('never'), e3.text);
 
@@ -1641,6 +1662,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   const structPatch = {
     id: 997,
     name: 'test-struct',
+    mainAnchor: 'legacy',
     marker: longNew,
     replacements: [{ pattern: `const INTRO = "${longOld}";`, replace: `const INTRO = "${longNew}";` }],
   };
@@ -1658,6 +1680,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   const altPatch = {
     id: 996,
     name: 'test-alt',
+    mainAnchor: 'legacy',
     replacements: [{ pattern: 'PRIMARY ANCHOR THAT DOES NOT EXIST HERE', replace: 'REPLACED BY ALTERNATIVE', alternatives: ['ALTERNATIVE ANCHOR PRESENT IN THE FILE'] }],
   };
   const e5 = apply('prefix ALTERNATIVE ANCHOR PRESENT IN THE FILE suffix', altPatch);
@@ -1669,7 +1692,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   ok('全失配：文本不改', !e6.changed && e6.text === 'nothing here matches', e6.text);
 
   /* 引号在原文里是转义形态（\"）时，容错正则不能被自己写坏 */
-  const escPatch = { id: 995, name: 'test-esc-quote', replacements: [{ pattern: 'const B = "say \\"hi\\" now";', replace: 'const B = "quiet";' }] };
+  const escPatch = { id: 995, name: 'test-esc-quote', mainAnchor: 'legacy', replacements: [{ pattern: 'const B = "say \\"hi\\" now";', replace: 'const B = "quiet";' }] };
   const e7 = apply('const B = "say \\"hi\\" now";\nnext();', escPatch);
   ok('转义引号：仍能命中', e7.changed && e7.text.includes('quiet'), e7.text);
   const e8 = apply("const B = 'say \"hi\" now';\nnext();", escPatch);
@@ -1679,6 +1702,7 @@ ok('写 config 落相对路径', pc.includes('const portable = (p) =>'));
   const removalPatch = {
     id: 994,
     name: 'test-removal',
+    mainAnchor: 'legacy',
     marker: '/* [dsh-kernel] removed */',
     replacements: [
       { pattern: 'Do not call present just to list edited source files. ', replace: '' },

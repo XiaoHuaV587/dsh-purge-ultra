@@ -29,7 +29,7 @@ describe("overlay 自检覆盖每个功能点", () => {
     ["缺模块 refusal-probe", (d) => rmSync(path.join(d, "lib/refusal-probe.js"))],
     ["缺模块 request-identity", (d) => rmSync(path.join(d, "lib/request-identity.js"))],
     ["index 默认值被改", (d) => {
-      const p = path.join(d, "lib/index.js");
+      const p = path.join(d, "lib/bootstrap/config-loader.js");
       writeFileSync(p, readFileSync(p, "utf8").replace("intentNormalize: true", "xOff: true"));
     }],
     ["dsml 未接归一化", (d) => {

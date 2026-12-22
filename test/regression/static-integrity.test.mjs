@@ -119,7 +119,7 @@ describe("静态完整性守卫", () => {
   });
 
   test("启动自检在 settleInstalledPatches 入口调度，早返回路径也不漏", () => {
-    const src = read(path.join("lib", "index.js"));
+    const src = read(path.join("lib", "bootstrap", "startup.js"));
     const fnStart = src.indexOf("async function settleInstalledPatches");
     assert.notEqual(fnStart, -1);
     const bodyOpen = src.indexOf("{", fnStart);

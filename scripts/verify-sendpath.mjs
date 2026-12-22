@@ -136,14 +136,10 @@ const hostMsg = (n, role, text) => ({
 
 /* ── 5 · 默认配置：高风险钩子不得自动开启 ──────────────────────────── */
 {
-  const src = await import("node:fs").then((fs) => fs.readFileSync(path.join(ROOT, "lib/index.js"), "utf8"));
-  /** @param {string} key */
-  const grab = (key) => {
-    const m = new RegExp(key + ":\\s*(true|false)").exec(src);
-    return m ? m[1] === "true" : null;
-  };
-  ok("默认: inProcessHook 关闭（包 fetch 风险最高）", grab("inProcessHook") === false, String(grab("inProcessHook")));
-  ok("默认: gatewayOrigin 为空（不自动起代理）", !/gatewayOrigin:\s*"/.test(src) || /gatewayOrigin:\s*""/.test(src));
+  const { resolvePluginConfig } = await loadLib("lib/bootstrap/config-loader.js");
+  const defaults = resolvePluginConfig(null, false);
+  ok("默认: inProcessHook 关闭（包 fetch 风险最高）", defaults.inProcessHook === false, String(defaults.inProcessHook));
+  ok("默认: gatewayOrigin 为空（不自动起代理）", defaults.gatewayOrigin === "", String(defaults.gatewayOrigin));
 }
 
 console.log(fail ? `\n${fail} 处问题 —— 发信路径不安全` : "\n发信路径全部通过");

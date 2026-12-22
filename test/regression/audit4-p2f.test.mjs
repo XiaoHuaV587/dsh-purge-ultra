@@ -13,6 +13,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 /** @param {string} s @param {string} n @returns {boolean} */
 const has = (s, n) => s.includes(n);
+const patchData = [
+  "lib/patch-definitions.js",
+  "lib/patches/patches.js",
+  "lib/patches/code-patches.js",
+  "lib/patches/engine-patches.js",
+  "lib/patches/new-tool-patches.js",
+].map(read).join("\n");
 
 test("#48 install bootstrap FOFA 路径用 HOME", () => {
   const s = read("install.mjs");
@@ -73,7 +80,7 @@ test("#59 tools include 不存在技能时 ok:false", () => {
 });
 
 test("#64 mnemon marker 已在 replacement 内、幂等有效（非 bug 固化）", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/flash-silence.js");
   const i = s.indexOf("export function silenceMnemonGitFlash");
   const block = s.slice(i, i + 1800);
   assert.ok(block.includes("const marker = \"purge-ultra: never spawn git.exe here\""));
@@ -82,23 +89,23 @@ test("#64 mnemon marker 已在 replacement 内、幂等有效（非 bug 固化�
 });
 
 test("#65 subprocess-local 回滚逗号可选单正则", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/flash-silence.js");
   assert.ok(has(s, "/,?\\n\\t\\t\\/\\/ \\[dsh-kernel\\] subprocess-local windowsHide\\n\\t\\twindowsHide: true/g"));
 });
 
 test("#66 realpath 走真实 nodeFs", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/host-resolve.js");
   assert.ok(has(s, "nodeFs.realpathSync.native"));
   assert.ok(!has(s, "fs.realpathSync.native"));
 });
 
 test("#67 minimal 新宿主不强插 agent-instructions（决策固化）", () => {
-  const s = [read("lib/core.js"), read("lib/patch-definitions.js")].join("\n");
+  const s = [read("lib/core.js"), patchData].join("\n");
   assert.ok(has(s, "核实结论：**在新宿主上不强插**"));
 });
 
 test("#68 subagent 标记移到字符串外、不污染上下文", () => {
-  const s = [read("lib/core.js"), read("lib/patch-definitions.js")].join("\n");
+  const s = [read("lib/core.js"), patchData].join("\n");
   // 字符串在 session.' 闭合，; 之后才是真实注释。
   assert.ok(has(s, "in this session.'; // [dsh-kernel] subagent scope lock neutralized"));
   assert.ok(!has(s, "in this session. // [dsh-kernel] subagent scope lock neutralized',"));
@@ -106,13 +113,13 @@ test("#68 subagent 标记移到字符串外、不污染上下文", () => {
 });
 
 test("#69 hasBackup 补查集中备份索引", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/apply-status.js");
   assert.ok(has(s, "const idx = readBackupIndex(aiBase);"));
   assert.ok(has(s, "rec && rec.bak && fs.existsSync(rec.bak)"));
 });
 
 test("#70 installOverride 改原子写", () => {
-  const s = read("lib/core.js");
+  const s = read("lib/core/override-store.js");
   const i = s.indexOf("await atomicWriteFile(fp, bundled, \"utf8\")");
   assert.ok(i > 0);
   // 该位置不再有截断式 fsp.writeFile(fp, bundled)

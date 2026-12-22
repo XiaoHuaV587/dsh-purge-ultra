@@ -71,7 +71,7 @@ test("desktop：idle helper 清理自身脚本路径，不再保留第二个 lau
 });
 
 test("core：discover 模式只允许已发现的官方 exe 穿透 web/profile 表面误判", () => {
-  const src = read("lib/core.js");
+  const src = read("lib/core/asar-handoff.js");
   const handoff = src.slice(src.indexOf("export function sealedAsarHandoff"), src.indexOf("export function sealedAsarHandoffForAiBase"));
   assert.match(handoff, /input\.discover === true && desktop\.isOfficialHarnessExecutable\(exe\)/);
   assert.match(handoff, /const surfaceIsDesktop = adapterFor\(surface\) === "desktop"/);

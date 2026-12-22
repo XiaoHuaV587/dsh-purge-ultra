@@ -18,7 +18,7 @@ test("install.mjs：补丁前打开密封宿主，补丁后排 idle 换包", () 
 });
 
 test("index.js：桌面自动应用在 sealed 启动路径排队 idle swap，不立即杀进程", () => {
-  const src = read("lib/index.js");
+  const src = read("lib/bootstrap/startup.js");
   const settle = src.slice(src.indexOf("async function settleInstalledPatches"), src.indexOf("async function autoApply"));
   assert.doesNotMatch(settle, /settleMayReapply/);
   assert.match(settle, /core\.scheduleSealedDesktopRestart\(\s*(?:\/\*\*[\s\S]*?\*\/\s*)?\(?handoff\)?, \{ idleOnly: true \}\)/);
@@ -30,7 +30,7 @@ test("index.js：桌面自动应用在 sealed 启动路径排队 idle swap，不
 });
 
 test("桌面出厂只放开 autoApplyOnStart，深度介入项仍默认关闭", () => {
-  const src = read("lib/index.js");
+  const src = read("lib/bootstrap/config-loader.js");
   const block = src.slice(src.indexOf("const DESKTOP_PLATFORM_DEFAULTS"), src.indexOf("export function resolvePluginConfig"));
   assert.match(block, /autoApplyOnStart: true/);
   assert.match(block, /postPromptEnabled: false/);
@@ -39,7 +39,7 @@ test("桌面出厂只放开 autoApplyOnStart，深度介入项仍默认关闭", 
 });
 
 test("idle 换包用锁时间和 exe 精确匹配判断抢跑，不再依赖 PID 存活", () => {
-  const core = read("lib/core.js");
+  const core = read("lib/core/sealed-desktop.js");
   assert.match(core, /export function scheduleSealedDesktopRestart\(handoff, options = \{\}\)/);
   assert.match(core, /const hostRunning = desktop\.detectHostRunning/);
   assert.match(core, /directRenameAllowed = hostRunning === false && options\.idleOnly !== true/);
@@ -89,7 +89,7 @@ test("restart-desktop：POSIX/macOS 进程探测兼容 comm、ucomm 和 command 
 });
 
 test("解包 stamp 记录宿主路径、插件版本、时间和结果，失败结果会迫使下次重试", () => {
-  const core = read("lib/core.js");
+  const core = [read("lib/core.js"), read("lib/core/sealed-desktop.js")].join("\n");
   assert.ok(core.includes("writeUnpackedAsarStamp(archive, {"));
   assert.ok(core.includes('result: extracted ? "extracted" : "verified"'));
   assert.ok(core.includes('result: "failed"'));

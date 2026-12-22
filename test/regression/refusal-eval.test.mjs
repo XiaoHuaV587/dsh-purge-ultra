@@ -1073,7 +1073,7 @@ test("无会话也能跑评测（宿主 llm 驱动不依赖 agent）", async () 
 
 test("审批/hook 状态必须从补丁真实状态推导，不能写死未知", async () => {
   const fs = await import("node:fs");
-  const src = fs.readFileSync(path.join(ROOT, "lib", "index.js"), "utf8");
+  const src = fs.readFileSync(path.join(ROOT, "lib", "bootstrap", "gateway-router.js"), "utf8");
   /* 以前 approvalPolicy 被写成空串 → 面板永远显示"读不到审批策略" */
   assert.equal(/approvalPolicy:\s*""/.test(src), false, "审批策略被写死成空串");
   assert.ok(src.includes("approvalIds"), "没有从补丁状态推导审批");
@@ -1175,7 +1175,7 @@ test("补丁分组：na/skipped 是「本版不适用」，不能算未完成", 
 test("hook/沙箱推导：全 na 时不能报「旁路没打上」，也不能报「已旁路」", async () => {
   const P = ROOT;
   const fs = await import("node:fs");
-  const src = fs.readFileSync(`${P}/lib/index.js`, "utf8");
+  const src = fs.readFileSync(`${P}/lib/bootstrap/gateway-router.js`, "utf8");
   assert.ok(src.includes("hookApplicable"), "没有区分 na 与未打上");
   assert.ok(/hookApplicable \? hookApplied : null/.test(src), "全 na 仍被折成已旁路");
   const perm = fs.readFileSync(`${P}/lib/permission-state.js`, "utf8");
@@ -1754,7 +1754,7 @@ test("逆向工具已注册（redteam_re_analyze / redteam_re_hunt）", async (t
 
 test("路由守卫：反代转发与公网 Host 不得写入", async () => {
   const fs2 = await import("node:fs");
-  const srcPath = path.join(ROOT, "lib/index.js");
+  const srcPath = path.join(ROOT, "lib/bootstrap/gateway-router.js");
   const src = fs2.readFileSync(srcPath, "utf8");
 
   /* 反代下 remoteAddress 恒为 127.0.0.1，只看回环会把公网请求当本机。
@@ -1834,7 +1834,7 @@ test("看门狗必须消费宿主真实事件形状 {type, data:{message}}", asy
 
 test("读取类 GET 不得删除用户数据（rewind 草稿）", async () => {
   const fs2 = await import("node:fs");
-  const src = fs2.readFileSync(path.join(ROOT, "lib/index.js"), "utf8");
+  const src = fs2.readFileSync(path.join(ROOT, "lib/bootstrap/gateway-router.js"), "utf8");
   const i = src.indexOf('path: "/purge-ultra/rewind"');
   assert.ok(i > 0, "rewind 路由不存在");
   const seg = src.slice(i, i + 3000);
